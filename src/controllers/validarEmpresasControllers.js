@@ -97,19 +97,56 @@ const getComprobantesEmpresa = (req, res) => {
 
 const updateEstadoDocumento = (req, res) => {
     const { id } = req.params;
-    const { nuevoEstado } = req.body;
+    const { id_empleado, tipo_documento, nuevoEstado, comentario_documento } = req.body;
 
-    const consulta = `UPDATE documentos SET estado_revision_documento = ? WHERE id_documento = ?`;  
+    // Actualizar el estado (y comentario si se proporciona)
+    const consultaUpdate = `
+        UPDATE documentos 
+        SET estado_revision_documento = ?, 
+            comentario_documento = ?
+        WHERE id_documento = ?;
+    `;
 
-    coneccion.query(consulta, [nuevoEstado, id], (error, resultados) => {
+    coneccion.query(consultaUpdate, [nuevoEstado, comentario_documento || null, id], (error, result) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor', error });
-        } else if (resultados.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'No se encontró el documento para actualizar' });
-        }   
-        res.status(200).json({ mensaje: 'Estado del documento actualizado correctamente' });
+            console.error("Error al actualizar el documento:", error);
+            return res.status(500).json({ mensaje: "Error en el servidor al actualizar el documento" });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ mensaje: "No se encontró el documento para actualizar" });
+        }
+
+        //descripción del movimiento
+        const accion = `${tipo_documento} ${nuevoEstado}`;
+
+        // Determinar qué columna usar en movimientos_empleados
+        let columnaFK = null;
+        if (tipo_documento === "documento") columnaFK = "id_documento";
+        else if (tipo_documento === "comprobante") columnaFK = "id_comprobante";
+        else {
+            return res.status(400).json({ mensaje: "tipo_documento inválido (debe ser 'documento' o 'comprobante')" });
+        }
+
+        //crear movimiento según el tipo de documento
+        const consultaMovimiento = `
+            INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada, ${columnaFK})
+            VALUES (?, 'documentos', ?, ?);
+        `;
+
+        coneccion.query(consultaMovimiento, [id_empleado, accion, id], (error2) => {
+            if (error2) {
+                console.error("Error al registrar el movimiento:", error2);
+                return res.status(500).json({ mensaje: "Error al registrar el movimiento del empleado" });
+            }
+
+            res.status(200).json({
+                mensaje: "Documento actualizado correctamente",
+                nuevoEstado,
+                comentario: comentario_documento || null
+            });
+        });
     });
-}
+};
 
 module.exports = {
     getEmpresasDocumentosRevision,
