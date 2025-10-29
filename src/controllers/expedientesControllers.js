@@ -20,6 +20,7 @@ const getAllExpedientes = (req, res) => {
 //traer la informacion de un expediente en particular y de el usuario que lo creo
 const getInfoExpediente = (req, res) => {
     const { id } = req.params;
+
     const consulta = `SELECT e.id_expediente,emp.nombre_empresa,e.numero_expediente,e.codigo_expediente,e.letra,
     e.anio,e.fecha_emision,e.fecha_vencimiento,e.monto,e.estado_de_pago,e.link_comprobante,e.estado_notificacion,e.trayecto,e.asunto,e.fecha_creacion_expediente,
     u.nombre_usuario,u.email_usuario,u.rol_usuario FROM expedientes e
@@ -42,12 +43,6 @@ const estadoExpediente = (req, res) => {
     const {id} = req.params;
 
     const {estado} = req.body;
-
-    if (!estado) {
-        return res.status(400).json({ mensaje: "El campo 'estado' es obligatorio" });
-    }
-    console.log(estado);
-    console.log(id)
 
     let consulta=''
 
