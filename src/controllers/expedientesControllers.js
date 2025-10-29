@@ -42,7 +42,7 @@ const getInfoExpediente = (req, res) => {
 const estadoExpediente = (req, res) => {
     const {id} = req.params;
 
-    const {estado} = req.body;
+    const {id_empleado,estado} = req.body;
 
     let consulta=''
 
@@ -59,7 +59,26 @@ const estadoExpediente = (req, res) => {
         }else if (result.affectedRows === 0) {
             return res.status(404).json({ mensaje: "Expediente no encontrado" });
         }
-        res.status(201).json({ mensaje: "Expediente actualizado correctamente" });
+
+        const accion = `expediente ${estado}`
+
+        const consultaMovimiento = `
+            INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada, id_expediente)
+            VALUES (?, 'expedientes', ?, ?);
+        `;
+
+        coneccion.query(consultaMovimiento, [id_empleado, accion, id], (error2) => {
+            if (error2) {
+                console.error("Error al registrar el movimiento:", error2);
+                return res.status(500).json({ mensaje: "Error al registrar el movimiento del empleado" });
+            }
+
+            res.status(200).json({
+                mensaje: "Documento actualizado correctamente",
+                nuevoEstado,
+                comentario: comentario_documento || null
+            });
+        });        
     });
 }
 
