@@ -1,7 +1,8 @@
-const { body, validationResult } = require("express-validator");
+const { body } = require("express-validator");
 
 const { body } = require("express-validator");
 
+//Validaciones para el formulario de registro
 const registerValidation = [
   body("usuario")
     .notEmpty()
@@ -38,8 +39,7 @@ const registerValidation = [
     .withMessage("Las contraseñas deben coincidir"),
 ];
 
-const { body } = require("express-validator");
-
+//Validaciones para el formulario de login
 const loginValidation = [
   body("identificador")
     .notEmpty()
@@ -61,7 +61,5 @@ const loginValidation = [
     .matches(/[\W_]/)
     .withMessage("Debe contener al menos un carácter especial"),
 ];
-
-//Validacion
 
 module.exports = { registerValidation, loginValidation };

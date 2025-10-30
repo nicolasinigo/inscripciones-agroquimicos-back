@@ -1,7 +1,7 @@
 const express = require("express");
 const app = express();
 const {
-  registro,
+  register,
   login,
   recuperarPassword,
   cambioPasswordRecuperado,
@@ -17,7 +17,7 @@ const {
 } = require("../validators/recuperarContrasenaValidator");
 
 //Ruta para registrarse
-app.post("/registro", registerValidation, validateInput, registro);
+app.post("/registro", registerValidation, validateInput, register);
 
 //Ruta para iniciar sesion
 app.post("/login", loginValidation, validateInput, login);

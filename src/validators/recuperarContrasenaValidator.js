@@ -1,5 +1,6 @@
 const { body } = require("express-validator");
 
+//Validaciones para el mail de recuperacion de contraseña
 const validarMail = [
   body("mail")
     .notEmpty()
@@ -9,8 +10,12 @@ const validarMail = [
     .normalizeEmail(),
 ];
 
+//Validacion del formulario para recuperar contraseñas
 const validarRecuperarContraseña = [
-  body("token").notEmpty().withMessage("Token no enviado"),
+  body("token")
+  .notEmpty()
+  .withMessage("Token no enviado"),
+
   body("newPassword")
     .notEmpty()
     .withMessage("La contraseña es obligatoria")
@@ -24,6 +29,7 @@ const validarRecuperarContraseña = [
     .withMessage("Debe contener al menos un número")
     .matches(/[\W_]/)
     .withMessage("Debe contener al menos un carácter especial"),
+
   body("confirmarContraseña")
     .notEmpty()
     .withMessage("Debes confirmar la contraseña")
@@ -33,5 +39,5 @@ const validarRecuperarContraseña = [
 
 module.exports = {
   validarMail,
-  validarRecuperarContraseña
+  validarRecuperarContraseña,
 };

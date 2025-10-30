@@ -214,7 +214,7 @@ const cambioPasswordRecuperado = async (req, res) => {
 };
 
 module.exports = {
-  registro,
+  register,
   login,
   recuperarPassword,
   cambioPasswordRecuperado,

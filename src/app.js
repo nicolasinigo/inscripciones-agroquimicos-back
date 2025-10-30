@@ -1,33 +1,45 @@
 require("dotenv");
 const express = require("express");
-
 const app = express();
-
 const pool = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
 
+//Maximo de intentos para conectarse a la db
 const maxRetries = 5;
+//Intentos de conexion a la db
 const retries = 0;
 
+//Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {
   try {
+    //Guardo el resultado de la conexion si es exitosa
     const connection = await pool.getConnection();
     console.log("Conexion a la db exitosa");
+    //Salgo de la conexion
     connection.release();
   } catch (error) {
+    //Si hay algun error lo captura y aumenta el numero de intentos
     retries++;
 
     console.log(
       `Error al conectaarse a la db (intento: ${retires}), error: ${error}`
     );
 
+    //Si los intentos no llegan a 5 prueba conectarse otra vez en 5 segundos
     if (retries < maxRetries) {
       console.log("Intentando reconectar en 5 segundos");
       setTimeout(checkDb, 5000);
     } else {
+      //Si ya paso los 5 segundos sale por completo
       console.log("Error al conectar a la db, abortando");
       process.exit(1);
     }
   }
 }
+
+//Llamo la funcion para probar la db
+checkDb();
+
+app.use("/auth", authRoutes);
 
 module.exports = app;

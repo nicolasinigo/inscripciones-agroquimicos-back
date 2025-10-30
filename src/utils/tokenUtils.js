@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-//Generar un token a partir de un payload
+//Generar un token a partir de un payload y un tiempo de expiracion
 const generarToken = (payload, expiresTime) => {
   return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresTime });
 };

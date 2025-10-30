@@ -1,5 +1,6 @@
 const nodemailer = require("nodemailer");
 
+//Prepara la conexion del mail que va a enviar los correos
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: 587 || 465,
@@ -10,7 +11,9 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+//Funcion con formato que envia el mail de recuperacion de contraseña
 const enviarMailRecuperacion = async (mail, link) => {
+  //Formato html del cuerpo del correo
   const htmlTemplate = `
     <div style="font-family: Arial, sans-serif; background-color: #f7f7f7; padding: 30px;">
       <div style="max-width: 600px; margin: auto; background-color: #ffffff; border-radius: 10px; padding: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
@@ -45,6 +48,7 @@ const enviarMailRecuperacion = async (mail, link) => {
     </div>
   `;
 
+  //Envia el mail con el transporter ya definido, y define asunto
   return transporter.sendMail({
     from: `"Oficina Agroquímicos" <${process.env.SMTP_USER}>`,
     to: mail,
