@@ -1,7 +1,7 @@
 const express=require("express")
 const cors =require("cors")
 const morgan= require("morgan")
-const routes = require("./src/routes/verE_Comercializadoras_routes")
+const routes = require("./src/routes/indexRoutes")
 
 
 const app= express();
