@@ -296,7 +296,9 @@ const infoAsesores = async (req, res) => {
 };
 
 //Generar declaracion jurada de comercializadoras
-const declaracionComercializadoras = (req, res) => {};
+const declaracionComercializadoras = (req, res) => {
+    
+};
 
 //Generar declaracion jurada de aplicadoras
 const declaracionAplicadoras = (req, res) => {};

@@ -86,4 +86,41 @@ const validacionesEmpresa = [
     .normalizeEmail(),
 ];
 
-module.exports = { validacionesEmpresa };
+const validacionesAsesores = [
+  body("nombre_y_apellido_asesor")
+    .notEmpty()
+    .withMessage("El nombre y apellido es obligatorio"),
+
+  body("dni_asesor")
+    .notEmpty()
+    .withMessage("El DNI es obligatorio")
+    .isNumeric()
+    .withMessage("El DNI debe ser solo números")
+    .isLength({ min: 7, max: 8 })
+    .withMessage("DNI debe tener entre 7 y 8 dígitos"),
+
+  body("telefono_asesor").notEmpty().withMessage("El telefono es obligatorio"),
+
+  body("email_asesor")
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .isEmail()
+    .withMessage("Email inválido")
+    .normalizeEmail(),
+
+  body("domicilio_asesor")
+    .notEmpty()
+    .withMessage("El domicilio es obligatorio"),
+
+  body("titulo_asesor").notEmpty().withMessage("El título es obligatorio"),
+
+  body("numero_matricula_asesor")
+    .notEmpty()
+    .withMessage("La matrícula es obligatoria"),
+
+  body("titulo_otorgado_asesor")
+    .notEmpty()
+    .withMessage("El titulo es obligatorio"),
+];
+
+module.exports = { validacionesEmpresa, validacionesAsesores };
