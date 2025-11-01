@@ -295,19 +295,3 @@ const infoAsesores = async (req, res) => {
   }
 };
 
-//Generar declaracion jurada de comercializadoras
-const declaracionComercializadoras = (req, res) => {
-    
-};
-
-//Generar declaracion jurada de aplicadoras
-const declaracionAplicadoras = (req, res) => {};
-
-//Generar declaracion jurada de asesores
-const declaracionAsesores = (req, res) => {};
-
-//Generar declaracion toxicologica roja
-const declaracionToxicologicaRoja = (req, res) => {};
-
-//Generar planilla de stock
-const planillaStock = (req, res) => {};
