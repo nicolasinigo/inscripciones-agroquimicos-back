@@ -58,6 +58,8 @@ const getUsuariosEmpleados = (req, res) => {
     });
 }
 
+
+
 const updateUsuarioEmpleado = (req, res) => {
 
     const { id_administrador } = req.params;
@@ -70,9 +72,6 @@ const updateUsuarioEmpleado = (req, res) => {
         rol_usuario
     }= req.body;
 
-    console.log(req.body);
-    console.log(id_administrador);
-
     const consulta = `select * from usuarios where id_usuario = ?`;
 
     conexion.query(consulta, [id_administrador], (error, results) => {
@@ -83,7 +82,7 @@ const updateUsuarioEmpleado = (req, res) => {
             return res.status(404).json({ mensaje: "Usuario no encontrado" });
         }
 
-        if (results[0].rol_usuario !== 'administrador' || results[0].rol_usuario !== 'empleados') {
+        if (results[0].rol_usuario !== 'administrador' & results[0].rol_usuario !== 'empleados') {
             return res.status(403).json({ mensaje: "No autorizado para actualizar este usuario" });
         }
         const consultaUpdate = `update usuarios set 
@@ -105,11 +104,80 @@ const updateUsuarioEmpleado = (req, res) => {
                 return res.status(500).json({ mensaje: "Error en el servidor" });
             }
 
-            const consultaMovimientos= `insert into movimientos_
-                (id_usuario_movimiento, tipo_movimiento, fecha_movimiento)
-                values (?, ?, NOW())`;
+            const tabla_afectada = 'usuarios';
+            const accion_realizada = `Actualización de usuario: ${nombre_usuario}`;
 
-            res.status(200).json({ mensaje: "Usuario actualizado correctamente" });;
+            const consultaMovimientos= `insert into movimientos_empleados
+                (id_empleado, tabla_afectada,accion_realizada)
+                values (?, ?, ?)`;
+
+            conexion.query(consultaMovimientos,[id_administrador,tabla_afectada,accion_realizada], (error3, results3) => {
+                if (error3) {
+                    console.error("Error al registrar el movimiento:", error3);
+                    return res.status(500).json({ mensaje: "Error en el servidor" });
+                }else if (results3.affectedRows === 0) {
+                    return res.status(404).json({ mensaje: "No se pudo registrar el movimiento" });
+                }
+                res.status(200).json({ mensaje: "Usuario actualizado correctamente" });;
+            });
+        });
+    });
+}
+
+const createUsuarioEmpleado = (req, res) => {
+    
+    // Obtener el ID del administrador o empleado desde los parámetros de la ruta
+    const {id_administrador} = req.params;
+    // Obtener los datos del nuevo usuario desde el cuerpo de la solicitud
+    const {
+        nombre_usuario,
+        contraseña_usuario,
+        email_usuario,
+        rol_usuario
+    }= req.body;
+
+    // Verificar el rol del usuario que realiza la solicitud
+    const consulta =`select * from usuarios where id_usuario = ?`;
+
+    conexion.query(consulta, [id_administrador], (error, results) => {
+        if (error) {
+            console.error("Error al buscar el usuario:", error);
+            return res.status(500).json({ mensaje: "Error en el servidor" });
+        } else if (results.length === 0) {
+            return res.status(404).json({ mensaje: "Usuario no encontrado" });
+        }
+        if (results[0].rol_usuario !== 'administrador' & results[0].rol_usuario !== 'empleados' ) {
+            return res.status(403).json({ mensaje: "No autorizado para crear usuarios" });
+        }
+
+        // Crear el nuevo usuario
+        const consultaInsert = `insert into usuarios
+            (nombre_usuario, contrasena_usuario, email_usuario, rol_usuario, estado_usuario)
+            values (?, ?, ?, ?, 1)`;
+        
+        conexion.query(consultaInsert, [nombre_usuario, contraseña_usuario, email_usuario, rol_usuario], (error2, results2) => {
+            if (error2) {
+                console.error("Error al crear el usuario:", error2);
+                return res.status(500).json({ mensaje: "Error en el servidor" });
+            }
+
+            // Registrar el movimiento
+            const tabla_afectada = 'usuarios';
+            const accion_realizada = `Creación de usuario: ${nombre_usuario}`;  
+
+            const consultaMovimientos= `insert into movimientos_empleados
+                (id_empleado, tabla_afectada,accion_realizada)
+                values (?, ?, ?)`;
+            
+            conexion.query(consultaMovimientos,[id_administrador,tabla_afectada,accion_realizada], (error3, results3) => {
+                if (error3) {
+                    console.error("Error al registrar el movimiento:", error3);
+                    return res.status(500).json({ mensaje: "Error en el servidor" });
+                }else if (results3.affectedRows === 0) {
+                    return res.status(404).json({ mensaje: "No se pudo registrar el movimiento" });
+                }
+                res.status(201).json({ mensaje: "Usuario creado correctamente" });
+            });
         });
     });
 }
@@ -118,5 +186,6 @@ module.exports = {
     getUsuariosEmpresa,
     getUsuariosAsesores,
     getUsuariosEmpleados,
-    updateUsuarioEmpleado
+    updateUsuarioEmpleado,
+    createUsuarioEmpleado
 };
