@@ -1,5 +1,6 @@
 const conexion = require("../config/db");
 
+// Obtener usuarios empresa
 const getUsuariosEmpresa = (req, res) => {
 
     const consulta = `SELECT 
@@ -20,6 +21,7 @@ const getUsuariosEmpresa = (req, res) => {
     });
 }
 
+// Obtener usuarios asesores
 const getUsuariosAsesores = (req, res) => {
 
     const consulta = `SELECT 
@@ -40,6 +42,7 @@ const getUsuariosAsesores = (req, res) => {
     });
 }
 
+// Obtener usuarios empleados
 const getUsuariosEmpleados = (req, res) => {
 
     const consulta = `SELECT
@@ -58,8 +61,50 @@ const getUsuariosEmpleados = (req, res) => {
     });
 }
 
+//Actualizar usuario empresa o asesores
+const updateUsuario = (req, res) => {
+    const { id_usuario } = req.params;
 
+    const {
+        nombre_usuario,
+        contraseña_usuario,
+        email_usuario
+    }= req.body;
 
+    // Verificar si el usuario existe
+    const consulta= `select * from usuarios where id_usuario = ?`;
+
+    conexion.query(consulta, [id_usuario], (error, results) => {
+        if (error) {
+            console.error("Error al buscar el usuario:", error);
+            return res.status(500).json({ mensaje: "Error en el servidor" });
+        } else if (results.length === 0) {
+            return res.status(404).json({ mensaje: "Usuario no encontrado" });
+        }
+
+        // Actualizar el usuario
+        const consultaUpdate = `update usuarios set 
+            nombre_usuario = ?, 
+            contrasena_usuario = ?, 
+            email_usuario = ?
+            where id_usuario = ?`;
+
+        conexion.query(consultaUpdate, [
+            nombre_usuario,
+            contraseña_usuario,
+            email_usuario,
+            id_usuario
+        ], (error2, results2) => {
+            if (error2) {
+                console.error("Error al actualizar el usuario:", error2);
+                return res.status(500).json({ mensaje: "Error en el servidor" });
+            }
+            res.status(200).json({ mensaje: "Usuario actualizado correctamente" });;
+        });
+    });
+}
+
+//Actualizar usuario empleados por administrador o empleado
 const updateUsuarioEmpleado = (req, res) => {
 
     const { id_administrador } = req.params;
@@ -72,6 +117,7 @@ const updateUsuarioEmpleado = (req, res) => {
         rol_usuario
     }= req.body;
 
+    // Verificar el rol del usuario que realiza la solicitud
     const consulta = `select * from usuarios where id_usuario = ?`;
 
     conexion.query(consulta, [id_administrador], (error, results) => {
@@ -85,6 +131,8 @@ const updateUsuarioEmpleado = (req, res) => {
         if (results[0].rol_usuario !== 'administrador' & results[0].rol_usuario !== 'empleados') {
             return res.status(403).json({ mensaje: "No autorizado para actualizar este usuario" });
         }
+
+        // Actualizar el usuario
         const consultaUpdate = `update usuarios set 
             nombre_usuario = ?, 
             contrasena_usuario = ?, 
@@ -103,7 +151,7 @@ const updateUsuarioEmpleado = (req, res) => {
                 console.error("Error al actualizar el usuario:", error2);
                 return res.status(500).json({ mensaje: "Error en el servidor" });
             }
-
+            // Registrar el movimiento
             const tabla_afectada = 'usuarios';
             const accion_realizada = `Actualización de usuario: ${nombre_usuario}`;
 
@@ -186,6 +234,7 @@ module.exports = {
     getUsuariosEmpresa,
     getUsuariosAsesores,
     getUsuariosEmpleados,
+    updateUsuario,
     updateUsuarioEmpleado,
     createUsuarioEmpleado
 };
