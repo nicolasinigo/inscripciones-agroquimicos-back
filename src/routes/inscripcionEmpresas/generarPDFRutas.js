@@ -13,4 +13,7 @@ const {
 //Ruta pra generar la declaracion de empresas coomercializadoras
 routes.get("/empresa/declaracionComercializadora/:id",declaracionComercializadoras)
 
+//Ruta para generar la declaracion de empresas aplicadoras
+routes.get("/empresa/declaracionAplicadora/:id",declaracionAplicadoras)
+
 module.exports = routes
