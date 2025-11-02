@@ -2,8 +2,7 @@ const declaracionComercializadoras = require("./declaraciones/comercializadoras"
 
 const declaracionAplicadoras = require("./declaraciones/aplicadoras")
 
-//Generar declaracion jurada de asesores
-const declaracionAsesores = (req, res) => {};
+const declaracionAsesores = require("./declaraciones/asesores")
 
 //Generar declaracion toxicologica roja
 const declaracionToxicologicaRoja = (req, res) => {};

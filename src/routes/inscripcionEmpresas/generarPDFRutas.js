@@ -16,4 +16,7 @@ routes.get("/empresa/declaracionComercializadora/:id",declaracionComercializador
 //Ruta para generar la declaracion de empresas aplicadoras
 routes.get("/empresa/declaracionAplicadora/:id",declaracionAplicadoras)
 
+//Ruta para generar la declaracion de un asesor tecnico
+routes.get("/empresa/declaracionAsesor/:id",declaracionAsesores)
+
 module.exports = routes
