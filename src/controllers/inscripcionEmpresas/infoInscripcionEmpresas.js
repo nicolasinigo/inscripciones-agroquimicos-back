@@ -1,4 +1,4 @@
-const pool = require("../config/");
+const pool = require("../../config/db");
 
 //Llenar informacion sobre la empresa
 const inforEmpresa = async (req, res) => {
@@ -285,7 +285,9 @@ const infoAsesores = async (req, res) => {
         ]);
 
         if (respuestaDia.affectedRows === 0) {
-          return res.status(500).json({ message: "Error al cargar los dias" });
+          throw Object.assign(new Error("Error al cargar los dias"), {
+            status: 500,
+          });
         }
       }
 
