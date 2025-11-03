@@ -3,6 +3,7 @@ const express = require("express");
 const app = express();
 const pool = require("./config/db");
 const generarPDFRutas = require("./routes/inscripcionEmpresas/generarPDFRutas");
+const inscripcionEmpresas = require("./routes/inscripcionEmpresas/inscripcionEmpresasRutas");
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
@@ -10,6 +11,7 @@ const maxRetries = 5;
 let retries = 0;
 
 app.use("/generar", generarPDFRutas);
+app.use("/cargar", inscripcionEmpresas);
 
 async function checkDb() {
   let connection;

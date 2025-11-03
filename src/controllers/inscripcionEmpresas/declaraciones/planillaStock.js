@@ -9,20 +9,7 @@ const path = require("path");
 const crearPlanillaStock = async (req, res) => {
   try {
     // Ejemplo de datos:
-    const datos = [
-      {
-        marca_comercial: "AgroPlus",
-        principio_activo: "Glifosato",
-        capacidad_envases: "1L",
-        formulacion: "SL",
-      },
-      {
-        marca_comercial: "CampoFuerte",
-        principio_activo: "Atrazina",
-        capacidad_envases: "5L",
-        formulacion: "SC",
-      },
-    ];
+    const datos = req.body
 
     //Crea una representacion de un archivo excel en la memoria
     const excel = new ExcelJS.Workbook();

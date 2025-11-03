@@ -28,12 +28,14 @@ const inforEmpresa = async (req, res) => {
       email_titular,
     } = req.body;
 
+    // Consulta para saber si la empresa que intenta cargar ya existe
     const consulta = `SELECT EXISTS(
     SELECT 1 FROM empresas WHERE cuit_empresa = ?
     ) AS existe`;
 
     const [rows] = await pool.query(consulta, [cuit_empresa]);
 
+    // Si existe devuelve un error
     if (rows[0].existe) {
       return res.status(200).json({
         message:
@@ -41,6 +43,7 @@ const inforEmpresa = async (req, res) => {
       });
     }
 
+    // Consulta para cargar los datos de la empresa en la tabla de empresas
     const consultaEmpresa = ` INSERT INTO empresas 
     (id_usuario,
       tipo_maquinaria,
@@ -91,11 +94,14 @@ const inforEmpresa = async (req, res) => {
       email_titular,
     ]);
 
+    // Si se afecto algo todo bien
     if (resultado.affectedRows > 0) {
       return res
         .status(201)
         .json({ message: "Datos de la empresa cargados con éxito" });
-    } else {
+    }
+    // Si no error
+    else {
       return res.status(500).json({
         message:
           "Erro al cargar los datos de la empresa, intente nuevamente mas tarde",
@@ -114,7 +120,9 @@ const inforEmpresa = async (req, res) => {
 //Llenar informacion sobre los asesores
 const infoAsesores = async (req, res) => {
   let connection;
+
   try {
+    //Recibo el id del usuario que esta realizando la consulta
     const { id_usuario } = req.params;
 
     //Consulta para traer el id de la empresa
@@ -239,14 +247,12 @@ const infoAsesores = async (req, res) => {
       }
 
       //Recibo los dias y horas que trabaja el asesor
-      const { dia_desde, dia_hasta, hora_desde, hora_hasta } = asesor;
+      const { dias, hora_desde, hora_hasta } = asesor;
 
       //Consulta para crear la relacion de ambos
       const consultaAsesorEmpresa = `INSERT INTO asesor_empresa
       (id_asesor,
       id_empresa,
-      dia_desde,
-      dia_hasta,
       hora_desde,
       hora_hasta)
       VALUES
@@ -256,7 +262,7 @@ const infoAsesores = async (req, res) => {
       //Resultado de la consulta
       const [resultadoAsesorEmpresa] = await connection.query(
         consultaAsesorEmpresa,
-        [id_asesor, id_empresa, dia_desde, dia_hasta, hora_desde, hora_hasta]
+        [id_asesor, id_empresa, hora_desde, hora_hasta]
       );
 
       //Si no se creo nada devuelve error
@@ -264,6 +270,23 @@ const infoAsesores = async (req, res) => {
         throw Object.assign(new Error("Error al cargar los datos del asesor"), {
           status: 500,
         });
+      }
+
+      const { id_asesor_empresa } = resultadoAsesorEmpresa[0].insertId;
+
+      for (const dia of dias) {
+        const consultaDia = `INSERT INTO dias
+      (id_asesor_empresa,dia)
+      VALUES (?,?)
+        `;
+        const [respuestaDia] = await pool.query(consultaDia, [
+          id_asesor_empresa,
+          dia,
+        ]);
+
+        if (respuestaDia.affectedRows === 0) {
+          return res.status(500).json({ message: "Error al cargar los dias" });
+        }
       }
 
       //Suma uno mas al contador
@@ -295,3 +318,7 @@ const infoAsesores = async (req, res) => {
   }
 };
 
+module.exports = {
+  inforEmpresa,
+  infoAsesores,
+};
