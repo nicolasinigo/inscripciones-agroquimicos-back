@@ -4,16 +4,15 @@ const declaracionAplicadoras = require("./declaraciones/aplicadoras")
 
 const declaracionAsesores = require("./declaraciones/asesores")
 
-//Generar declaracion toxicologica roja
-const declaracionToxicologicaRoja = (req, res) => {};
+const generarPlanillaStock = require("./declaraciones/planillaStock")
 
-//Generar planilla de stock
-const planillaStock = (req, res) => {};
+const declaracionToxicologicaRoja = require("./declaraciones/toxicologicaRoja")
+
 
 module.exports = {
   declaracionComercializadoras,
   declaracionAplicadoras,
   declaracionAsesores,
   declaracionToxicologicaRoja,
-  planillaStock,
+  generarPlanillaStock,
 };
