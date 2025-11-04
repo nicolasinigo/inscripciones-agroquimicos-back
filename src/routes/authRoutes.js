@@ -1,5 +1,5 @@
 const express = require("express");
-const app = express();
+const router = express.Router()
 const {
   register,
   login,
@@ -17,25 +17,25 @@ const {
 } = require("../validators/recuperarContrasenaValidator");
 
 //Ruta para registrarse
-app.post("/registro", registerValidation, validateInput, register);
+router.post("/registro", registerValidation, validateInput, register);
 
 //Ruta para iniciar sesion
-app.post("/login", loginValidation, validateInput, login);
+router.post("/login", loginValidation, validateInput, login);
 
 //Ruta para enviar el mail para recuperar contraseña
-app.post(
-  "/recuperar-contraseña",
+router.post(
+  "/recuperar_contrasena",
   validarMail,
   validateInput,
   recuperarPassword
 );
 
 //Ruta para realizar el cambio de contraseña
-app.put(
+router.put(
   "/cambio_password/:token",
   validarRecuperarContraseña,
   validateInput,
   cambioPasswordRecuperado
 );
 
-module.exports = app;
+module.exports = router;

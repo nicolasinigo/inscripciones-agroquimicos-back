@@ -1,7 +1,5 @@
 const { body } = require("express-validator");
 
-const { body } = require("express-validator");
-
 //Validaciones para el formulario de registro
 const registerValidation = [
   body("usuario")

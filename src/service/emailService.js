@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { errorMonitor } = require("nodemailer/lib/xoauth2");
 
 //Prepara la conexion del mail que va a enviar los correos
 const transporter = nodemailer.createTransport({
@@ -48,13 +49,18 @@ const enviarMailRecuperacion = async (mail, link) => {
     </div>
   `;
 
-  //Envia el mail con el transporter ya definido, y define asunto
-  return transporter.sendMail({
-    from: `"Oficina Agroquímicos" <${process.env.SMTP_USER}>`,
-    to: mail,
-    subject: "Recuperación de contraseña",
-    html: htmlTemplate,
-  });
+  try {
+    //Envia el mail con el transporter ya definido, y define asunto
+    return transporter.sendMail({
+      from: `"Oficina Agroquímicos" <${process.env.SMTP_USER}>`,
+      to: mail,
+      subject: "Recuperación de contraseña",
+      html: htmlTemplate,
+    });
+    
+  } catch (error) {
+    console.log(error);
+  }
 };
 
 module.exports = enviarMailRecuperacion;

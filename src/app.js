@@ -1,13 +1,15 @@
-require("dotenv");
+require("dotenv").config();
 const express = require("express");
 const app = express();
 const pool = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 
+app.use(express.json())
+
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
 //Intentos de conexion a la db
-const retries = 0;
+let retries = 0;
 
 //Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {
@@ -22,7 +24,7 @@ async function checkDb() {
     retries++;
 
     console.log(
-      `Error al conectaarse a la db (intento: ${retires}), error: ${error}`
+      `Error al conectarse a la db (intento: ${retries}), error: ${error}`
     );
 
     //Si los intentos no llegan a 5 prueba conectarse otra vez en 5 segundos
