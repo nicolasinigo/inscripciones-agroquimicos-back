@@ -1,12 +1,12 @@
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, rgb } = require("pdf-lib");
-const pool = require("../../../config/db");
+const pool = require("../../config/db");
 
 //Generar declaracion jurada de comercializadoras
 const declaracionAsesores = async (req, res) => {
   //Id del asesor
-  const { id } = req.params;
+  const { id_asesor } = req.params;
 
   const consultaAsesor = `SELECT nombre_y_apellido_asesor,
     dni_asesor, telefono_asesor, email_asesor,
@@ -15,7 +15,7 @@ const declaracionAsesores = async (req, res) => {
     FROM asesores
     WHERE id_asesor = ?`;
 
-  const [respuestaAsesor] = await pool.query(consultaAsesor, [id]);
+  const [respuestaAsesor] = await pool.query(consultaAsesor, [id_asesor]);
 
   if (respuestaAsesor.length === 0) {
     return res
@@ -43,7 +43,7 @@ const declaracionAsesores = async (req, res) => {
   WHERE a.id_asesor = ?
 `;
 
-  const [respuestaEmpresas] = await pool.query(consultaEmpresas, [id]);
+  const [respuestaEmpresas] = await pool.query(consultaEmpresas, [id_asesor]);
 
   if (respuestaEmpresas.length === 0) {
     return res
@@ -145,7 +145,7 @@ const declaracionAsesores = async (req, res) => {
           JOIN asesor_empresa ae ON ae.id_asesor_empresa = d.id_asesor_empresa
           WHERE ae.id_asesor = ? AND ae.id_empresa = ?;`;
 
-    const [respuestaDias] = await pool.query(consultaDias, [id, id_empresa]);
+    const [respuestaDias] = await pool.query(consultaDias, [id_asesor, id_empresa]);
 
     if (respuestaDias.length === 0) {
       return res.status(500).json({ message: "Su asesor no cuenta con dias" });

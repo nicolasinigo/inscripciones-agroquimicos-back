@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, rgb } = require("pdf-lib");
-const pool = require("../../../config/db");
+const pool = require("../../config/db");
 
 //Generar declaracion jurada de comercializadoras
 const declaracionToxicologicaRoja = async (req, res) => {

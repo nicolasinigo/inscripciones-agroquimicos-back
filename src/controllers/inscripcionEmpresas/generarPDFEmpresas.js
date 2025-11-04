@@ -1,12 +1,12 @@
-const declaracionComercializadoras = require("./declaraciones/comercializadoras");
+const declaracionComercializadoras = require("../../utils/declaraciones/comercializadoras");
 
-const declaracionAplicadoras = require("./declaraciones/aplicadoras")
+const declaracionAplicadoras = require("../../utils/declaraciones/aplicadoras")
 
-const declaracionAsesores = require("./declaraciones/asesores")
+const declaracionAsesores = require("../../utils/declaraciones/asesores")
 
-const generarPlanillaStock = require("./declaraciones/planillaStock")
+const generarPlanillaStock = require("../../utils/declaraciones/planillaStock")
 
-const declaracionToxicologicaRoja = require("./declaraciones/toxicologicaRoja")
+const declaracionToxicologicaRoja = require("../../utils/declaraciones/toxicologicaRoja")
 
 
 module.exports = {

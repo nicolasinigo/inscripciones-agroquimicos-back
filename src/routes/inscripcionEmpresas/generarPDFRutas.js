@@ -14,20 +14,20 @@ const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta pra generar la declaracion de empresas coomercializadoras
 routes.get(
-  "/empresa/declaracionComercializadora/:id",
+  "/empresa/declaracionComercializadora/:id_usuario",
   verifyToken,
   declaracionComercializadoras
 );
 
 //Ruta para generar la declaracion de empresas aplicadoras
 routes.get(
-  "/empresa/declaracionAplicadora/:id",
+  "/empresa/declaracionAplicadora/:id_usuario",
   verifyToken,
   declaracionAplicadoras
 );
 
 //Ruta para generar la declaracion de un asesor tecnico
-routes.get("/empresa/declaracionAsesor/:id", verifyToken, declaracionAsesores);
+routes.get("/empresa/declaracionAsesor/:id_asesor", verifyToken, declaracionAsesores);
 
 //Ruta para generar la declaracion de toxicologica roja
 routes.get(

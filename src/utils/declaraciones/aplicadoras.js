@@ -1,24 +1,25 @@
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, rgb } = require("pdf-lib");
-const pool = require("../../../config/db");
+const pool = require("../../config/db");
 
-//Generar declaracion jurada de comercializadoras
-const declaracionComercializadoras = async (req, res) => {
-  const { id } = req.params;
+//Generar declaracion jurada de aplicadoras
+const declaracionAplicadoras = async (req, res) => {
+  //Recibo el id_usuario del usuario que esta solicitando la declaracion
+  const { id_usuario } = req.params;
 
   let tipo_autorizacion = "";
 
-  const consultaEmpresa = `SELECT id_empresa,
+  const consultaEmpresa = `SELECT id_empresa, tipo_maquinaria,
   tipo_empresa, subtipo_empresa, nombre_empresa, cuit_empresa,
   domicilio_legal_empresa, domicilio_real_empresa, departamento_empresa,
   provincia_empresa, telefono_empresa, email_empresa, titular_empresa,
   dni_titular, domicilio_titular, departamento_titular, provincia_titular,
-  localidad_empresa, departamento_titular, provincia_titular,
+  localidad_empresa, localidad_titular, departamento_titular, provincia_titular,
   telefono_titular, email_titular
   FROM empresas WHERE id_usuario = ?`;
 
-  const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id]);
+  const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id_usuario]);
 
   if (respuestaEmpresa.length === 0) {
     return res
@@ -28,6 +29,7 @@ const declaracionComercializadoras = async (req, res) => {
 
   const {
     id_empresa,
+    tipo_maquinaria,
     tipo_empresa,
     subtipo_empresa,
     nombre_empresa,
@@ -49,8 +51,7 @@ const declaracionComercializadoras = async (req, res) => {
     email_titular,
   } = respuestaEmpresa[0];
 
-  console.log(localidad_empresa);
-  
+  console.log(respuestaEmpresa[0]);
 
   const consultaAutorizaciones = ` SELECT EXISTS(
   SELECT 1 FROM autorizaciones 
@@ -100,7 +101,7 @@ const declaracionComercializadoras = async (req, res) => {
   // Defino la ruta en la que esta guardado el pdf de prueba
   const filePath = path.join(
     __dirname,
-    "../../uploads/DDJJ-2025-Comercializador.pdf"
+    "../../../uploads/DDJJ-2025-Aplicadores.pdf"
   );
 
   // Lo leo para definir que lo estoy usando
@@ -113,207 +114,209 @@ const declaracionComercializadoras = async (req, res) => {
   // Definir coordenadas X e Y aproximada a su posicion
   if (tipo_autorizacion === "inscripcion") {
     //✅ Tipo de tramite: Inscripcion
-    page.drawText("X", { x: 250, y: 632, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 241, y: 630, size: 13, color: rgb(0, 0, 0) });
   } else if (tipo_empresa === "reeinscripcion") {
     //✅ Tipo de tramite: Reinscripcion
-    page.drawText("X", { x: 360, y: 632, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 352, y: 630, size: 13, color: rgb(0, 0, 0) });
   }
 
-  if (subtipo_empresa === "distribuidor") {
-    //✅ Tipo comercializador: Distribuidor
-    page.drawText("X", { x: 255, y: 605, size: 14, color: rgb(0, 0, 0) });
-  } else if (subtipo_empresa === "expendedor") {
-    //✅ Tipo comercializador: Expendedor
-    page.drawText("X", { x: 370, y: 605, size: 14, color: rgb(0, 0, 0) });
-  } else if (subtipo_empresa === "formulador") {
-    //✅ Tipo comercializador: Formulador
-    page.drawText("X", { x: 252, y: 580, size: 14, color: rgb(0, 0, 0) });
-  } else if (subtipo_empresa === "deposito") {
-    //✅ Tipo comercializador: Depósito
-    page.drawText("X", { x: 360, y: 580, size: 14, color: rgb(0, 0, 0) });
+  if (subtipo_empresa === "terrestre") {
+    //✅ Tipo aplicador: Tipo de apicador terrestre
+    page.drawText("X", { x: 236, y: 604, size: 13, color: rgb(0, 0, 0) });
+  } else if (subtipo_empresa === "aereo") {
+    //✅ Tipo aplicador: Tipo de aplicador aereo
+    page.drawText("X", { x: 328, y: 604, size: 13, color: rgb(0, 0, 0) });
   }
 
-  //✅ Empresa: Nombre de la empresa
-  page.drawText(nombre_empresa || "", {
-    x: 122,
-    y: 540,
-    size: 14,
+  //✅ Tipo maquinaria: Tipo de maquinaria de la empresa
+  page.drawText(tipo_maquinaria || "", {
+    x: 147,
+    y: 579,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ CUIT: CUIT de la empresa
+  //✅ Empresa: Nombre de la empresa
+  page.drawText(nombre_empresa || "", {
+    x: 115,
+    y: 553,
+    size: 13,
+    color: rgb(0, 0, 0),
+  });
+
+  //✅ CUIT: CUIT  de la empresa
   page.drawText(cuit_empresa || "", {
-    x: 409,
-    y: 540,
-    size: 14,
+    x: 398,
+    y: 553,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio legal: Domicilio legal de la empresa
   page.drawText(domicilio_legal_empresa || "", {
-    x: 152,
-    y: 515,
-    size: 14,
+    x: 143,
+    y: 528,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio real: Domicilio real de la empresa
   page.drawText(domicilio_real_empresa || "", {
-    x: 375,
-    y: 515,
-    size: 14,
+    x: 363,
+    y: 528,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Localidad: Localidad de la empresa
   page.drawText(localidad_empresa || "", {
-    x: 128,
-    y: 490,
-    size: 14,
+    x: 118,
+    y: 503,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Dpto: Departamento de la empresa
   page.drawText(departamento_empresa || "", {
-    x: 257,
-    y: 490,
-    size: 14,
+    x: 243,
+    y: 503,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Provincia: Provincia de la empresa
   page.drawText(provincia_empresa || "", {
-    x: 420,
-    y: 490,
-    size: 14,
+    x: 406,
+    y: 503,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ Telefono: Telefono de la empresa
+  //✅ Teléfono: Telefono de la empresa
   page.drawText(telefono_empresa || "", {
-    x: 127,
-    y: 464,
-    size: 14,
+    x: 116,
+    y: 477,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ Email: Email de la empresa
+  //✅ E-mail: Email de la empresa
   page.drawText(email_empresa || "", {
-    x: 292,
-    y: 464,
-    size: 14,
+    x: 283,
+    y: 477,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Titular/Apoderado: Titular de la empresa
   page.drawText(titular_empresa || "", {
-    x: 170,
-    y: 438,
-    size: 14,
+    x: 165,
+    y: 451,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ DNI: DNI del titular de la empresa
+  //✅ DNI: DNI de la empresa
   page.drawText(dni_titular || "", {
-    x: 410,
-    y: 438,
-    size: 14,
+    x: 400,
+    y: 451,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio: Domicilio del titular
   page.drawText(domicilio_titular || "", {
-    x: 129,
-    y: 412,
-    size: 14,
+    x: 120,
+    y: 426,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ Localidad: Localidad del titular
+  //✅ Localidad: localidad del titular
   page.drawText(localidad_titular || "", {
-    x: 128,
-    y: 386,
-    size: 14,
+    x: 118,
+    y: 400,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Dpto: Departamento del titular
   page.drawText(departamento_titular || "", {
-    x: 259,
-    y: 386,
-    size: 14,
+    x: 249,
+    y: 400,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Provincia: Provincia del titular
   page.drawText(provincia_titular || "", {
-    x: 420,
-    y: 386,
-    size: 14,
+    x: 410,
+    y: 400,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  //✅ Telefono: Telefono del titular
+  //✅ Teléfono: Telefono del titular
   page.drawText(telefono_titular || "", {
-    x: 127,
-    y: 362,
-    size: 14,
+    x: 117,
+    y: 375,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
   //✅ Email: Email del titular
   page.drawText(email_titular || "", {
-    x: 294,
-    y: 362,
-    size: 14,
+    x: 284,
+    y: 375,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  // Asesor Técnico: Nombre y apellido del asesor tecnico
+  //✅ Asesor Técnico: Nombre y apellido del asesor tecnico
   page.drawText(nombre_y_apellido_asesor || "", {
-    x: 154,
-    y: 336,
-    size: 14,
+    x: 144,
+    y: 350,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  // Matricula: Numero de matricula del asesor
+  //✅ Matricula: Numero de matricula
   page.drawText(numero_matricula_asesor || "", {
-    x: 393,
-    y: 336,
-    size: 14,
+    x: 381,
+    y: 350,
+    size: 11,
     color: rgb(0, 0, 0),
   });
 
-  // Domicilio: Domicilio del asesor
+  //✅ Domicilio: Domicilio del asesor
   page.drawText(domicilio_asesor || "", {
-    x: 129,
-    y: 311,
-    size: 14,
+    x: 119,
+    y: 324,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  // DNI: DNI del asesor
+  //✅ DNI: DNI del asesor
   page.drawText(dni_asesor || "", {
-    x: 411,
-    y: 311,
-    size: 14,
+    x: 401,
+    y: 324,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  // Teléfono: Telefono del asesor
+  //✅ Teléfono: Telefono del asesor
   page.drawText(telefono_asesor || "", {
-    x: 127,
-    y: 285,
-    size: 14,
+    x: 117,
+    y: 300,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
-  // Email: Email del asesor
+  //✅ Email: Email del asesor
   page.drawText(email_asesor || "", {
-    x: 294,
-    y: 285,
-    size: 14,
+    x: 284,
+    y: 300,
+    size: 13,
     color: rgb(0, 0, 0),
   });
 
@@ -324,10 +327,10 @@ const declaracionComercializadoras = async (req, res) => {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename=DDJJ-2025-Comercializador.pdf`
+    `attachment; filename=DDJJ-2025-Aplicador-${nombre_empresa}.pdf`
   );
 
   return res.send(Buffer.from(pdfFinal));
 };
 
-module.exports = declaracionComercializadoras
+module.exports = declaracionAplicadoras;

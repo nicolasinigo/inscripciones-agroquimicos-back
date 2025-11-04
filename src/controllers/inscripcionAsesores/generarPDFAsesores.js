@@ -1,7 +1,5 @@
-
-
-const generarPDFAsesor = require("./declaraciones/asesores")
+const declaracionAsesores = require("../../utils/declaraciones/asesores")
 
 module.exports = {
-    generarPDFAsesor
+    declaracionAsesores
 }
