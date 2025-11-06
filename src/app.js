@@ -6,6 +6,9 @@ const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas")
+const authRoutes = require("./routes/authRoutes");
+
+app.use(express.json())
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
@@ -15,20 +18,26 @@ let retries = 0;
 app.use("/generar", generarPDFRutas);
 app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
 app.use("/cargarPDF", cargarPDFRutas)
+app.use("/auth", authRoutes);
 
+
+//Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {
-  let connection;
   try {
-    connection = await pool.getConnection(); // con mysql2/promise esto funciona
+    //Guardo el resultado de la conexion si es exitosa
+    const connection = await pool.getConnection();
     console.log("Conexion a la db exitosa");
+    //Salgo de la conexion
+    connection.release();
   } catch (error) {
+    //Si hay algun error lo captura y aumenta el numero de intentos
     retries++;
+
     console.log(
-      `Error al conectaarse a la db (intento: ${retries}), error: ${
-        error.message || error
-      }`
+      `Error al conectarse a la db (intento: ${retries}), error: ${error}`
     );
 
+    //Si los intentos no llegan a 5 prueba conectarse otra vez en 5 segundos
     if (retries < maxRetries) {
       console.log("Intentando reconectar en 5 segundos");
       setTimeout(checkDb, 5000);
