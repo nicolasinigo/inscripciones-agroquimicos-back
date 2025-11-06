@@ -18,7 +18,7 @@ const verifyToken = require("../../../middleware/verifyToken");
 
 //Ruta para cargar la informacion de la empresa
 router.post(
-  "/empresa/cargarInfoEmpresa",
+  "/empresa/cargarInfoEmpresa/:id_usuario",
   verifyToken,
   validacionesEmpresa,
   validateInput,
@@ -27,7 +27,7 @@ router.post(
 
 //Ruta para cargar la informacion del asesor
 router.post(
-  "/empresa/cargarInfoAsesores",
+  "/empresa/cargarInfoAsesores/:id_usuario",
   verifyToken,
   validacionesAsesores,
   validateInput,

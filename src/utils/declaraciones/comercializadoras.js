@@ -49,8 +49,6 @@ const declaracionComercializadoras = async (req, res) => {
     telefono_titular,
     email_titular,
   } = respuestaEmpresa[0];
-
-  console.log(localidad_empresa);
   
 
   const consultaAutorizaciones = ` SELECT EXISTS(
@@ -96,12 +94,10 @@ const declaracionComercializadoras = async (req, res) => {
     email_asesor,
   } = respuestaAsesores[0];
 
-  console.log(respuestaAsesores[0]);
-
   // Defino la ruta en la que esta guardado el pdf de prueba
   const filePath = path.join(
     __dirname,
-    "../../uploads/DDJJ-2025-Comercializador.pdf"
+    "../../documents/DDJJ-2025-Comercializador.pdf"
   );
 
   // Lo leo para definir que lo estoy usando
@@ -325,7 +321,7 @@ const declaracionComercializadoras = async (req, res) => {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename=DDJJ-2025-Comercializador.pdf`
+    `attachment; filename=DDJJ-2025-Comercializador-${nombre_empresa}.pdf`
   );
 
   return res.send(Buffer.from(pdfFinal));

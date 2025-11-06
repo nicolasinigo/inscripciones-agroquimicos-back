@@ -1,129 +1,161 @@
-//Importo la libreria para usar excel
-const ExcelJS = require("exceljs");
-//Importo el modulo nativo de node para interactuar con archivos
+// crearPlanillaStockPdf.js
 const fs = require("fs");
-//Importo modulo nativo de node para trabajar con rutas
 const path = require("path");
+const puppeteer = require("puppeteer");
+const pool = require("../../config/db");
 
-//Funcion que crea la planilla de stock
-const crearPlanillaStock = async (req, res) => {
+const crearPlanillaStockPdf = async (req, res) => {
   try {
-    // Ejemplo de datos:
-    const datos = req.body
+    const { id_empresa } = req.params;
 
-    //Crea una representacion de un archivo excel en la memoria
-    const excel = new ExcelJS.Workbook();
-    //Agrega una hoja al excel
-    const hoja = excel.addWorksheet("Planilla Stock");
-
-    //Defino la ruta de la imagen
-    const logoPath = path.join(
-      __dirname,
-      "../../../uploads/imagen-planilla.png"
-    );
-
-    // Logica para agregar logo al excel
-    if (fs.existsSync(logoPath)) {
-      //Agrego la imagen
-      const logo = excel.addImage({
-        filename: logoPath,
-        extension: "png",
-      });
-
-      //Defino la posicion y el tamaño de la imagen
-      hoja.addImage(logo, {
-        tl: { col: 1, row: 1 },
-        ext: { width: 300, height: 70 },
+    if (!id_empresa) {
+      return res.status(500).json({
+        message:
+          "Error al intentar generar la declaracion de toxicologica roja",
+        error: "No se incluyo el id_empresa en los parametros",
       });
     }
 
-    // Une las celdas
-    hoja.mergeCells("A6:D6");
-    // Obtiene la celda principal
-    const titleCell = hoja.getCell("A6");
-    // Asigno el titulo
-    titleCell.value = "Planilla stock";
-    // Asigno la fuente y el tamaño
-    titleCell.font = { bold: true, size: 18 };
-    // Centro el titulo
-    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+    const consultaNombreEmpresa = `SELECT nombre_empresa FROM empresas
+  WHERE id_empresa = ?`;
 
-    // Defino los Encabezados o columnas
-    const headers = [
-      "Marca Comercial",
-      "Principio Activo",
-      "Capacidad de Envases",
-      "Formulación",
-    ];
-    // Creo filas vacias
-    hoja.addRow([]);
-    // Le asigno los encabezados a las filas
-    hoja.addRow(headers);
+    const [respuestaNombreEmpresa] = await pool.query(consultaNombreEmpresa, [
+      id_empresa,
+    ]);
 
-    // Guardo las la fila numero 8 con lo encabezados
-    const headerRow = hoja.getRow(8);
-    // Los recorro y a cada uno le agrego
-    headerRow.eachCell((cell) => {
-      //Fuente de letra
-      cell.font = { bold: true };
-      // Negrita
-      cell.alignment = { horizontal: "center", vertical: "middle" };
-      // Agrega borde
-      cell.border = {
-        top: { style: "thin" },
-        left: { style: "thin" },
-        bottom: { style: "thin" },
-        right: { style: "thin" },
-      };
+    if (respuestaNombreEmpresa.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "Este usuario no tiene empresas vinculados" });
+    }
+
+    const { nombre_empresa } = respuestaNombreEmpresa[0];
+
+    const { datos } = req.body || []; // array de objetos
+
+    // Ruta del logo (opcional)
+    const logoPath = path.join(__dirname, "../../documents/imagen-planilla.png");
+    let logoDataUrl = "";
+
+    if (fs.existsSync(logoPath)) {
+      const logoBuffer = fs.readFileSync(logoPath);
+      const ext = path.extname(logoPath).replace(".", "") || "png";
+      const b64 = logoBuffer.toString("base64");
+      logoDataUrl = `data:image/${ext};base64,${b64}`;
+    }
+
+    // Construir HTML simple y limpio
+    const html = `
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Planilla Stock</title>
+        <style>
+          body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; margin: 24px; color:#111; }
+          .header { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+          .logo { width: 200px; height: auto; }
+          .title { font-size:18px; font-weight:700; text-align:center; flex:1; }
+          table { width:100%; border-collapse: collapse; margin-top:12px; }
+          thead th { background:#f2f2f2; padding:8px; border:1px solid #ccc; text-align:center; font-weight:700; }
+          tbody td { padding:8px; border:1px solid #ccc; vertical-align: middle; }
+          .small { font-size:11px; color:#444; }
+          .signature { margin-top: 24px; display:flex; justify-content:flex-end; gap:24px; }
+          .sig-block { width:260px; line-height:1.6; text-align:left; }
+          .sig-line { display:block; border-bottom:1px solid #000; margin-top:6px; width:100%; height:1px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          ${
+            logoDataUrl
+              ? `<img class="logo" src="${logoDataUrl}" alt="logo" />`
+              : ""
+          }
+          <div class="title">Planilla Stock</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Marca Comercial</th>
+              <th>Principio Activo</th>
+              <th>Capacidad de Envases</th>
+              <th>Formulación</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              datos.length === 0
+                ? `
+              <tr><td class="small" colspan="4" style="text-align:center">No hay datos</td></tr>
+            `
+                : datos
+                    .map(
+                      (d) => `
+              <tr>
+                <td>${escapeHtml(String(d.marca_comercial ?? ""))}</td>
+                <td>${escapeHtml(String(d.principio_activo ?? ""))}</td>
+                <td>${escapeHtml(String(d.capacidad_envases ?? ""))}</td>
+                <td>${escapeHtml(String(d.formulacion ?? ""))}</td>
+              </tr>
+            `
+                    )
+                    .join("")
+            }
+          </tbody>
+        </table>
+
+        <div class="signature">
+          <div class="sig-block">
+            Firma: <span class="sig-line"></span>
+            <br>
+            Aclaración: <span class="sig-line"></span>
+            <br>
+            Fecha: <span class="sig-line"></span>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    // Lanzar puppeteer (headless) y generar el PDF
+    const browser = await puppeteer.launch({
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    });
+    const page = await browser.newPage();
+
+    await page.setContent(html, { waitUntil: "networkidle0" });
+
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: { top: "20mm", bottom: "20mm", left: "16mm", right: "16mm" },
     });
 
-    // Ajuste de ancho de columnas
-    hoja.columns = [{ width: 25 }, { width: 25 }, { width: 25 }, { width: 25 }];
+    await browser.close();
 
-    // Recorro el aray de datos y a cada uno
-    datos.forEach((dato) => {
-      // Agrego una fila
-      const row = hoja.addRow([
-        // Agrego los valores a la fila
-        dato.marca_comercial,
-        dato.principio_activo,
-        dato.capacidad_envases,
-        dato.formulacion,
-      ]);
-
-      // Agrego bordes para cada celda
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: "thin" },
-          left: { style: "thin" },
-          bottom: { style: "thin" },
-          right: { style: "thin" },
-        };
-      });
-    });
-
-    // Guardo el excel en una variable
-    const buffer = await excel.xlsx.writeBuffer();
-
-    // Defino que tipo de dato estoy enviando
-    res.setHeader(
-      "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.hoja"
-    );
-
-    //Le agrego un nombre
+    // Enviar PDF al cliente
+    res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      "attachment; filename=Planilla_Stock.xlsx"
+      `attachment; filename=Planilla_Stock-${nombre_empresa}.pdf`
     );
-
-    // Envio para descargarlo desde el front
-    return res.send(buffer);
-  } catch (error) {
-    // Manejo de errores
-    console.log(error);
-    return res.status(500).json({ message: "Error al generar la planilla" });
+    return res.send(pdfBuffer);
+  } catch (err) {
+    console.error("Error generar PDF:", err);
+    return res.status(500).json({ message: "Error al generar el PDF" });
   }
 };
 
-module.exports = crearPlanillaStock;
+// Helper para escapar HTML (evita inyección en el contenido)
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+module.exports = crearPlanillaStockPdf;

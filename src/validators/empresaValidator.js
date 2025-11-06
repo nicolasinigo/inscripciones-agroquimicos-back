@@ -1,4 +1,17 @@
-const { body } = require("express-validator");
+const { body, param } = require("express-validator");
+const allowedDays = [
+  "lunes",
+  "martes",
+  "miercoles",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sabado",
+  "sábado",
+  "domingo",
+];
+
+
 
 const validacionesEmpresa = [
   // --- Campos de la Empresa ---
@@ -87,40 +100,130 @@ const validacionesEmpresa = [
 ];
 
 const validacionesAsesores = [
-  body("nombre_y_apellido_asesor")
-    .notEmpty()
-    .withMessage("El nombre y apellido es obligatorio"),
+  // id_usuario param obligatorio y numérico
+  param("id_usuario")
+    .exists()
+    .withMessage("id_usuario es requerido")
+    .isInt({ min: 1 })
+    .withMessage("id_usuario debe ser un número entero positivo"),
 
-  body("dni_asesor")
-    .notEmpty()
-    .withMessage("El DNI es obligatorio")
+  // asesores obligatorio y array (mín 1, máx 3)
+  body("asesores")
+    .exists()
+    .withMessage("asesores es obligatorio")
+    .isArray({ min: 1, max: 3 })
+    .withMessage("asesores debe ser un array (1-3 elementos)"),
+
+  // cada asesor (uso de wildcard asesores.*.)
+  body("asesores.*.nombre_y_apellido_asesor")
+    .exists()
+    .withMessage("nombre_y_apellido_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("nombre_y_apellido_asesor no puede estar vacío")
+    .isString()
+    .withMessage("nombre_y_apellido_asesor debe ser texto"),
+
+  body("asesores.*.dni_asesor")
+    .exists()
+    .withMessage("dni_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("dni_asesor no puede estar vacío")
     .isNumeric()
-    .withMessage("El DNI debe ser solo números")
-    .isLength({ min: 7, max: 8 })
-    .withMessage("DNI debe tener entre 7 y 8 dígitos"),
+    .withMessage("dni_asesor debe contener solo números")
+    .isLength({ min: 8, max: 8 })
+    .withMessage("dni_asesor debe tener exactamente 8 dígitos"),
 
-  body("telefono_asesor").notEmpty().withMessage("El telefono es obligatorio"),
+  body("asesores.*.telefono_asesor")
+    .exists()
+    .withMessage("telefono_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("telefono_asesor no puede estar vacío")
+    .matches(/^[0-9+\-\s()]{6,20}$/)
+    .withMessage("telefono_asesor inválido"),
 
-  body("email_asesor")
-    .notEmpty()
-    .withMessage("El email es obligatorio")
+  body("asesores.*.email_asesor")
+    .exists()
+    .withMessage("email_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("email_asesor no puede estar vacío")
     .isEmail()
-    .withMessage("Email inválido")
+    .withMessage("email_asesor debe ser un email válido")
     .normalizeEmail(),
 
-  body("domicilio_asesor")
-    .notEmpty()
-    .withMessage("El domicilio es obligatorio"),
+  body("asesores.*.domicilio_asesor")
+    .exists()
+    .withMessage("domicilio_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("domicilio_asesor no puede estar vacío")
+    .isString()
+    .withMessage("domicilio_asesor debe ser texto"),
 
-  body("titulo_asesor").notEmpty().withMessage("El título es obligatorio"),
+  body("asesores.*.titulo_asesor")
+    .exists()
+    .withMessage("titulo_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("titulo_asesor no puede estar vacío")
+    .isString()
+    .withMessage("titulo_asesor debe ser texto"),
 
-  body("numero_matricula_asesor")
-    .notEmpty()
-    .withMessage("La matrícula es obligatoria"),
+  // numero_matricula_asesor es string (según tu comentario)
+  body("asesores.*.numero_matricula_asesor")
+    .exists()
+    .withMessage("numero_matricula_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("numero_matricula_asesor no puede estar vacío")
+    .isString()
+    .withMessage("numero_matricula_asesor debe ser texto"),
 
-  body("titulo_otorgado_asesor")
-    .notEmpty()
-    .withMessage("El titulo es obligatorio"),
+  body("asesores.*.titulo_otorgado_asesor")
+    .exists()
+    .withMessage("titulo_otorgado_asesor es obligatorio")
+    .not()
+    .isEmpty()
+    .withMessage("titulo_otorgado_asesor no puede estar vacío")
+    .isString()
+    .withMessage("titulo_otorgado_asesor debe ser texto"),
+
+  // horas (sin segundos) a nivel asesor
+  body("asesores.*.hora_desde")
+    .exists()
+    .withMessage("hora_desde es obligatorio")
+    .matches(/^([01]\d|2[0-3]):([0-5]\d)$/)
+    .withMessage("hora_desde formato HH:MM"),
+
+  body("asesores.*.hora_hasta")
+    .exists()
+    .withMessage("hora_hasta es obligatorio")
+    .matches(/^([01]\d|2[0-3]):([0-5]\d)$/)
+    .withMessage("hora_hasta formato HH:MM"),
+
+  // dias obligatorio y array a nivel asesor
+  body("asesores.*.dias")
+    .exists()
+    .withMessage("dias es obligatorio")
+    .isArray({ min: 1, max: 7 })
+    .withMessage("dias debe ser un array con al menos 1 día"),
+
+  // validar cada dia dentro de dias
+  body("asesores.*.dias.*")
+    .exists()
+    .withMessage("cada dia es obligatorio")
+    .isString()
+    .withMessage("dia debe ser texto")
+    .custom((value) => {
+      const low = String(value).toLowerCase().trim();
+      if (!allowedDays.includes(low)) {
+        throw new Error(`dia inválido: ${value}`);
+      }
+      return true;
+    }),
 ];
 
 module.exports = { validacionesEmpresa, validacionesAsesores };

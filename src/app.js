@@ -5,10 +5,10 @@ const pool = require("./config/db");
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
-const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas")
+const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
 const authRoutes = require("./routes/authRoutes");
 
-app.use(express.json())
+app.use(express.json());
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
@@ -17,15 +17,15 @@ let retries = 0;
 
 app.use("/generar", generarPDFRutas);
 app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
-app.use("/cargarPDF", cargarPDFRutas)
+app.use("/cargarPDF", cargarPDFRutas);
 app.use("/auth", authRoutes);
-
 
 //Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {
+  let connection;
   try {
     //Guardo el resultado de la conexion si es exitosa
-    const connection = await pool.getConnection();
+    connection = await pool.getConnection();
     console.log("Conexion a la db exitosa");
     //Salgo de la conexion
     connection.release();

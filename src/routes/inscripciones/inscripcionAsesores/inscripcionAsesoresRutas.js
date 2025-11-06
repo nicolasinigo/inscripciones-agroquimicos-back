@@ -14,7 +14,7 @@ const verifyToken = require("../../../middleware/verifyToken");
 
 //Ruta para cargar informacion de un asesor tecnico
 router.post(
-  "/asesor/cargarInfoAsesor",
+  "/asesor/cargarInfoAsesor/:id_usuario",
   verifyToken,
   validateAsesor,
   validateInput,

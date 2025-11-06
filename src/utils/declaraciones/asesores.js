@@ -54,7 +54,7 @@ const declaracionAsesores = async (req, res) => {
   // Defino la ruta en la que esta guardado el pdf de prueba
   const filePath = path.join(
     __dirname,
-    "../../../uploads/DDJJ-asesor-tecnico.pdf"
+    "../../documents/DDJJ-asesor-tecnico.pdf"
   );
 
   // Lo leo para definir que lo estoy usando
@@ -271,7 +271,7 @@ const declaracionAsesores = async (req, res) => {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename=DDJJ-asesor-tecnico.pdf`
+    `attachment; filename=DDJJ-asesor-tecnico-${nombre_y_apellido_asesor}.pdf`
   );
 
   return res.send(Buffer.from(pdfFinal));

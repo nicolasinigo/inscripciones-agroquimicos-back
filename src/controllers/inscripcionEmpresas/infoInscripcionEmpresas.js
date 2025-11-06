@@ -5,6 +5,14 @@ const inforEmpresa = async (req, res) => {
   try {
     const { id_usuario } = req.params;
 
+    if (!id_usuario) {
+      return res.status(500).json({
+        message:
+          "Error al cargar los datos de la empresa intentelo nuevamente mas tarde",
+        error: "No se envio el id_usuarios por parametros",
+      });
+    }
+
     const {
       tipo_maquinaria,
       tipo_empresa,
@@ -145,7 +153,7 @@ const infoAsesores = async (req, res) => {
     const id_empresa = resultadoIdEmpresa[0].id_empresa;
 
     //Recibo el array de asesores
-    const asesores = req.body;
+    const asesores = req.body.asesores;
 
     // === AQUI: obtengo una conexión del pool y comienzo la transacción ===
     connection = await pool.getConnection();
@@ -206,24 +214,22 @@ const infoAsesores = async (req, res) => {
         } = asesor;
 
         //Consulta para crear el asesor
-        const consultaCrearAsesor = `INSERT INTO asesores 
-        (id_usuario,
-          nombre_y_apellido_asesor,
-          dni_asesor,
-          telefono_asesor,
-          email_asesor,
-          domicilio_asesor,
-          titulo_asesor,
-          numero_matricula_asesor,
-          titulo_otorgado_asesor)
-          VALUES
-          (null, ?, ?, ?, ?, ?, ?, ?, ?)
-          `;
+        const consultaCrearAsesor = `INSERT INTO asesores (
+        id_usuario,
+        nombre_y_apellido_asesor,
+        dni_asesor,
+        telefono_asesor,
+        email_asesor,
+        domicilio_asesor,
+        titulo_asesor,
+        numero_matricula_asesor,
+        titulo_otorgado_asesor)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-        //Resultado de la consulta
         const [resultadoCrearAsesor] = await connection.query(
           consultaCrearAsesor,
           [
+            null,
             nombre_y_apellido_asesor,
             dni_asesor,
             telefono_asesor,
@@ -256,7 +262,7 @@ const infoAsesores = async (req, res) => {
       hora_desde,
       hora_hasta)
       VALUES
-      (?, ?, ?, ?, ?, ?)
+      (?, ?, ?, ?)
       `;
 
       //Resultado de la consulta
@@ -272,14 +278,14 @@ const infoAsesores = async (req, res) => {
         });
       }
 
-      const { id_asesor_empresa } = resultadoAsesorEmpresa[0].insertId;
+      const id_asesor_empresa = resultadoAsesorEmpresa.insertId;
 
       for (const dia of dias) {
         const consultaDia = `INSERT INTO dias
       (id_asesor_empresa,dia)
       VALUES (?,?)
         `;
-        const [respuestaDia] = await pool.query(consultaDia, [
+        const [respuestaDia] = await connection.query(consultaDia, [
           id_asesor_empresa,
           dia,
         ]);

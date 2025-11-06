@@ -51,8 +51,6 @@ const declaracionAplicadoras = async (req, res) => {
     email_titular,
   } = respuestaEmpresa[0];
 
-  console.log(respuestaEmpresa[0]);
-
   const consultaAutorizaciones = ` SELECT EXISTS(
   SELECT 1 FROM autorizaciones 
   WHERE id_empresa = ?) AS existe;`;
@@ -96,12 +94,10 @@ const declaracionAplicadoras = async (req, res) => {
     email_asesor,
   } = respuestaAsesores[0];
 
-  console.log(respuestaAsesores[0]);
-
   // Defino la ruta en la que esta guardado el pdf de prueba
   const filePath = path.join(
     __dirname,
-    "../../../uploads/DDJJ-2025-Aplicadores.pdf"
+    "../../documents/DDJJ-2025-Aplicadores.pdf"
   );
 
   // Lo leo para definir que lo estoy usando

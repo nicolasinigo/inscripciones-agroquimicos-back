@@ -4,12 +4,12 @@ const secretKey = process.env.JWT_SECRET;
 
 const verifyToken = (req, res, next) => {
   //Si no existe headers devuelve error
-  if (!req.headres) {
+  if (!req.headers) {
     return res.status(500).json({ message: "No se recibio nada por headers" });
   }
 
-  //Traemos el token desde el header
-  const authHeader = req.headres["authorization"];
+  //Traemos el token desde el headers
+  const authHeader = req.headers["authorization"];
 
   //Si no existe devolvemos error
   if (!authHeader) {
