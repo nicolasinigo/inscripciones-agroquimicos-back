@@ -7,8 +7,10 @@ const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
 const authRoutes = require("./routes/authRoutes");
+const cors = require("cors");
 
-app.use(express.json());
+app.use(express.json())
+app.use(cors());
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
