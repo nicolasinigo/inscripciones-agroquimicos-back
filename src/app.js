@@ -4,7 +4,7 @@ const app = express();
 const pool = require("./config/db");
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
-const inscripcionAsesores = require("./routes/inscripcionAsesores/inscripcionAsesoresRutas");
+const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas")
 
 //Maximo de intentos para conectarse a la db

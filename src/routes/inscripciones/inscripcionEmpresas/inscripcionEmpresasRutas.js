@@ -1,6 +1,6 @@
 const express = require("express");
 
-const routes = express.Router();
+const router = express.Router();
 
 const {
   inforEmpresa,
@@ -17,7 +17,7 @@ const { validateInput } = require("../../../middleware/validationMiddleware");
 const verifyToken = require("../../../middleware/verifyToken");
 
 //Ruta para cargar la informacion de la empresa
-routes.post(
+router.post(
   "/empresa/cargarInfoEmpresa",
   verifyToken,
   validacionesEmpresa,
@@ -26,7 +26,7 @@ routes.post(
 );
 
 //Ruta para cargar la informacion del asesor
-routes.post(
+router.post(
   "/empresa/cargarInfoAsesores",
   verifyToken,
   validacionesAsesores,
@@ -34,4 +34,4 @@ routes.post(
   infoAsesores
 );
 
-module.exports = routes;
+module.exports = router;
