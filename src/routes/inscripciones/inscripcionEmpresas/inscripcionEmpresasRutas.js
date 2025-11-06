@@ -5,16 +5,16 @@ const routes = express.Router();
 const {
   inforEmpresa,
   infoAsesores,
-} = require("../../controllers/inscripcionEmpresas/infoInscripcionEmpresas");
+} = require("../../../controllers/inscripcionEmpresas/infoInscripcionEmpresas");
 
 const {
   validacionesEmpresa,
   validacionesAsesores,
-} = require("../../validators/empresaValidator");
+} = require("../../../validators/empresaValidator");
 
-const { validateInput } = require("../../middleware/validationMiddleware");
+const { validateInput } = require("../../../middleware/validationMiddleware");
 
-const verifyToken = require("../../middleware/verifyToken");
+const verifyToken = require("../../../middleware/verifyToken");
 
 //Ruta para cargar la informacion de la empresa
 routes.post(

@@ -1,28 +1,20 @@
+const cargarDeclaracionComercializadora = require("../../utils/cargarPDF/comercializadoras");
 
-const cargarDeclaracionComercializadora = (req,res) => {
- 
-}
+const cargarDeclaracionAplicadora = require("../../utils/cargarPDF/aplicadoras");
 
-const cargarDeclaracionAplicadora = (req,res) => {
+const cargarDeclaracionAsesor = require("../../utils/cargarPDF/asesores")
 
-}
+const cargarToxicologicaRoja = require("../../utils/cargarPDF/toxicologicaRoja");
 
-const cargarDeclaracionAsesores = (req,res) => {
+const cargarPlanillaStock = require("../../utils/cargarPDF/planillaStock")
 
-}
-
-const cargarToxicologicaRoja = (req,res) => {
-
-}
-
-const cargarPlanillaStock = (req,res) => {
-
-}
+const cargarDeclaracionCIAZT = require("../../utils/cargarPDF/CIAZT")
 
 module.exports = {
-    cargarDeclaracionAplicadora,
-    cargarDeclaracionAsesores,
-    cargarDeclaracionComercializadora,
-    cargarPlanillaStock,
-    cargarToxicologicaRoja
-}
+  cargarDeclaracionAplicadora,
+  cargarDeclaracionAsesor,
+  cargarDeclaracionComercializadora,
+  cargarPlanillaStock,
+  cargarToxicologicaRoja,
+  cargarDeclaracionCIAZT
+};
