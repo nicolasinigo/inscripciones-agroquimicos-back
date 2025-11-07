@@ -26,8 +26,7 @@ const traerExpedientesSinPagos = async (req, res) => {
         message: "No se encontraron expedientes asociados a esta empresa",
       });
     }
-
-    return res.status(200).json(respuestaExpediente[0]);
+    return res.status(200).json(respuestaExpediente);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -46,7 +45,7 @@ const traerExpedientesImpagos = async (req, res) => {
               pe.id_pago_expediente,
               pe.monto_pago_expediente AS monto,
               pe.fecha_creacion_pago_expediente AS fecha_emision,
-              pe.fecha_vencimiento_expediente AS fecha_vencimiento,
+              pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento,
               pe.estado_de_pago_expediente AS estado
           FROM expedientes e
           JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
@@ -60,7 +59,7 @@ const traerExpedientesImpagos = async (req, res) => {
       });
     }
 
-    return res.status(200).json(respuesta[0]);
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -80,7 +79,7 @@ const traerExpedientesPagados = async (req, res) => {
               pe.monto_pago_expediente AS monto,
               pe. estado_de_pago_expediente AS estado,
               pe. fecha_creacion_pago_expediente AS fecha_emision,
-              pe.fecha_vencimiento_expediente AS fecha_vencimiento 
+              pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento 
           FROM expedientes e
           JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
           WHERE e.id_empresa=? AND (pe.estado_de_pago_expediente = ? OR pe.estado_de_pago_expediente = ?)
@@ -99,7 +98,7 @@ const traerExpedientesPagados = async (req, res) => {
       });
     }
 
-    return res.status(200).json(respuesta[0]);
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Erro: " + error);
     return res.status(500).json({

@@ -15,7 +15,6 @@ app.use(cors());
 app.use(helmet());
 
 
-=======
 const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
