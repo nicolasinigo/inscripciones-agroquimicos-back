@@ -1,12 +1,46 @@
-const express=require("express")
-const Router=express.Router()
+const express = require("express");
+const router = express.Router();
 
-const {getExpediente,getExpedientePago,getExpedienteEstado}=require("../controllers/historialExpedienteControllers")
-const {idhistorialExpedientes,idEstadoExpediente}=require("../validators/historialExpedientesValidator")
-const {validarCampos}=require("../middleware/validarCampos")
+const {
+  traerExpedientesSinPagos,
+  traerExpedientesImpagos,
+  traerExpedientesPagados,
+} = require("../controllers/historialExpedienteControllers");
 
-Router.get("/:id_empresa",idhistorialExpedientes,validarCampos,getExpediente)
-Router.get("/pago/:id_empresa",idhistorialExpedientes,validarCampos,getExpedientePago)
-Router.get("/estado/:id_empresa",idEstadoExpediente,validarCampos,getExpedienteEstado)
+const {
+  idhistorialExpedientes,
+  idEstadoExpediente,
+} = require("../validators/historialExpedientesValidator");
 
-module.exports=Router
+const { validateInput } = require("../middleware/validationMiddleware");
+
+const verifyToken = require("../middleware/verifyToken");
+
+//Ruta para traer los expedientes que no tengan pagos
+router.get(
+  "/sin_pagos/:id_empresa",
+  verifyToken,
+  idhistorialExpedientes,
+  validateInput,
+  traerExpedientesSinPagos
+);
+
+//Ruta para traer los expedientes con pagos impagos
+router.get(
+  "/impagos/:id_empresa",
+  verifyToken,
+  idhistorialExpedientes,
+  validateInput,
+  traerExpedientesImpagos
+);
+
+//Ruta para traer los expedientes con pagos aprobados o en revision
+router.get(
+  "/pagados/:id_empresa",
+  verifyToken,
+  idEstadoExpediente,
+  validateInput,
+  traerExpedientesPagados
+);
+
+module.exports = router;
