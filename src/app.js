@@ -14,7 +14,6 @@ const authRoutes = require("./routes/authRoutes");
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
 const asesorRutas = require("./routes/verAsesoresRoutes")
 
-
 app.use("/ver", empresasComercializadorasRutas, verAsesoresRoutes ,asesorRutas);
 app.use("/auth", authRoutes);
 
