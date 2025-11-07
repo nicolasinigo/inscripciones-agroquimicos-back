@@ -3,6 +3,7 @@ const express = require("express");
 const app = express();
 const pool = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const verificar = require("./routes/verificarAutorizacionRoutes")
 const cors = require("cors");
 
 app.use(express.json())
@@ -45,5 +46,6 @@ async function checkDb() {
 checkDb();
 
 app.use("/auth", authRoutes);
+app.use("/verificar",verificar)
 
 module.exports = app;
