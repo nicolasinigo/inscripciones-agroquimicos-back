@@ -1,5 +1,5 @@
 const express = require("express");
-const { AllempresasAplicadoras, getAplicadorasAutorizadasEsteAnio, getAplicadorasAutorizadasaniosanteriores, getInfoEmpresaAplicadoras } = require("../controllers/verE_Aplicadoras_controllers");
+const { AllempresasAplicadoras, getAplicadorasAutorizadasEsteAnio, getAplicadorasAutorizadasaniosanteriores, getInfoEmpresaAplicadoras } = require("../controllers/ver_Aplicadoras_controllers");
 const router = express.Router();
 
 router.get("/",AllempresasAplicadoras)

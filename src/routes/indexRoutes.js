@@ -3,7 +3,7 @@ const router = express.Router();
 
 // Importar los módulos de rutas
 ;
-const aplicadorasRoutes = require("./verE_Aplicadoras_routes");
+const aplicadorasRoutes = require("./ver_Aplicadoras_routes");
 
 
 router.use("/aplicadoras", aplicadorasRoutes);

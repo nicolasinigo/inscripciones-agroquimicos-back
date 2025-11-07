@@ -1,22 +1,12 @@
 const dotenv = require("dotenv")
 const app = require("./app");
 
-dotenv.config();
-
-app.get("/",(req,res)=>{
-    res.send("Back funcionando")
-});
-
-const PORT = process.env.PORT || 8000;
-
-connection.connect((err)=>{
-     if (err) throw err
-     console.log("conectado a mi DB")
-});
-
-
-
-app.listen(PORT,(err)=>{
-    if(err) throw err
-    console.log("escuchando en el puerto " + PORT);
+//Realizo la conexion al puerto
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, (err) => {
+  if (err) {
+    console.error(" Error al iniciar el servidor:", err);
+  } else {
+    console.log("Backend conectado al puerto:" + PORT);
+  }
 });
