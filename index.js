@@ -1,5 +1,4 @@
-const dotenv = require("dotenv")
-const app = require("./app");
+const app = require("./src/app");
 
 //Realizo la conexion al puerto
 const PORT = process.env.PORT || 3000;

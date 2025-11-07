@@ -7,8 +7,15 @@ app.use(express.json());
 
 const authRoutes = require("./routes/authRoutes");
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
+const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
+const empresaRutas = require("./routes/empresaRoutes");
 
-app.use("/ver", empresasComercializadorasRutas);
+app.use(
+  "/ver",
+  empresasComercializadorasRutas,
+  empresasAplicadorasRutas,
+  empresaRutas
+);
 app.use("/auth", authRoutes);
 
 //Maximo de intentos para conectarse a la db

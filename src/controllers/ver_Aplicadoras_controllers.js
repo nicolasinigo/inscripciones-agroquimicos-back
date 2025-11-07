@@ -1,179 +1,91 @@
-const connection = require("../config/DB");
-const { validationResult, param } = require("express-validator");
+const pool = require("../config/db")
 
-
-
-//consulta para traer todas las empresas aplicadoras
-
-
-const AllempresasAplicadoras = (req,res) =>{
-
-   consulta = `SELECT * FROM empresas WHERE tipo_empresa = 'aplicadora'`;
-
-   connection.query(consulta ,(err, result)=>{
-
-    if(err){
-        console.error("error al obtener las empresas aplicadoras" ,err)
-    }
-
-    if(result.length===0){
-        res.status(404).send({message:"No tiene nada en empresas aplicadoras"})
-    }
-    else{
-        res.json(result)
-    }
-
-   })
-
-
-}
-
-
-// consulta para traer todas las empresas aplicadoras con la autorizacion del año actual
-
-const getAplicadorasAutorizadasEsteAnio =(req, res) =>{
-
-    consulta= `SELECT 
-    e.id_empresa,
-    e.nombre_empresa,
-    e.telefono_empresa,
-    e.tipo_maquinaria,
-    e.tipo_empresa,
-    e.subtipo_empresa,
-    e.cuit_empresa,
-    a.id_autorizacion,
-    a.tipo_tramite,
-    a.fecha_creacion_autorizacion,
-    s.nombre_y_apellido_asesor
+// consulta para traer todas las empresas aplicadoras inscriptas
+const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
+  try {
+    const consulta = `WITH empresas_ordenadas AS (
+  SELECT e.*,
+  ROW_NUMBER() OVER (PARTITION BY e.id_usuario ORDER BY e.fecha_creacion_empresa DESC) AS rn
   FROM empresas e
-  INNER JOIN autorizaciones a ON e.id_empresa = a.id_empresa
-   INNER JOIN asesores s ON a.id_asesor = s.id_asesor
-   WHERE YEAR(a.fecha_creacion_autorizacion) = YEAR(CURDATE())
-  AND e.tipo_empresa = 'aplicadora'
-  ORDER BY e.nombre_empresa;`
+  WHERE e.tipo_empresa = 'aplicadora')
+  SELECT
+  eo.id_empresa,
+  eo.nombre_empresa AS nombre,
+  eo.tipo_empresa AS tipo,
+  eo.subtipo_empresa AS categorias
+  FROM empresas_ordenadas eo
+  JOIN pagos p ON eo.id_usuario = p.id_usuario
+  WHERE p.estado_de_pago = 'aprobado'
+  AND eo.rn = 1
+  ORDER BY eo.nombre_empresa`;
 
+    const [respuesta] = await pool.query(consulta);
 
-  connection.query(consulta, (err,result)=>{
-
-    if(err){
-        console.error("error en aplicadoras registradas en el año actual")
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({
+          message: "No se encontraron empresas aplicadoras inscriptas este año",
+        });
     }
 
-    if(result.length===0){
-        res.status(404).send({message:"No trae nada en aplicadoras autorizadas del año actual"})
-    }
-    else{
-        res.json(result)
-    }
+    return res.status(200).json(respuesta[0]);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer las empreas aplicadoras inscriptas este año, intentalo de nuevo mas tarde",
+    });
+  }
+};
 
-  })
-
-}
-
-// consulta de empresas aplicadoras registradas y que no cuenten
-//  con una autorización cuya fecha de creación no sea del reciente año
-
-const getAplicadorasAutorizadasaniosanteriores = (req,res)=>{
-
-  consulta=`SELECT 
-  e.id_empresa,
-  e.nombre_empresa,
-  e.telefono_empresa,
-  e.tipo_empresa,
-  e.subtipo_empresa,
-  e.cuit_empresa,
-  e.tipo_maquinaria,
+//Consulta para traer empresas no inscriptas
+const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
+  try {
+    const consulta = `WITH empresas_ordenadas AS (
+  SELECT
+    e.*,
+    ROW_NUMBER() OVER (
+      PARTITION BY e.id_usuario
+      ORDER BY e.fecha_creacion_empresa DESC, e.id_empresa DESC
+    ) AS rn
   FROM empresas e
-  WHERE 
-  e.tipo_empresa = 'aplicadora'
+  WHERE e.tipo_empresa = 'aplicadora'
+)
+SELECT
+  eo.id_empresa,
+  eo.nombre_empresa AS nombre,
+  eo.tipo_empresa AS tipo,
+  eo.subtipo_empresa AS categoria,
+  eo.fecha_creacion_empresa
+FROM empresas_ordenadas eo
+WHERE eo.rn = 1
   AND NOT EXISTS (
     SELECT 1
-    FROM autorizaciones a
-    WHERE a.id_empresa = e.id_empresa
-      AND YEAR(a.fecha_creacion_autorizacion) = YEAR(CURDATE())
-  )
-  ORDER BY e.nombre_empresa;`
+    FROM pagos p
+    WHERE p.id_usuario = eo.id_usuario)
+ORDER BY eo.nombre_empresa;`;
 
-  connection.query(consulta, (err,result)=>{
+    const [respuesta] = await pool.query(consulta);
 
-     if(err){
-        console.error("Error en empresas aplicadoras de años anteriores")
-     }
-     
-     if(result.length===0){
-        res.status(404).send({message:"No trae nada en empresas aplicadoras de años anteriores"})
-     }
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message:
+          "No se encontraron empresas aplicadoras no inscriptas este año",
+      });
+    }
 
-     else{
-        res.json(result)
-     }
+    return res.status(200).json(respuesta[0]);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer todas las empresas aplicadoras no inscriptas este año intentalo de nuevo mas tarde",
+    });
+  }
+};
 
-
-  })
-
-}
-
-// consulta de  cada empresa aplicadora, con sus asesores,
-//  ver los documentos vinculados a la autorización más reciente,
-//  ver autorizaciones anteriores vinculadas al usuario, 
-// ver expedientes vinculados a empresas.
-
-const getInfoEmpresaAplicadoras =(req, res)=>{
-
-  // para validar que llege un id, usando express_validator
-
-
-
-  const id_empresa= req.params.id;
-  
-  const consulta = 
-   ` SELECT 
-   e.id_empresa,
-   e.nombre_empresa,
-   e.telefono_empresa,
-   e.tipo_empresa,
-   e.subtipo_empresa,
-   e.cuit_empresa,
-   e.localidad_empresa,
-   e.email_empresa,
-   FROM empresas e
-   WHERE 
-   e.tipo_empresa = 'aplicadora'
-   AND NOT EXISTS (
-    SELECT 1
-    FROM autorizaciones a
-    WHERE a.id_empresa = e.id_empresa
-      AND YEAR(a.fecha_creacion_autorizacion) = YEAR(CURDATE())
-  )
-     ORDER BY e.nombre_empresa;` ; 
-
-
- connection.query(consulta, [id_empresa],(err,result)=>{
-
-  if (err) {
-            console.error("Error en trae la empresa aplicadoras", err);
-            return res.status(500).send({
-                message: "error en la base de datos de empresa aplicadoras ",
-            });
-        }
-        if (result.length === 0) {
-            res
-                .status(404)
-                .send({ message: "No trae nada empresas aplicadoras" });
-        } else {
-            res.json(result);
-        }
-
- })
-
-
-
-
-}
-
-
-
-
-
-
-module.exports={AllempresasAplicadoras, getAplicadorasAutorizadasEsteAnio,getAplicadorasAutorizadasaniosanteriores,getInfoEmpresaAplicadoras}
+module.exports = {
+  getAplicadorasAutorizadasEsteAnio,
+  getAplicadorasAutorizadasaniosanteriores,
+};
