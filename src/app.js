@@ -1,32 +1,35 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-const dotenv = require("dotenv")
+require("dotenv").config();
 const app = express();
 
-dotenv.config()
 app.use(express.json())
 app.use(cors());
 app.use(helmet());
 
 const pool = require("./config/db");
-  
+
+app.use(express.json());
+app.use(cors());
+app.use(helmet());
+
+
+=======
+const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
 const authRoutes = require("./routes/authRoutes");
-const cors = require("cors");
-
-app.use(express.json())
-app.use(cors());
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
+app.use("/cursos", cursosRoutes);
 app.use("/expedientes",RouterExpedientesEmpresa)
 app.use("/generar", generarPDFRutas);
 app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
