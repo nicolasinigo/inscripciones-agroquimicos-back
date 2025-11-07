@@ -1,7 +1,17 @@
-require("dotenv").config();
 const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const dotenv = require("dotenv")
 const app = express();
+
+dotenv.config()
+app.use(express.json())
+app.use(cors());
+app.use(helmet());
+
 const pool = require("./config/db");
+  
+const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
@@ -17,6 +27,7 @@ const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
+app.use("/expedientes",RouterExpedientesEmpresa)
 app.use("/generar", generarPDFRutas);
 app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
 app.use("/cargarPDF", cargarPDFRutas);
@@ -61,5 +72,6 @@ async function checkDb() {
 
 //Llamo a la funcion para probar la db
 checkDb();
+
 
 module.exports = app;
