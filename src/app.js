@@ -1,24 +1,21 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const pool = require("./config/db");
-
-require("dotenv").config();
-
 const app = express();
-
-const verAsesoresRoutes = require("./routes/verAsesoresRoutes");
-const authRoutes = require("./routes/authRoutes");
-const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
 
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
-const express = require("express");
+const verAsesoresRoutes = require("./routes/verAsesoresRoutes");
+const authRoutes = require("./routes/authRoutes");
+const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
+const asesorRutas = require("./routes/verAsesoresRoutes")
 
-app.use("/asesores", verAsesoresRoutes);
-app.use("/ver", empresasComercializadorasRutas);
+
+app.use("/ver", empresasComercializadorasRutas, verAsesoresRoutes ,asesorRutas);
 app.use("/auth", authRoutes);
 
 //Maximo de intentos para conectarse a la db
