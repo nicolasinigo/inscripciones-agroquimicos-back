@@ -6,7 +6,7 @@ const {
 } = require("../controllers/ver_Comercializadoras_controllers");
 const router = express.Router();
 
-const verifyToken = require("../middleware/verifyToken");
+const {verifyToken} = require("../middleware/verifyToken");
 
 //Ruta para traer las empresas comercializadoras inscriptas
 router.get(

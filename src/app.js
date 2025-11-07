@@ -1,18 +1,17 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-require("dotenv").config();
-const app = express();
-
-app.use(express.json())
-app.use(cors());
-app.use(helmet());
 
 const pool = require("./config/db");
+const app = express();
 
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
+
+
+const asesorRutas = require("./routes/verAsesoresRoutes")
 
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
 const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
@@ -34,7 +33,8 @@ app.use(
   "/ver",
   empresasComercializadorasRutas,
   empresasAplicadorasRutas,
-  empresaRutas
+  empresaRutas,
+  verAsesoresRoutes ,asesorRutas
 );
 app.use("/cursos", cursosRoutes);
 app.use("/expedientes",RouterExpedientesEmpresa)
