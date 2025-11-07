@@ -14,8 +14,9 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
-
-=======
+const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
+const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
+const empresaRutas = require("./routes/empresaRoutes");
 const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
@@ -29,6 +30,12 @@ const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
+app.use(
+  "/ver",
+  empresasComercializadorasRutas,
+  empresasAplicadorasRutas,
+  empresaRutas
+);
 app.use("/cursos", cursosRoutes);
 app.use("/expedientes",RouterExpedientesEmpresa)
 app.use("/generar", generarPDFRutas);
