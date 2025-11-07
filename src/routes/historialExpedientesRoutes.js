@@ -5,6 +5,7 @@ const {
   traerExpedientesSinPagos,
   traerExpedientesImpagos,
   traerExpedientesPagados,
+  traerExpedientesRechazados,
 } = require("../controllers/historialExpedienteControllers");
 
 const {
@@ -41,6 +42,15 @@ router.get(
   idEstadoExpediente,
   validateInput,
   traerExpedientesPagados
+);
+
+//Ruta para traer los expedientes con pagos rechazados
+router.get(
+  "/rechazados/:id_empresa",
+  verifyToken,
+  idEstadoExpediente,
+  validateInput,
+  traerExpedientesRechazados
 );
 
 module.exports = router;
