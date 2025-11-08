@@ -6,12 +6,15 @@ const {
   traerExpedientesImpagos,
   traerExpedientesPagados,
   traerExpedientesRechazados,
+  registrarPagoExpediente
 } = require("../controllers/historialExpedienteControllers");
 
 const {
   idhistorialExpedientes,
   idEstadoExpediente,
 } = require("../validators/historialExpedientesValidator");
+
+const {uploadComprobante} = require ("../middleware/MulterconfigComprobante")
 
 const { validateInput } = require("../middleware/validationMiddleware");
 
@@ -52,5 +55,11 @@ router.get(
   validateInput,
   traerExpedientesRechazados
 );
+
+//Ruta para subir comprobantes y cambiar estado de expedientes
+router.post("/ComprobantePago",
+  uploadComprobante.single("comprobante"),
+  registrarPagoExpediente
+)
 
 module.exports = router;

@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const path = require("path");
 
 const traerExpedientesSinPagos = async (req, res) => {
   try {
@@ -110,7 +111,7 @@ const traerExpedientesPagados = async (req, res) => {
 
 const traerExpedientesRechazados = async (req, res) => {
   try {
-    const {id_empresa} = req.params
+    const { id_empresa } = req.params
 
     const consulta = `SELECT 
     e.id_expediente,
@@ -122,11 +123,11 @@ const traerExpedientesRechazados = async (req, res) => {
     FROM expedientes e
     JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
     WHERE e.id_empresa = ? AND pe.estado_de_pago_expediente = ?`
-    
-    const [respuesta] = await pool.query(consulta,[id_empresa,"rechazado"])
 
-    if(respuesta.length === 0) {
-        return res.status(500).json({message: "No se encontraron expedientes rechazados para esta empresa"})
+    const [respuesta] = await pool.query(consulta, [id_empresa, "rechazado"])
+
+    if (respuesta.length === 0) {
+      return res.status(500).json({ message: "No se encontraron expedientes rechazados para esta empresa" })
     }
 
     return res.status(200).json(respuesta[0])
@@ -142,9 +143,58 @@ const traerExpedientesRechazados = async (req, res) => {
   }
 };
 
+const registrarPagoExpediente = async (req, res) => {
+  try {
+    const { id_expediente } = req.body;
+
+    // ✅ Verificar archivo
+    if (!req.file) {
+      return res.status(400).json({ mensaje: "Debe adjuntar un comprobante" });
+    }
+
+    const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
+
+    // ✅ Primero verificamos si existe un pago impago para este expediente
+    const [pago] = await pool.query(
+      `SELECT id_pago_expediente 
+             FROM pagos_expedientes 
+             WHERE id_expediente = ? AND estado_de_pago_expediente = 'impago'`,
+      [id_expediente]
+    );
+
+    if (pago.length === 0) {
+      return res.status(400).json({ mensaje: "No existe un pago impago para este expediente" });
+    }
+
+    const id_pago = pago[0].id_pago_expediente;
+
+    // ✅ Actualizar el registro en pagos_expedientes
+    const updatePago = `
+            UPDATE pagos_expedientes
+            SET 
+                link_comprobante_expediente = ?,
+                estado_de_pago_expediente = 'en revision'
+            WHERE id_pago_expediente = ?
+        `;
+
+    await pool.query(updatePago, [linkComprobante, id_pago]);
+
+    return res.json({
+      mensaje: "Comprobante cargado y pago puesto en revisión",
+      id_pago,
+      linkComprobante,
+    });
+
+  } catch (error) {
+    console.log("Error al subir comprobante:", error);
+    return res.status(500).json({ mensaje: "Error en el servidor" });
+  }
+};
+
 module.exports = {
   traerExpedientesSinPagos,
   traerExpedientesImpagos,
   traerExpedientesPagados,
-  traerExpedientesRechazados
+  traerExpedientesRechazados,
+  registrarPagoExpediente
 };

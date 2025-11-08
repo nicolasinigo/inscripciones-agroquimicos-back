@@ -13,7 +13,7 @@ const pool = require("./config/db");
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
-
+app.use("/uploads", express.static("src/uploads"));
 
 const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
