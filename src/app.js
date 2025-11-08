@@ -14,6 +14,7 @@ const usuariosRoutes = require("./routes/administrarUsuariosRoutes");
 const authRoutes = require("./routes/authRoutes");
 
 app.use("/usuarios", usuariosRoutes);
+app.use("/auth", authRoutes);
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
@@ -51,6 +52,5 @@ async function checkDb() {
 //Llamo la funcion para probar la db
 checkDb();
 
-app.use("/auth", authRoutes);
 
 module.exports = app;
