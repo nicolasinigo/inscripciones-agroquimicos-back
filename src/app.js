@@ -4,17 +4,15 @@ const cors = require("cors");
 const helmet = require("helmet");
 const pool = require("./config/db");
 
-
-const authRoutes = require("./routes/authRoutes");
-
 const app = express();
 
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
-const asesorRutas = require("./routes/verAsesoresRoutes")
 
+const asesorRutas = require("./routes/verAsesoresRoutes")
+const usuariosRoutes = require("./routes/administrarUsuariosRoutes");
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
 const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
 const empresaRutas = require("./routes/empresaRoutes");
@@ -42,6 +40,7 @@ app.use(
   empresaRutas,
   verAsesoresRoutes ,asesorRutas
 );
+app.use("/usuarios", usuariosRoutes);
 app.use("/expedientes", routerExpedientes);
 app.use("/validar-empresas", routerValidarEmpresas);
 app.use("/cursos", cursosRoutes);
