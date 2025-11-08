@@ -1,5 +1,6 @@
 const express = require("express");
 const Router = express.Router();
+
 const {
   getUsuariosEmpresa,
   getUsuariosAsesores,
@@ -7,29 +8,35 @@ const {
   updateUsuarioEmpleado,
   createUsuarioEmpleado,
 } = require("../controllers/administrarUsuariosController");
+
 const {
   updateUsuarioEmpleadoValidator,
   createUsuarioEmpleadoValidator,
 } = require("../validators/administrarUsuariosValidator");
-const { validarCampos } = require("../middleware/validarCampos");
 
-Router.get("/empresa", getUsuariosEmpresa);
+const { validateInput } = require("../middleware/validationMiddleware");
 
-Router.get("/asesores", getUsuariosAsesores);
+const verifyToken = require("../middleware/verifyToken");
 
-Router.get("/empleados", getUsuariosEmpleados);
+Router.get("/empresa", verifyToken, getUsuariosEmpresa);
+
+Router.get("/asesores", verifyToken, getUsuariosAsesores);
+
+Router.get("/empleados", verifyToken, getUsuariosEmpleados);
 
 Router.put(
   "/update/empleados/:id_administrador",
+  verifyToken,
   updateUsuarioEmpleadoValidator,
-  validarCampos,
+  validateInput,
   updateUsuarioEmpleado
 );
 
 Router.post(
   "/create/empleados/:id_administrador",
+  verifyToken,
   createUsuarioEmpleadoValidator,
-  validarCampos,
+  validateInput,
   createUsuarioEmpleado
 );
 

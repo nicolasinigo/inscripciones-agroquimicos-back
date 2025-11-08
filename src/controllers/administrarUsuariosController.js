@@ -1,61 +1,92 @@
-const conexion = require("../config/db");
+const pool = require("../config/db");
+const { generarHash } = require("../utils/hashUtils");
 
 // Obtener usuarios empresa
-const getUsuariosEmpresa = (req, res) => {
-  const consulta = `SELECT 
-        u.id_usuario, 
-        u.nombre_usuario,
-        e.id_empresa, 
-        e.nombre_empresa, 
-        u.email_usuario
-        FROM usuarios u
-        JOIN empresas e ON u.id_usuario = e.id_usuario;`;
+const getUsuariosEmpresa = async (req, res) => {
+  try {
+    const consulta = `SELECT 
+          u.id_usuario, 
+          u.nombre_usuario,
+          e.id_empresa, 
+          e.nombre_empresa, 
+          u.email_usuario
+          FROM usuarios u
+          JOIN empresas e ON u.id_usuario = e.id_usuario;`;
 
-  conexion.query(consulta, (error, resultados) => {
-    if (error) {
-      console.error("Error al obtener los usuarios de la empresa:", error);
-      return res.status(500).json({ mensaje: "Error en el servidor" });
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron usuarios con empresas" });
     }
-    res.status(200).json(resultados);
-  });
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Ocurrio un error al traer todos los usuarios con empresas, intentelo de nuevo mas tarde",
+    });
+  }
 };
 
 // Obtener usuarios asesores
-const getUsuariosAsesores = (req, res) => {
-  const consulta = `SELECT 
-        u.id_usuario, 
-        u.nombre_usuario,
-        a.id_asesor, 
-        a.nombre_y_apellido_asesor, 
-        a.email_asesor
-        FROM usuarios u
-        JOIN asesores a ON u.id_usuario = a.id_usuario;`;
+const getUsuariosAsesores = async (req, res) => {
+  try {
+    const consulta = `SELECT 
+          u.id_usuario, 
+          u.nombre_usuario,
+          a.id_asesor, 
+          a.nombre_y_apellido_asesor, 
+          a.email_asesor
+          FROM usuarios u
+          JOIN asesores a ON u.id_usuario = a.id_usuario;`;
 
-  conexion.query(consulta, (error, resultados) => {
-    if (error) {
-      console.error("Error al obtener los usuarios de la empresa:", error);
-      return res.status(500).json({ mensaje: "Error en el servidor" });
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontrar usuarios con asesores" });
     }
-    res.status(200).json(resultados);
-  });
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Ocurrio un errro al traer todos los usuarios con asesores, intentelo de nuevo mas tarde",
+    });
+  }
 };
 
 // Obtener usuarios empleados
-const getUsuariosEmpleados = (req, res) => {
-  const consulta = `SELECT
-    id_usuario,
-    nombre_usuario,
-    email_usuario
-    FROM usuarios
-    WHERE rol_usuario = 'empleados' AND estado_usuario=1;`;
+const getUsuariosEmpleados = async (req, res) => {
+  try {
+    const consulta = `SELECT
+      id_usuario,
+      nombre_usuario,
+      email_usuario
+      FROM usuarios
+      WHERE rol_usuario = 'empleados' AND estado_usuario=1;`;
 
-  conexion.query(consulta, (error, resultados) => {
-    if (error) {
-      console.error("Error al obtener los usuarios empleados:", error);
-      return res.status(500).json({ mensaje: "Error en el servidor" });
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron usuarios como empleados" });
     }
-    res.status(200).json(resultados);
-  });
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Ocurrio un error al traer los usuarios como empleados, intenelo de nuevo mas tarde",
+    });
+  }
 };
 
 //SE LA DEJA CREADA PARA USO POSTERIORES PERO NO SE USA AHORA
@@ -68,7 +99,7 @@ const updateUsuario = (req, res) => {
   // Verificar si el usuario existe
   const consulta = `select * from usuarios where id_usuario = ?`;
 
-  conexion.query(consulta, [id_usuario], (error, results) => {
+  pool.query(consulta, [id_usuario], (error, results) => {
     if (error) {
       console.error("Error al buscar el usuario:", error);
       return res.status(500).json({ mensaje: "Error en el servidor" });
@@ -83,7 +114,7 @@ const updateUsuario = (req, res) => {
             email_usuario = ?
             where id_usuario = ?`;
 
-    conexion.query(
+    pool.query(
       consultaUpdate,
       [nombre_usuario, contraseña_usuario, email_usuario, id_usuario],
       (error2, results2) => {
@@ -97,58 +128,156 @@ const updateUsuario = (req, res) => {
   });
 };
 
-//Actualizar usuario empleados por administrador o empleado
-const updateUsuarioEmpleado = (req, res) => {
-  const { id_empleado } = req.params;
+// Actualizar usuario empleados por administrador o empleado
+const updateUsuarioEmpleado = async (req, res, callback) => {
+  let connection;
+  try {
+    const { id_empleado } = req.params;
+    const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
 
-  const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
+    // Hash de la contraseña (si viene)
+    const hash = contraseña_usuario ? generarHash(contraseña_usuario) : null;
 
-  // Actualizar el usuario
-  const consultaUpdate = `update usuarios set 
-        nombre_usuario = ?, 
-        contrasena_usuario = ?, 
-        email_usuario = ?
-        where id_usuario = ?`;
+    // Obtener conexión del pool y comenzar transacción
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
 
-  conexion.query(
-    consultaUpdate,
-    nombre_usuario,
-    contraseña_usuario,
-    email_usuario,
-    id_empleado
-  );
+    // Actualizar el usuario
+    const consultaUpdate = `UPDATE usuarios SET 
+          nombre_usuario = ?, 
+          contrasena_usuario = ?, 
+          email_usuario = ?
+      WHERE id_usuario = ?`;
 
-  // Registrar el movimiento
-  const tabla_afectada = "usuarios";
-  const accion_realizada = `Actualización de usuario: ${nombre_usuario}`;
+    const paramsUpdate = [nombre_usuario, hash, email_usuario, id_empleado];
 
-  const consultaMovimientos = `insert into movimientos_empleados
-            (id_empleado, tabla_afectada,accion_realizada)
-            values (?, ?, ?)`;
+    const [respuestaUpdate] = await connection.query(
+      consultaUpdate,
+      paramsUpdate
+    );
+
+    if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
+      // lanzamos para que se haga rollback en el catch
+      throw Object.assign(
+        new Error("Ocurrió un error al actualizar el usuario o no existe"),
+        { status: 400 }
+      );
+    }
+
+    // Registrar el movimiento en movimientos_empleados
+    const tabla_afectada = "usuarios";
+    const accion_realizada = `Actualización de usuario: ${nombre_usuario}`;
+
+    const consultaMovimientos = `
+      INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada)
+      VALUES (?, ?, ?)
+    `;
+
+    const [respuestaMovimientos] = await connection.query(consultaMovimientos, [
+      id_empleado,
+      tabla_afectada,
+      accion_realizada,
+    ]);
+
+    if (!respuestaMovimientos || respuestaMovimientos.affectedRows === 0) {
+      throw Object.assign(
+        new Error("Ocurrió un error al crear el movimiento del usuario"),
+        { status: 500 }
+      );
+    }
+
+    // Si llegamos hasta acá todo OK -> commit
+    await connection.commit();
+
+    return res.status(200).json({
+      message:
+        "Usuario actualizado con éxito y movimiento registrado en la base de datos",
+    });
+  } catch (error) {
+    console.error("Error:", error);
+
+    // ❌ Revertir si algo falló
+    if (connection) await connection.rollback();
+
+    return res.status(500).json({
+      message:
+        "Error al actualizar el usuario. Inténtalo nuevamente más tarde.",
+      error: error.message,
+    });
+  } finally {
+    // 🔚 Liberar la conexión siempre
+    if (connection) connection.release();
+  }
 };
 
-const createUsuarioEmpleado = (req, res) => {
-  // Obtener el ID del administrador o empleado desde los parámetros de la ruta
-  const { id_empleado } = req.params;
-  // Obtener los datos del nuevo usuario desde el cuerpo de la solicitud
-  const { nombre_usuario, contraseña_usuario, email_usuario, rol_usuario } =
-    req.body;
+const createUsuarioEmpleado = async (req, res) => {
+  let connection;
+  try {
+    const { id_empleado } = req.params;
+    const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
 
-  // Crear el nuevo usuario
-  const consultaInsert = `insert into usuarios
-          (nombre_usuario, contrasena_usuario, email_usuario, rol_usuario, estado_usuario)
-          values (?, ?, ?, ?, 1)`;
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
 
-  // Verificar el rol del usuario que realiza la solicitud
-  const consulta = `select * from usuarios where id_usuario = ?`;
+    const hash = generarHash(contraseña_usuario);
 
-  // Registrar el movimiento
-  const tabla_afectada = "usuarios";
-  const accion_realizada = `Creación de usuario: ${nombre_usuario}`;
+    const consultaInsert = `
+      INSERT INTO usuarios (nombre_usuario, contrasena_usuario, email_usuario, rol_usuario)
+      VALUES (?, ?, ?, ?)
+    `;
 
-  const consultaMovimientos = `insert into movimientos_empleados
-                  (id_empleado, tabla_afectada,accion_realizada)
-                  values (?, ?, ?)`;
+    const [respuestaInsert] = await connection.query(consultaInsert, [
+      nombre_usuario,
+      hash,
+      email_usuario,
+      "empleados",
+    ]);
+
+    if (respuestaInsert.affectedRows === 0) {
+      throw Object.assign(new Error("Error al intentar crear el usuario"), {
+        status: 400,
+      });
+    }
+
+    const tabla_afectada = "usuarios";
+    const accion_realizada = `Creación de usuario: ${nombre_usuario}`;
+
+    const consultaMovimientos = `
+      INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada)
+      VALUES (?, ?, ?)
+    `;
+
+    const [respuestaMovimientos] = await connection.query(consultaMovimientos, [
+      id_empleado,
+      tabla_afectada,
+      accion_realizada,
+    ]);
+
+    if (respuestaMovimientos.affectedRows === 0) {
+      throw Object.assign(new Error("Error al registrar el movimiento"), {
+        status: 400,
+      });
+    }
+
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Usuario creado con exito y movimiento en la base de datos",
+    });
+  } catch (error) {
+    console.error("Error:", error);
+
+    // ❌ Revertir si algo falló
+    if (connection) await connection.rollback();
+
+    return res.status(500).json({
+      message: "Error al crear el usuario. Inténtalo nuevamente más tarde.",
+      error: error.message,
+    });
+  } finally {
+    // 🔚 Liberar la conexión siempre
+    if (connection) connection.release();
+  }
 };
 
 module.exports = {
