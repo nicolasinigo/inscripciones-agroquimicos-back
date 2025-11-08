@@ -55,7 +55,6 @@ const createUsuarioEmpleadoValidator = [
 ]
 
 module.exports = {
-    updateUsuarioValidator,
     updateUsuarioEmpleadoValidator,
     createUsuarioEmpleadoValidator,
 };
