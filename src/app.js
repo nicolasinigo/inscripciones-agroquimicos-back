@@ -1,20 +1,25 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-require("dotenv").config();
-const app = express();
-
-app.use(express.json())
-app.use(cors());
-app.use(helmet());
 
 const pool = require("./config/db");
+const app = express();
 
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
 app.use("/uploads", express.static("src/uploads"));
 
+<<<<<<< HEAD
+=======
+
+const asesorRutas = require("./routes/verAsesoresRoutes")
+
+const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
+const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
+const empresaRutas = require("./routes/empresaRoutes");
+>>>>>>> e7115f53776078d7e690aaa885bbe67b6654516f
 const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
@@ -28,6 +33,13 @@ const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
+app.use(
+  "/ver",
+  empresasComercializadorasRutas,
+  empresasAplicadorasRutas,
+  empresaRutas,
+  verAsesoresRoutes ,asesorRutas
+);
 app.use("/cursos", cursosRoutes);
 app.use("/expedientes",RouterExpedientesEmpresa)
 app.use("/generar", generarPDFRutas);
