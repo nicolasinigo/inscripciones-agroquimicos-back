@@ -73,6 +73,7 @@ const register = async (req, res) => {
 
 //Login
 const login = async (req, res) => {
+
   try {
     const { identificador, contraseña } = req.body;
 
@@ -166,8 +167,10 @@ const login = async (req, res) => {
 
 //Funcion para solicitar la recuperacion de contaseña
 const recuperarPassword = async (req, res) => {
+
   try {
     let { email } = req.body;
+
     //Por las dudas normalizo el email
     email = String(email).trim().toLowerCase();
 
@@ -177,8 +180,6 @@ const recuperarPassword = async (req, res) => {
 
     //Recibo los valores
     const [rows] = await pool.query(consulta, [email]);
-
-    console.log(rows);
 
     //Si rows tiene algun valor recibo el id y el rol
     if (rows.length > 0) {
@@ -191,7 +192,7 @@ const recuperarPassword = async (req, res) => {
       const token = generarToken(payload, "15m");
 
       //Guardo el link con el cual se podra realizar la solicitud http
-      const link = `http://localhost:3000/auth/cambio_password/${token}`;
+      const link = `http://localhost:5173/auth/cambio_password/${token}`; //el link del componete del front
 
       try {
         //Llamo la funcion para enviar el email de recuperacion
@@ -221,6 +222,7 @@ const recuperarPassword = async (req, res) => {
 };
 
 const cambioPasswordRecuperado = async (req, res) => {
+
   try {
     const { token } = req.params;
     const { newPassword, confirmarContraseña } = req.body;
