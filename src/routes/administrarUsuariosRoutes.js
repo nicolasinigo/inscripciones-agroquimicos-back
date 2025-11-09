@@ -16,7 +16,7 @@ const {
 
 const { validateInput } = require("../middleware/validationMiddleware");
 
-const verifyToken = require("../middleware/verifyToken");
+const {verifyToken} = require("../middleware/verifyToken");
 
 //Ruta para traer todos los usuarios que tengan una empresa
 router.get("/empresa", verifyToken, getUsuariosEmpresa);

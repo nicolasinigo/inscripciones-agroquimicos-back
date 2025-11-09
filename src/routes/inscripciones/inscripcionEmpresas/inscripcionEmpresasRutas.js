@@ -14,7 +14,7 @@ const {
 
 const { validateInput } = require("../../../middleware/validationMiddleware");
 
-const verifyToken = require("../../../middleware/verifyToken");
+const {verifyToken} = require("../../../middleware/verifyToken");
 
 //Ruta para cargar la informacion de la empresa
 router.post(

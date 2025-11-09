@@ -16,7 +16,7 @@ const {
 
 const { validateInput } = require("../middleware/validationMiddleware");
 
-const verifyToken = require("../middleware/verifyToken");
+const {verifyToken} = require("../middleware/verifyToken");
 
 //Ruta para traer las empresas con documentos en estado de revision
 router.get("/documentos-revision", verifyToken, getEmpresasDocumentosRevision);

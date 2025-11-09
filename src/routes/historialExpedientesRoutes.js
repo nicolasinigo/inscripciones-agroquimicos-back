@@ -18,7 +18,7 @@ const {uploadComprobante} = require ("../middleware/MulterconfigComprobante")
 
 const { validateInput } = require("../middleware/validationMiddleware");
 
-const verifyToken = require("../middleware/verifyToken");
+const {verifyToken} = require("../middleware/verifyToken");
 
 //Ruta para traer los expedientes que no tengan pagos
 router.get(

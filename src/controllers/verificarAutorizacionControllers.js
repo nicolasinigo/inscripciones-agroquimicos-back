@@ -1,7 +1,5 @@
 const pool = require("../config/db");
 
-const pool = require("../config/bd");
-
 const estadoUsuario = async (req, res) => {
   try {
     const id_usuario = req.params.id_usuario;
