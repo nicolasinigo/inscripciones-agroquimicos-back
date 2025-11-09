@@ -11,49 +11,15 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
+const indexRoutes = require("./routes/indexRoutes")
 
-
-const asesorRutas = require("./routes/verAsesoresRoutes")
-const usuariosRoutes = require("./routes/administrarUsuariosRoutes");
-const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
-const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
-const empresaRutas = require("./routes/empresaRoutes");
-const routerExpedientes = require("./routes/expedientesRoutes");
-const routerValidarEmpresas = require("./routes/validarEmpresasRoutes");
-const verificar = require("./routes/verificarAutorizacionRoutes")
-const cursosRoutes = require("./routes/backCursosRoutes");  
-const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
-const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
-const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
-const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
-const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
-const verAsesoresRoutes = require("./routes/verAsesoresRoutes")
-
-const authRoutes = require("./routes/authRoutes");
+app.use("/api",indexRoutes)
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
-app.use(
-  "/ver",
-  empresasComercializadorasRutas,
-  empresasAplicadorasRutas,
-  empresaRutas,
-  verAsesoresRoutes ,asesorRutas
-);
-app.use("/usuarios", usuariosRoutes);
-app.use("/expedientes", routerExpedientes);
-app.use("/validar-empresas", routerValidarEmpresas);
-app.use("/cursos", cursosRoutes);
-app.use("/expedientes",RouterExpedientesEmpresa)
-app.use("/generar", generarPDFRutas);
-app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
-app.use("/cargarPDF", cargarPDFRutas);
-app.use("/auth", authRoutes);
-app.use("/uploads", express.static("src/uploads"));
-app.use("/verificar",verificar)
 
 //Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {

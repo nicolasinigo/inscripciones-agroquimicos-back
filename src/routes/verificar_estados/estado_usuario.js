@@ -10,6 +10,6 @@ const { validarIdUsuario } = require("../validators/validarIdUsuario");
 const {validateInput} = require("../middleware/validationMiddleware")
 
 //Ruta para verificar el estado del usuario, si esta inscripto o no
-router.get("/estado_usuario/:id_usuario", verifyToken, validarIdUsuario, validateInput, estadoUsuario);
+router.get("/:id_usuario", verifyToken, validarIdUsuario, validateInput, estadoUsuario);
 
 module.exports = router;

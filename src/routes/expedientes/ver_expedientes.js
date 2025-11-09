@@ -6,16 +6,16 @@ const {
   getInfoExpediente,
   estadoExpediente,
   getExpedientesImpagos,
-} = require("../controllers/expedientesControllers");
+} = require("../../controllers/expedientesControllers");
 
 const {
   estadoExpedienteValidator,
   idValidator,
-} = require("../validators/expedienteValidator");
+} = require("../../validators/expedienteValidator");
 
-const { validateInput } = require("../middleware/validationMiddleware");
+const { validateInput } = require("../../middleware/validationMiddleware");
 
-const {verifyToken} = require("../middleware/verifyToken");
+const {verifyToken} = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los expedientes en estado de revision
 router.get("/en_revision", verifyToken, getAllExpedientes);

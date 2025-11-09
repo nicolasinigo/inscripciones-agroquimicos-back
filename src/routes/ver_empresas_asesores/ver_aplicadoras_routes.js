@@ -3,9 +3,9 @@ const express = require("express");
 const {
   getAplicadorasAutorizadasEsteAnio,
   getAplicadorasAutorizadasaniosanteriores,
-} = require("../controllers/ver_Aplicadoras_controllers");
+} = require("../../controllers/ver_Aplicadoras_controllers");
 
-const {verifyToken} = require("../middleware/verifyToken");
+const {verifyToken} = require("../../middleware/verifyToken");
 
 const router = express.Router();
 

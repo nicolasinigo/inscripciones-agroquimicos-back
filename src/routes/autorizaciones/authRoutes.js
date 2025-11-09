@@ -5,16 +5,16 @@ const {
   login,
   recuperarPassword,
   cambioPasswordRecuperado,
-} = require("../controllers/authController");
-const { validateInput } = require("../middleware/validationMiddleware");
+} = require("../../controllers/authController");
+const { validateInput } = require("../../middleware/validationMiddleware");
 const {
   registerValidation,
   loginValidation,
-} = require("../validators/authValidator");
+} = require("../../validators/authValidator");
 const {
   validarMail,
   validarRecuperarContraseña,
-} = require("../validators/recuperarContrasenaValidator");
+} = require("../../validators/recuperarContrasenaValidator");
 
 //Ruta para registrarse
 router.post("/registro", registerValidation, validateInput, register);

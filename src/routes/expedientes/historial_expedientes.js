@@ -7,18 +7,18 @@ const {
   traerExpedientesPagados,
   traerExpedientesRechazados,
   registrarPagoExpediente
-} = require("../controllers/historialExpedienteControllers");
+} = require("../../controllers/historialExpedienteControllers");
 
 const {
   idhistorialExpedientes,
   idEstadoExpediente,
-} = require("../validators/historialExpedientesValidator");
+} = require("../../validators/historialExpedientesValidator");
 
-const {uploadComprobante} = require ("../middleware/MulterconfigComprobante")
+const {uploadComprobante} = require ("../../middleware/MulterconfigComprobante")
 
-const { validateInput } = require("../middleware/validationMiddleware");
+const { validateInput } = require("../../middleware/validationMiddleware");
 
-const {verifyToken} = require("../middleware/verifyToken");
+const {verifyToken} = require("../../middleware/verifyToken");
 
 //Ruta para traer los expedientes que no tengan pagos
 router.get(

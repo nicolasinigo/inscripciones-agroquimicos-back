@@ -7,16 +7,16 @@ const {
   getUsuariosEmpleados,
   updateUsuarioEmpleado,
   createUsuarioEmpleado,
-} = require("../controllers/administrarUsuariosController");
+} = require("../../controllers/administrarUsuariosController");
 
 const {
   updateUsuarioEmpleadoValidator,
   createUsuarioEmpleadoValidator,
-} = require("../validators/administrarUsuariosValidator");
+} = require("../../validators/administrarUsuariosValidator");
 
-const { validateInput } = require("../middleware/validationMiddleware");
+const { validateInput } = require("../../middleware/validationMiddleware");
 
-const {verifyToken} = require("../middleware/verifyToken");
+const {verifyToken} = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los usuarios que tengan una empresa
 router.get("/empresa", verifyToken, getUsuariosEmpresa);
