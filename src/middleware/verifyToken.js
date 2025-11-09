@@ -4,7 +4,7 @@ const secretKey = process.env.JWT_SECRET;
 
 const verifyToken = (req, res, next) => {
   //Traemos el token desde el header
-  const authHeader = req.headres["authorization"];
+  const authHeader = req.headers["authorization"];
 
   //Si no existe devolvemos error
   if (!authHeader) {
