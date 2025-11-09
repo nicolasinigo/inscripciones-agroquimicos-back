@@ -11,15 +11,11 @@ app.use(cors());
 app.use(helmet());
 app.use("/uploads", express.static("src/uploads"));
 
-<<<<<<< HEAD
-=======
-
 const asesorRutas = require("./routes/verAsesoresRoutes")
 
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
 const empresasAplicadorasRutas = require("./routes/ver_Aplicadoras_routes");
 const empresaRutas = require("./routes/empresaRoutes");
->>>>>>> e7115f53776078d7e690aaa885bbe67b6654516f
 const cursosRoutes = require("./routes/backCursosRoutes");  
 const RouterExpedientesEmpresa=require("../src/routes/historialExpedientesRoutes")
 const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
