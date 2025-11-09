@@ -2,11 +2,32 @@ const coneccion = require("../config/db");
 
 //traer todos los expedientes en estado 'en revision'
 const getAllExpedientes = (req, res) => {
-    const consulta= `select e.id_expediente, u.nombre_usuario, emp.nombre_empresa,
-    e.fecha_emision, e.fecha_vencimiento, e.monto, e.estado_de_pago, e.estado_notificacion from expedientes e
-    join usuarios u on e.id_empleado = u.id_usuario
-    join empresas emp on e.id_empresa = emp.id_empresa
-    where e.estado_de_pago= 'en revision' `;
+    const consulta= `SELECT e.id_expediente, emp.nombre_empresa,
+    e.fecha_emision, pe.monto, pe.estado_de_pago, e.estado_notificacion,
+    e.trayecto
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    WHERE pe.estado_de_pago = 'en revision' `;
+
+    coneccion.query(consulta, (error, result) => {
+        if (error) {
+            console.error("Error al obtener los expedientes:", error);
+            return res.status(500).json({ mensaje: "Error al obtener los expedientes" });
+        }
+        res.status(201).json(result);
+    });
+}
+
+//traer todos los expedientes en estado 'impagos'
+const getExpedientesImpagos = (req, res) => {
+    const consulta= `SELECT e.id_expediente, emp.nombre_empresa,
+    e.fecha_emision, pe.monto, pe.estado_de_pago, e.estado_notificacion,
+    e.trayecto
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    WHERE pe.estado_de_pago = 'impagos' `;
 
     coneccion.query(consulta, (error, result) => {
         if (error) {
@@ -21,11 +42,19 @@ const getAllExpedientes = (req, res) => {
 const getInfoExpediente = (req, res) => {
     const { id } = req.params;
 
-    const consulta = `SELECT e.id_expediente,emp.nombre_empresa,e.numero_expediente,e.codigo_expediente,e.letra,
-    e.anio,e.fecha_emision,e.fecha_vencimiento,e.monto,e.estado_de_pago,e.link_comprobante,e.estado_notificacion,e.trayecto,e.asunto,e.fecha_creacion_expediente,
-    u.nombre_usuario,u.email_usuario,u.rol_usuario FROM expedientes e
-    join usuarios u on e.id_empleado = u.id_usuario
-    join empresas emp on e.id_empresa = emp.id_empresa
+    const consulta = `SELECT e.id_expediente,emp.nombre_empresa,
+    emp.tipo_empresa, emp.subtipo_empresa
+    e.numero_expediente,e.codigo_expediente,
+    e.letra,e.anio,e.fecha_emision,
+    e.estado_notificacion,e.trayecto,
+    pe.fecha_vencimiento_pago_expediente,pe.monto_pago_expediente,
+    pe.estado_de_pago_expediente,pe.link_comprobante_expediente,
+    pe.comentario_pago_expediente
+    u.nombre_usuario,u.email_usuario 
+    FROM expedientes e
+    JOIN usuarios u ON e.id_empleado = u.id_usuario
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    JOIN pagos_expediente pe ON pe.id_expediente = e.id_expediente 
     WHERE id_expediente = ?`;
 
     coneccion.query(consulta, [id], (error, result) => {
@@ -40,19 +69,23 @@ const getInfoExpediente = (req, res) => {
 }
 
 const estadoExpediente = (req, res) => {
-    const {id} = req.params;
+    const {id_expediente} = req.params;
 
-    const {estado} = req.body;
+    const {estado,comentario} = req.body;
 
     let consulta=''
 
     if (estado !== 'aprobado') {
-        consulta = `UPDATE expedientes SET estado_de_pago = 'rechazado' WHERE id_expediente = ?`;
+        consulta = `UPDATE pagos_expediente 
+        SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
+          WHERE id_expediente = ?`;
     } else {
-        consulta = `UPDATE expedientes SET estado_de_pago = 'aprobado' WHERE id_expediente = ?`;
+        consulta = `UPDATE pagos_expediente 
+        SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
+          WHERE id_expediente = ?`;
     }
 
-    coneccion.query(consulta, [id], (error, result) => {
+    coneccion.query(consulta, [comentario || "sin comentario",id_expediente], (error, result) => {
         if (error) {
             console.error("Error al actualizar el expediente:", error);
             return res.status(500).json({ mensaje: "Error al actualizar el expediente" });
