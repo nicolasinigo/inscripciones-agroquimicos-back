@@ -11,6 +11,7 @@ app.use(cors());
 app.use(helmet());
 
 
+
 const asesorRutas = require("./routes/verAsesoresRoutes")
 const usuariosRoutes = require("./routes/administrarUsuariosRoutes");
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
@@ -25,8 +26,9 @@ const generarPDFRutas = require("./routes/inscripciones/generarPDFRutas");
 const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/inscripcionEmpresasRutas");
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
-const authRoutes = require("./routes/authRoutes");
 
+const authRoutes = require("./routes/authRoutes");
+const routerExpedientes = require("./routes/expedientesRoutes");
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
