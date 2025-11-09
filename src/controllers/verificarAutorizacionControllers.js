@@ -1,52 +1,73 @@
 const pool = require("../config/db");
 
 // Verificacion si el usuario tiene autorizaciones este año
-const verificarAutorizacion = async (req, res) => {
+const estadoUsuario = async (req, res) => {
+  let tipo_Certificado;
+  let id_solicitante;
 
-  const id_usuario = req.params.id;
+  const id_usuario = req.params;
 
   try {
-    const consulta = `
-      SELECT COUNT(*) AS cantidad 
-      FROM autorizaciones a 
-      JOIN empresas e ON a.id_empresa = e.id_empresa
-      WHERE e.id_usuario = ? 
-      AND YEAR(a.fecha_creacion_autorizacion) = YEAR(CURDATE())
-    `;
+    const consulta = `SELECT estado_pago 
+    FROM pagos
+    WHERE id_usuario = ?`;
 
-    const [rows] = await pool.query(consulta, [id_usuario]);
-    const tieneAutorizacion = rows[0].cantidad > 0;
+    const [respuesta] = await pool.query(consulta, [id_usuario]);
 
-    res.status(200).json({ tieneAutorizacion });
+    if (respuesta.length > 0 && respuesta[0].estado_pago === "aprobado") {
+      return res.status(200).json({
+        mostrarInscripcion: false,
+        estado_usuario: "inscripto"
+      });
+    }
+
+    const consultaEmpresa = `SELECT id_empresa
+    FROM empresas
+    WHERE id_usuario = ?`;
+
+    const consultaAsesor = `SELECT id_asesor
+    FROM asesores
+    WHERE id_usuario = ?`;
+
+    const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id_usuario]);
+
+    const [respuestaAsesor] = await pool.query(consultaAsesor, [id_usuario]);
+
+    if (respuestaEmpresa.length > 0) {
+      id_solicitante = respuestaEmpresa[0].id_empresa;
+    }
+
+    if (respuestaAsesor.length > 0) {
+      id_solicitante = respuestaAsesor[0].id_asesor;
+    }
+
+    const consultaCertificado = `SELECT 1 
+    FROM autorizaciones
+    WHERE id_asesor = ? OR id_empresa = ?`;
+
+    const [respuestaCertificado] = await pool.query(consultaCertificado, [
+      id_solicitante,
+      id_solicitante,
+    ]);
+
+    if (respuestaCertificado.length > 0) {
+      tipo_Certificado = "Reinscripcion";
+    }
+    {
+      tipo_Certificado = "Inscripcion";
+    }
+
+    return res.status(200).json({
+      mostrarInscripcion: true,
+      tipo_Certificado: tipo_Certificado,
+      estado_usuario: "no inscripto"
+    });
   } catch (error) {
     console.error("Error al verificar autorizaciones:", error);
     res.status(500).json({ message: "Error en el servidor" });
   }
 };
 
-//  Verificacion de documentos y comprobantes pagados
-const verificarPagos = async (req, res) => {
-  const id_usuario = req.params.id;
 
-  try {
-    const consulta = `
-      SELECT COUNT(*) AS pendientes
-      FROM comprobantes c
-      JOIN documentos d ON d.id_documento = c.id_documento
-      JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-      JOIN empresas e ON a.id_empresa = e.id_empresa
-      WHERE e.id_usuario = ?
-        AND (c.estado_comprobante != 1 OR d.estado_documento != 1)
-    `;
 
-    const [rows] = await pool.query(consulta, [id_usuario]);
-    const pagosCompletos = rows[0].pendientes === 0;
-
-    res.status(200).json({ pagosCompletos });
-  } catch (error) {
-    console.error("Error al verificar pagos:", error);
-    res.status(500).json({ message: "Error en el servidor" });
-  }
-};
-
-module.exports = { verificarAutorizacion, verificarPagos };
+module.exports = { estadoUsuario };
