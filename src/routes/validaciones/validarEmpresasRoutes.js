@@ -19,11 +19,11 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 const { verifyToken } = require("../../middleware/verifyToken");
 
 //Ruta para traer las empresas con documentos en estado de revision
-router.get("/documentos-revision", verifyToken, getEmpresasDocumentosRevision);
+router.get("/documentos_revision", verifyToken, getEmpresasDocumentosRevision);
 
 //Ruta para traer las empresas con comprobantes en estado de en revision
 router.get(
-  "/comprobantes-revision",
+  "/comprobantes_revision",
   verifyToken,
   getEmpresasComprobantesRevision
 );
@@ -48,7 +48,7 @@ router.get(
 
 //Ruta para actualizar el estado de los documentos y comprobantes
 router.put(
-  "/actualizar-estado-documento/:id_documento",
+  "/actualizar_estado_documento/:id_documento",
   verifyToken,
   nuevoEstadoValidator,
   validateInput,
