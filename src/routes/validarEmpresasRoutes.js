@@ -19,7 +19,11 @@ const { validateInput } = require("../middleware/validationMiddleware");
 const verifyToken = require("../middleware/verifyToken");
 
 //Ruta para traer las empresas con documentos en estado de revision
-router.get("/documentos-revision", verifyToken, getEmpresasDocumentosRevision);
+router.get(
+  "/documentos-revision",
+  verifyToken, 
+  getEmpresasDocumentosRevision
+);
 
 //Ruta para traer las empresas con comprobantes en estado de en revision
 router.get(
@@ -30,7 +34,7 @@ router.get(
 
 //Ruta para traer todos los documentos de una empresa
 router.get(
-  "/documentos-empresa/:id_empresa",
+  "/documentos-empresa/:id",
   verifyToken,
   idValidator,
   validateInput,

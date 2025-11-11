@@ -35,7 +35,7 @@ app.use(
   empresasComercializadorasRutas,
   empresasAplicadorasRutas,
   empresaRutas,
-  verAsesoresRoutes ,asesorRutas
+  asesorRutas
 );
 app.use("/usuarios", usuariosRoutes);
 app.use("/expedientes", routerExpedientes);

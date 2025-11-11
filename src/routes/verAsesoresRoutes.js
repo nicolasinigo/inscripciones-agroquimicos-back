@@ -3,11 +3,12 @@ const router = express.Router();
 
 const { verAsesoresInscriptos, verAsesoresNoInscriptos,infoAsesor } = require("../controllers/verAsesoresControllers");
 
+
 const { validateIdAsesor } = require("../validators/validateIdAsesor");
 
 const {validateInput} = require("../middleware/validationMiddleware")
 
-const {verifyToken} = require("../middleware/verifyToken")
+const verifyToken = require("../middleware/verifyToken")
 
 //Ruta para ver los asesores inscriptos
 router.get("/asesoresIscriptos", verifyToken ,verAsesoresInscriptos);
