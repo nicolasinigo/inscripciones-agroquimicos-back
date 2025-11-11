@@ -4,7 +4,7 @@ const router = express.Router();
 const {
   estadoUsuario,
 } = require("../../controllers/verificarAutorizacionControllers");
-const { verifyToken } = require("../../middleware/verifyToken");
+const  verifyToken  = require("../../middleware/verifyToken");
 const { validarIdUsuario } = require("../../validators/validarIdUsuario");
 
 const { validateInput } = require("../../middleware/validationMiddleware");

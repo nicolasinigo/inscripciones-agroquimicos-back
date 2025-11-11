@@ -10,7 +10,7 @@ const {
   generarPlanillaStock,
 } = require("../../controllers/inscripcionEmpresas/generarPDFEmpresas");
 
-const { verifyToken } = require("../../middleware/verifyToken");
+const verifyToken  = require("../../middleware/verifyToken");
 
 //Ruta pra generar la declaracion de empresas coomercializadoras
 router.get(

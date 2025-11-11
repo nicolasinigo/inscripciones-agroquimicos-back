@@ -4,7 +4,7 @@ const { getInfoEmpresaComercializadora } = require("../../controllers/empresa");
 
 const router = express.Router();
 
-const { verifyToken } = require("../../middleware/verifyToken");
+const  verifyToken  = require("../../middleware/verifyToken");
 
 const { validateInput } = require("../../middleware/validationMiddleware");
 
