@@ -14,11 +14,11 @@ const {
 
 const { validateInput } = require("../../../middleware/validationMiddleware");
 
-const verifyToken = require("../../../middleware/verifyToken");
+const {verifyToken} = require("../../../middleware/verifyToken");
 
 //Ruta para cargar la informacion de la empresa
 router.post(
-  "/empresa/cargarInfoEmpresa/:id_usuario",
+  "/empresa/:id_usuario",
   verifyToken,
   validacionesEmpresa,
   validateInput,
@@ -27,7 +27,7 @@ router.post(
 
 //Ruta para cargar la informacion del asesor
 router.post(
-  "/empresa/cargarInfoAsesores/:id_usuario",
+  "/asesor/:id_usuario",
   verifyToken,
   validacionesAsesores,
   validateInput,

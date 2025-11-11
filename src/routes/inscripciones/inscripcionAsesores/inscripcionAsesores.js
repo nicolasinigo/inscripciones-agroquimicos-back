@@ -10,11 +10,11 @@ const { validateAsesor } = require("../../../validators/asesorValidator");
 
 const { validateInput } = require("../../../middleware/validationMiddleware");
 
-const verifyToken = require("../../../middleware/verifyToken");
+const {verifyToken} = require("../../../middleware/verifyToken");
 
 //Ruta para cargar informacion de un asesor tecnico
 router.post(
-  "/asesor/cargarInfoAsesor/:id_usuario",
+  "/:id_usuario",
   verifyToken,
   validateAsesor,
   validateInput,

@@ -7,16 +7,16 @@ const {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
-} = require("../controllers/validarEmpresasControllers");
+} = require("../../controllers/validarEmpresasControllers");
 
 const {
   idValidator,
   nuevoEstadoValidator,
-} = require("../validators/validarEmpresasValidator");
+} = require("../../validators/validarEmpresasValidator");
 
-const { validateInput } = require("../middleware/validationMiddleware");
+const { validateInput } = require("../../middleware/validationMiddleware");
 
-const verifyToken = require("../middleware/verifyToken");
+const  verifyToken  = require("../../middleware/verifyToken");
 
 //Ruta para traer las empresas con documentos en estado de revision
 router.get(
@@ -24,10 +24,9 @@ router.get(
   verifyToken, 
   getEmpresasDocumentosRevision
 );
-
 //Ruta para traer las empresas con comprobantes en estado de en revision
 router.get(
-  "/comprobantes-revision",
+  "/comprobantes_revision",
   verifyToken,
   getEmpresasComprobantesRevision
 );
@@ -43,7 +42,7 @@ router.get(
 
 //Ruta para traer los comprobantes de una empresa
 router.get(
-  "/comprobantes-empresa/:id_empresa",
+  "/comprobantes/:id_empresa",
   verifyToken,
   idValidator,
   validateInput,
@@ -52,7 +51,7 @@ router.get(
 
 //Ruta para actualizar el estado de los documentos y comprobantes
 router.put(
-  "/actualizar-estado-documento/:id_documento",
+  "/actualizar_estado_documento/:id_documento",
   verifyToken,
   nuevoEstadoValidator,
   validateInput,

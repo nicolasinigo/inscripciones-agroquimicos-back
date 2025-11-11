@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+
 const cors = require("cors");
 const helmet = require("helmet");
 const pool = require("./config/db");
@@ -10,6 +11,7 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
+<<<<<<< HEAD
 const asesorRutas = require("./routes/verAsesoresRoutes")
 const usuariosRoutes = require("./routes/administrarUsuariosRoutes");
 const empresasComercializadorasRutas = require("./routes/ver_Comercializadoras_routes");
@@ -24,12 +26,18 @@ const inscripcionEmpresas = require("./routes/inscripciones/inscripcionEmpresas/
 const inscripcionAsesores = require("./routes/inscripciones/inscripcionAsesores/inscripcionAsesoresRutas");
 const cargarPDFRutas = require("./routes/inscripciones/cargarPDFRutas");
 const authRoutes = require("./routes/authRoutes");
+=======
+const indexRoutes = require("./routes/indexRoutes")
+
+app.use("/api",indexRoutes)
+>>>>>>> b75a233cf041e1c8a161e59aaa5400e20bc38be5
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
 
+<<<<<<< HEAD
 app.use(
   "/ver",
   empresasComercializadorasRutas,
@@ -47,6 +55,8 @@ app.use("/cargarInfo", inscripcionEmpresas, inscripcionAsesores);
 app.use("/cargarPDF", cargarPDFRutas);
 app.use("/auth", authRoutes);
 app.use("/uploads", express.static("src/uploads"));
+=======
+>>>>>>> b75a233cf041e1c8a161e59aaa5400e20bc38be5
 
 //Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {

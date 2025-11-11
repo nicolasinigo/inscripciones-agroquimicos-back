@@ -2,8 +2,7 @@ const express = require("express");
 const {
   getComercializadorasAutorizadasEsteAnio,
   getComercializadorasAutorizadasaniosanteriores,
-  getInfoEmpresaComercializadora,
-} = require("../controllers/ver_Comercializadoras_controllers");
+} = require("../../controllers/ver_Comercializadoras_controllers");
 const router = express.Router();
 
 const verifyToken = require("../middleware/verifyToken");
