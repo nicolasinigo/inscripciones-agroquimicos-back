@@ -21,7 +21,7 @@ router.get("/asesoresNoInscriptos", verifyToken, verAsesoresNoInscriptos);
 
 //Rita pára traer la informacion de un asesor
 router.get(
-  "/:id_asesor",
+  "/traerUn/:id_asesor",
   verifyToken,
   validateIdAsesor,
   validateInput,
