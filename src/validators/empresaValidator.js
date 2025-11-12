@@ -15,9 +15,6 @@ const allowedDays = [
 
 const validacionesEmpresa = [
   // --- Campos de la Empresa ---
-  body("tipo_maquinaria")
-    .notEmpty()
-    .withMessage("El tipo de maquinaria es obligatorio."),
   body("tipo_empresa")
     .notEmpty()
     .withMessage("El tipo de empresa es obligatorio."),

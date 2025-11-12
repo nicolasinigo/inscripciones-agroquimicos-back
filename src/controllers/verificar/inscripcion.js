@@ -1,4 +1,4 @@
-const { pool } = require("../../config/db");
+const pool = require("../../config/db")
 
 const estadoInscripcion = async (req, res) => {
   try {
@@ -10,7 +10,7 @@ const estadoInscripcion = async (req, res) => {
 
     // Buscar si es empresa o asesor
     const [resEmpresa] = await pool.query(
-      `SELECT id_empresa FROM empresas WHERE id_usuario = ?`,
+      `SELECT id_empresa, tipo_empresa FROM empresas WHERE id_usuario = ?`,
       [id_usuario]
     );
 
@@ -21,10 +21,11 @@ const estadoInscripcion = async (req, res) => {
 
     // --- EMPRESA ---
     if (resEmpresa.length > 0) {
-      tipo = "empresa";
+      
+      const { id_empresa,tipo_empresa } = resEmpresa[0];
+      
+      tipo = `empresa_${tipo_empresa}`;
       mostrar = "asesores";
-
-      const { id_empresa } = resEmpresa[0];
 
       // ¿Tiene asesores asignados?
       const [resAsesores] = await pool.query(
