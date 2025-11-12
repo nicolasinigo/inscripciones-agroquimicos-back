@@ -1,59 +1,167 @@
 const conexion = require("../config/db");
+const fs = require("fs");
 const path = require("path");
+const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
 
-// Controlador para descargar el certificado de un asesor
-const descargarCertificadoAsesor = (req, res) => {
-    const { id_asesor } = req.params;
+const descargarCertificado = async (req, res) => {
+    try {
+        const { id_empresa } = req.params;
 
-    const consulta = `select 
-        link_documento 
-    from documentos d
-	join autorizaciones a on d.id_autorizacion=a.id_autorizacion
-    join asesores ase on a.id_asesor=ase.id_asesor
-    where ase.id_asesor=?`;
+        //Consulta SQL real
+        const consulta = `
+            select 
+                e.nombre_empresa as razon_social,
+                e.cuit_empresa as cuit,
+                e.domicilio_legal_empresa as direccion,
+                e.localidad_empresa as localidad,
+                e.tipo_empresa as categoria,
+                e.id_empresa as registro_empresa,
+                a.nombre_y_apellido_asesor as asesor_tecnico,
+                a.id_asesor as registro_asesor,
+                au.fecha_creacion_autorizacion as periodo_habilitacion
+            from empresas e 
+            join asesor_empresa ae on ae.id_empresa=e.id_empresa
+            join asesores a on a.id_asesor=ae.id_asesor
+            join autorizaciones au on au.id_empresa=e.id_empresa
+            where e.id_empresa=?;
+        `;
 
-    conexion.query(consulta, [id_asesor], (err, results) => {
-        if (err) {
-            console.error("Error al descargar el certificado:", err);
-            return res.status(500).json({ mensaje: "Error del servidor" });
-        } else if (results.length === 0) {
-            return res.status(404).json({ mensaje: "Agroquímico no encontrado" });
+        //Ejecutar query
+        const [rows] = await conexion.promise().query(consulta, [id_empresa]);
+        if (rows.length === 0) {
+            return res.status(404).json({ mensaje: "No se encontraron datos" });
         }
-        //el documento guardado en la carpeta src
-        const rutaArchivo = path.join(__dirname, "..", results[0].link_documento); 
-        res.download(rutaArchivo);
-    });
 
-}
+        const datos = rows[0];
 
-// Controlador para descargar el certificado de una empresa
-const descargarCertificadoEmpresa = (req, res) => {
-    const { id_empresa } = req.params;
+        //Ruta a la plantilla PDF
+        const pdfPath = path.join(
+            __dirname,
+            "..",
+            "uploads",
+            "certificado",
+            "CERTIFICADOS COMERCIALIZADOR.pdf"
+        );
 
-    const consulta = `select 
-        link_documento 
-    from documentos d
-	join autorizaciones a on d.id_autorizacion=a.id_autorizacion
-    join empresas e on a.id_empresa=e.id_empresa
-    where e.id_empresa=?;`;
+        //Cargar PDF
+        const existingPdfBytes = fs.readFileSync(pdfPath);
+        const pdfDoc = await PDFDocument.load(existingPdfBytes);
 
-    conexion.query(consulta, [id_empresa], (err, results) => {
-        if (err) {
-            console.error("Error al descargar el certificado:", err);
-            return res.status(500).json({ mensaje: "Error del servidor" });
-        } else if (results.length === 0) {
-            return res.status(404).json({ mensaje: "Agroquímico no encontrado" });
-        }
+        const page = pdfDoc.getPages()[0];
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const size = 12;
+
+        //Formateo de fechas
+        const fechaPeriodo = new Date(datos.periodo_habilitacion);
+        const periodoFormateado = fechaPeriodo.toISOString().split("T")[0];
+
+        const anioActual = new Date().getFullYear();
+        const validoHasta = (anioActual + 1).toString();
+
+        //Ingresa datos dentro del PDF
+        page.drawText(datos.razon_social, { x: 225, y: 366, size: 20, font: fontBold }); //RAZON SOCIAL
+        page.drawText(datos.cuit,          { x: 150, y: 333, size:20, font: fontBold }); //CUIT
+        page.drawText(datos.direccion,     { x: 190, y: 300, size:20, font: fontBold }); //DIRECCION
+        page.drawText(datos.localidad,     { x: 200, y: 266, size:20, font: fontBold }); //LOCALIDAD
+        page.drawText(datos.categoria,     { x: 200, y: 232, size:20, font: fontBold }); //CATEGORIA
+        page.drawText(`N°${String(datos.registro_empresa)}`, { x: 180, y: 198, size:20, font: fontBold }); //N° REGISTRO
+        page.drawText(`Ing. Agr. ${datos.asesor_tecnico}`, { x: 250, y: 163, size:20, font: fontBold }); //ASESOR TECNICO
+        page.drawText(`N°${String(datos.registro_asesor)}`, { x: 175, y: 130, size:20, font: fontBold }); //N° REGISTRO ASESOR
+        page.drawText(periodoFormateado,   { x: 318, y: 95, size:20, font: fontBold }); //PERIODO DE HABILITACION
+        page.drawText(`31/05/${validoHasta}`,         { x: 220, y: 62, size:20, font: fontBold }); //VALIDO HASTA
+
+        //Guardar PDF
+        const pdfBytes = await pdfDoc.save();
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", "attachment; filename=certificado.pdf");
+
+        return res.send(Buffer.from(pdfBytes));
         
-        //el documento guardado en la carpeta src
-        const rutaArchivo = path.join(__dirname, "..", results[0].link_documento);
-        res.download(rutaArchivo);
-        console.log(rutaArchivo);
-    });
-
-}
-
-module.exports = {
-    descargarCertificadoAsesor,
-    descargarCertificadoEmpresa
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({ mensaje: "Error generando certificado" });
+    }
 };
+
+const descargarCertificadoAsesor = async (req, res) => {
+    console.log("entre")
+    try {
+        const { id_asesor } = req.params;
+
+        //Consulta SQL real
+        const consulta = `
+            select 
+            a.nombre_y_apellido_asesor as razon_social,
+            a.dni_asesor as dni,
+            a.domicilio_asesor as direccion,
+            a.id_asesor as registro,
+            au.fecha_creacion_autorizacion as periodo_habilitacion
+            from asesores a 
+            join autorizaciones au on au.id_asesor=a.id_asesor
+            where a.id_asesor=?
+        `;
+
+        //Ejecutar query
+        const [rows] = await conexion.promise().query(consulta, [id_asesor]);
+        if (rows.length === 0) {
+            return res.status(404).json({ mensaje: "No se encontraron datos" });
+        }
+
+        const datos = rows[0];
+
+        //Ruta a la plantilla PDF
+        const pdfPath = path.join(
+            __dirname,
+            "..",
+            "uploads",
+            "certificado",
+            "CERTIFICADOS ASESORES.pdf"
+        );
+
+        //Cargar PDF
+        const existingPdfBytes = fs.readFileSync(pdfPath);
+        const pdfDoc = await PDFDocument.load(existingPdfBytes);
+
+        const page = pdfDoc.getPages()[0];
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const size = 12;
+
+        //Formateo de fechas
+        const fechaPeriodo = new Date(datos.periodo_habilitacion);
+        const periodoFormateado = fechaPeriodo.toISOString().split("T")[0];
+
+        const anioActual = new Date().getFullYear();
+        const validoHasta = (anioActual + 1).toString();
+
+        //Ingresa datos dentro del PDF
+        page.drawText(datos.razon_social, { x: 275, y: 323, size: 20, font: fontBold }); //RAZON SOCIAL
+        page.drawText(datos.dni,          { x: 125, y: 293, size:20, font: fontBold }); //CUIT
+        page.drawText(datos.direccion,     { x: 185, y: 260, size:20, font: fontBold }); //DIRECCION
+        page.drawText("San Miguel de Tucuman",     { x: 190, y: 224, size:20, font: fontBold }); //LOCALIDAD
+        page.drawText("Asesor Independiente",     { x: 190, y: 188, size:20, font: fontBold }); //CATEGORIA
+        page.drawText(`N°${String(datos.registro)}`, { x: 175, y: 155, size:20, font: fontBold }); //N° REGISTRO
+        page.drawText(periodoFormateado,   { x: 320, y: 122, size:20, font: fontBold }); //PERIODO DE HABILITACION
+        page.drawText(`31/05/${validoHasta}`,         { x: 220, y: 88, size:20, font: fontBold }); //VALIDO HASTA
+
+        //Guardar PDF
+        const pdfBytes = await pdfDoc.save();
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", "attachment; filename=certificado.pdf");
+
+        return res.send(Buffer.from(pdfBytes));
+        
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({ mensaje: "Error generando certificado" });
+    }
+};
+
+module.exports = { 
+    descargarCertificado,
+    descargarCertificadoAsesor
+ };
+
