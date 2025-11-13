@@ -2,6 +2,7 @@ const pool = require("../../config/db");
 
 const cargarDeclaracionAplicadora = async (req, res) => {
   const { id_usuario } = req.params;
+
   let connection;
 
   try {
@@ -13,37 +14,30 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
     const nombre_archivo = req.file.filename;
 
+    console.log(req.file);
+    
+
     const ruta = `/uploads/aplicadora/${nombre_archivo}`;
 
     consultarEmpresa = `SELECT id_empresa FROM empresas
         WHERE id_usuario = ?`;
 
-    consultaAsesor = `SELECT id_asesor FROM empresas 
-        WHERE id_usuario = ?`;
-
     const [respuestaEmpresa] = await pool.query(consultarEmpresa, [id_usuario]);
 
-    const [respuestaAsesor] = await pool.query(consultaAsesor, [id_usuario]);
-
-    let id_asesor;
     let id_empresa;
 
     if (respuestaEmpresa.length > 0) {
       id_empresa = respuestaEmpresa[0].id_empresa;
     }
 
-    if (respuestaAsesor.length > 0) {
-      id_asesor = respuestaAsesor[0].id_asesor;
-    }
-
     const consultaTieneAutorizacion = `SELECT EXISTS(
     SELECT 1 FROM autorizaciones
-    WHERE id_asesor = ? OR id_empresa = ?
+    WHERE id_empresa = ?
     ) AS existe`;
 
     const [respuestaTieneAutorizacion] = await pool.query(
       consultaTieneAutorizacion,
-      [id_asesor, id_empresa]
+      [id_empresa]
     );
 
     let tipo_tramite;
@@ -72,7 +66,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
     const [respuestaAutorizacion] = await connection.query(
       consultaAutorizacion,
-      [id_empresa, id_asesor, tipo_tramite]
+      [id_empresa, null, tipo_tramite]
     );
 
     if (respuestaAutorizacion.affectedRows === 0) {
@@ -117,4 +111,4 @@ const cargarDeclaracionAplicadora = async (req, res) => {
   }
 };
 
-module.exports = cargarDeclaracionAplicadora
+module.exports = cargarDeclaracionAplicadora;

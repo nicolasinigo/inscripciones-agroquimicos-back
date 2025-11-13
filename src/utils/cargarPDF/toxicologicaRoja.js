@@ -18,7 +18,7 @@ const cargarToxicologicaRoja = async (req, res) => {
     consultarEmpresa = `SELECT id_empresa FROM empresas
         WHERE id_usuario = ?`;
 
-    consultaAsesor = `SELECT id_asesor FROM empresas 
+    consultaAsesor = `SELECT id_asesor FROM asesores 
         WHERE id_usuario = ?`;
 
     const [respuestaEmpresa] = await pool.query(consultarEmpresa, [id_usuario]);
