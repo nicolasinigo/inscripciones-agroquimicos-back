@@ -145,7 +145,10 @@ const declaracionAsesores = async (req, res) => {
           JOIN asesor_empresa ae ON ae.id_asesor_empresa = d.id_asesor_empresa
           WHERE ae.id_asesor = ? AND ae.id_empresa = ?;`;
 
-    const [respuestaDias] = await pool.query(consultaDias, [id_asesor, id_empresa]);
+    const [respuestaDias] = await pool.query(consultaDias, [
+      id_asesor,
+      id_empresa,
+    ]);
 
     if (respuestaDias.length === 0) {
       return res.status(500).json({ message: "Su asesor no cuenta con dias" });
@@ -273,6 +276,9 @@ const declaracionAsesores = async (req, res) => {
     "Content-Disposition",
     `attachment; filename=DDJJ-asesor-tecnico-${nombre_y_apellido_asesor}.pdf`
   );
+
+  // 👇 Esta línea es clave
+  res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
 
   return res.send(Buffer.from(pdfFinal));
 };

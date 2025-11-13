@@ -5,24 +5,25 @@ const puppeteer = require("puppeteer");
 const pool = require("../../config/db");
 
 const crearPlanillaStockPdf = async (req, res) => {
+  
   try {
     const { id_empresa } = req.params;
-
     if (!id_empresa) {
       return res.status(500).json({
         message:
-          "Error al intentar generar la declaracion de toxicologica roja",
+        "Error al intentar generar la declaracion de toxicologica roja",
         error: "No se incluyo el id_empresa en los parametros",
       });
     }
-
+    
     const consultaNombreEmpresa = `SELECT nombre_empresa FROM empresas
-  WHERE id_empresa = ?`;
-
+    WHERE id_empresa = ?`;
+    
     const [respuestaNombreEmpresa] = await pool.query(consultaNombreEmpresa, [
       id_empresa,
     ]);
-
+    
+    
     if (respuestaNombreEmpresa.length === 0) {
       return res
         .status(404)
@@ -33,8 +34,14 @@ const crearPlanillaStockPdf = async (req, res) => {
 
     const { datos } = req.body || []; // array de objetos
 
+    console.log(req.body);
+    
+
     // Ruta del logo (opcional)
-    const logoPath = path.join(__dirname, "../../documents/imagen-planilla.png");
+    const logoPath = path.join(
+      __dirname,
+      "../../documents/imagen-planilla.png"
+    );
     let logoDataUrl = "";
 
     if (fs.existsSync(logoPath)) {
@@ -96,7 +103,7 @@ const crearPlanillaStockPdf = async (req, res) => {
               <tr>
                 <td>${escapeHtml(String(d.marca_comercial ?? ""))}</td>
                 <td>${escapeHtml(String(d.principio_activo ?? ""))}</td>
-                <td>${escapeHtml(String(d.capacidad_envases ?? ""))}</td>
+                <td>${escapeHtml(String(d.capacidad_envase ?? ""))}</td>
                 <td>${escapeHtml(String(d.formulacion ?? ""))}</td>
               </tr>
             `
@@ -141,6 +148,10 @@ const crearPlanillaStockPdf = async (req, res) => {
       "Content-Disposition",
       `attachment; filename=Planilla_Stock-${nombre_empresa}.pdf`
     );
+
+    // 👇 Esta línea es clave
+    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
     return res.send(pdfBuffer);
   } catch (err) {
     console.error("Error generar PDF:", err);

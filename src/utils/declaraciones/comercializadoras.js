@@ -15,7 +15,7 @@ const declaracionComercializadoras = async (req, res) => {
   domicilio_legal_empresa, domicilio_real_empresa, departamento_empresa,
   provincia_empresa, telefono_empresa, email_empresa, titular_empresa,
   dni_titular, domicilio_titular, departamento_titular, provincia_titular,
-  localidad_empresa, departamento_titular, provincia_titular,
+  localidad_empresa, departamento_titular, provincia_titular,localidad_titular,
   telefono_titular, email_titular
   FROM empresas WHERE id_usuario = ?`;
 
@@ -49,7 +49,6 @@ const declaracionComercializadoras = async (req, res) => {
     telefono_titular,
     email_titular,
   } = respuestaEmpresa[0];
-  
 
   const consultaAutorizaciones = ` SELECT EXISTS(
   SELECT 1 FROM autorizaciones 
@@ -317,14 +316,17 @@ const declaracionComercializadoras = async (req, res) => {
   // Guardar PDF nuevo
   const pdfFinal = await pdfDoc.save();
 
-  // Enviar PDF al cliente para descargar
+  // Generar token temporal JWT
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
     `attachment; filename=DDJJ-2025-Comercializador-${nombre_empresa}.pdf`
   );
 
+  // 👇 Esta línea es clave
+  res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
   return res.send(Buffer.from(pdfFinal));
 };
 
-module.exports = declaracionComercializadoras
+module.exports = declaracionComercializadoras;

@@ -11,8 +11,6 @@ const allowedDays = [
   "domingo",
 ];
 
-
-
 const validacionesEmpresa = [
   // --- Campos de la Empresa ---
   body("tipo_empresa")

@@ -37,6 +37,6 @@ router.get(
 );
 
 //Ruta para generar la planilla de stock
-router.get("/planillaStock/:id_empresa", verifyToken, generarPlanillaStock);
+router.post("/planillaStock/:id_empresa", verifyToken, generarPlanillaStock);
 
 module.exports = router;

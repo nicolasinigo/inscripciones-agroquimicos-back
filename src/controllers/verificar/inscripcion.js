@@ -1,4 +1,4 @@
-const pool = require("../../config/db")
+const pool = require("../../config/db");
 
 const estadoInscripcion = async (req, res) => {
   try {
@@ -21,9 +21,8 @@ const estadoInscripcion = async (req, res) => {
 
     // --- EMPRESA ---
     if (resEmpresa.length > 0) {
-      
-      const { id_empresa,tipo_empresa } = resEmpresa[0];
-      
+      const { id_empresa, tipo_empresa } = resEmpresa[0];
+
       tipo = `empresa_${tipo_empresa}`;
       mostrar = "asesores";
 
@@ -57,7 +56,26 @@ const estadoInscripcion = async (req, res) => {
         mostrar = "pagar";
       }
 
-      return res.status(200).json({ mostrar, tipo, documentos });
+      const consultaAsesores = `SELECT
+      a.id_asesor,
+      a.nombre_y_apellido_asesor
+      FROM asesores a
+      JOIN asesor_empresa ae ON ae.id_asesor = a.id_asesor
+      WHERE ae.id_empresa = ?`;
+
+      const [respuestaAsesores] = await pool.query(consultaAsesores, [
+        id_empresa,
+      ]);
+
+      return res
+        .status(200)
+        .json({
+          mostrar,
+          tipo,
+          documentos,
+          asesores: respuestaAsesores,
+          idSolicitante: id_empresa,
+        });
     }
 
     // --- ASESOR ---
@@ -90,7 +108,7 @@ const estadoInscripcion = async (req, res) => {
         mostrar = "pagar";
       }
 
-      return res.status(200).json({ mostrar, tipo, documentos });
+      return res.status(200).json({ mostrar, tipo, documentos, idSolicitante: id_asesor });
     }
 
     // --- Ninguno ---
