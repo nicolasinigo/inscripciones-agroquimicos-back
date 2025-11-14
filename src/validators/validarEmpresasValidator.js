@@ -7,7 +7,7 @@ const idValidator = [
 ]
 
 const nuevoEstadoValidator = [
-    param('id') //valida el id en los params
+    param('id_documento') //valida el id en los params
         .notEmpty().withMessage("El campo 'id' es obligatorio") //para que no este vacio 
         .isInt({min:1}).withMessage("El campo 'id' debe ser un número entero"),//debe ser un numero entero mayor a 0
 

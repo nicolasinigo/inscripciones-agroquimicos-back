@@ -8,7 +8,8 @@ const getUsuariosEmpresa = async (req, res) => {
           u.id_usuario, 
           u.nombre_usuario,
           e.id_empresa, 
-          e.nombre_empresa, 
+          e.nombre_empresa,
+          e.tipo_empresa,
           u.email_usuario
           FROM usuarios u
           JOIN empresas e ON u.id_usuario = e.id_usuario;`;
@@ -130,14 +131,14 @@ const updateUsuario = (req, res) => {
 
 // Actualizar usuario empleados por administrador o empleado
 const updateUsuarioEmpleado = async (req, res, callback) => {
+  
   let connection;
   try {
     const { id_empleado } = req.params;
-    const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
+    const { nombre_usuario, contrasena_usuario, email_usuario,id_usuario } = req.body;
 
     // Hash de la contraseña (si viene)
-    const hash = contraseña_usuario ? generarHash(contraseña_usuario) : null;
-
+    const hash = contrasena_usuario ? await generarHash(contrasena_usuario) : null;
     // Obtener conexión del pool y comenzar transacción
     connection = await pool.getConnection();
     await connection.beginTransaction();
@@ -149,13 +150,14 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
           email_usuario = ?
       WHERE id_usuario = ?`;
 
-    const paramsUpdate = [nombre_usuario, hash, email_usuario, id_empleado];
+    
+    const paramsUpdate = [nombre_usuario, hash, email_usuario, id_usuario];
 
     const [respuestaUpdate] = await connection.query(
       consultaUpdate,
       paramsUpdate
     );
-
+    console.log(respuestaUpdate)
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(
@@ -214,12 +216,12 @@ const createUsuarioEmpleado = async (req, res) => {
   let connection;
   try {
     const { id_empleado } = req.params;
-    const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
+    const { nombre_usuario, contrasena_usuario, email_usuario } = req.body;
 
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
-    const hash = generarHash(contraseña_usuario);
+    const hash = await generarHash(contrasena_usuario);
 
     const consultaInsert = `
       INSERT INTO usuarios (nombre_usuario, contrasena_usuario, email_usuario, rol_usuario)

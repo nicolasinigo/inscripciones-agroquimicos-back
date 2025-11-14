@@ -5,7 +5,7 @@ const {
   getAplicadorasAutorizadasaniosanteriores,
 } = require("../../controllers/ver_Aplicadoras_controllers");
 
-const {verifyToken} = require("../../middleware/verifyToken");
+const verifyToken = require("../../middleware/verifyToken");
 
 const router = express.Router();
 

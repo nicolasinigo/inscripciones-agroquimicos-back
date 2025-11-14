@@ -16,21 +16,27 @@ const {
 
 const { validateInput } = require("../../middleware/validationMiddleware");
 
-const {verifyToken} = require("../../middleware/verifyToken");
+const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los usuarios que tengan una empresa
-router.get("/empresa", verifyToken, getUsuariosEmpresa);
+router.get("/empresa", 
+  //verifyToken, 
+  getUsuariosEmpresa);
 
 //Ruta para traer todos los usuarios que tengan un usuario
-router.get("/asesores", verifyToken, getUsuariosAsesores);
+router.get("/asesores", 
+  //verifyToken, 
+  getUsuariosAsesores);
 
 //Ruta para traer todos los usuarios de tipo empleado
-router.get("/empleados", verifyToken, getUsuariosEmpleados);
+router.get("/empleados", 
+  //verifyToken, 
+  getUsuariosEmpleados);
 
 //Ruta para actualizar un usuario empleado
 router.put(
   "/update/empleados/:id_empleado",
-  verifyToken,
+  //verifyToken,
   updateUsuarioEmpleadoValidator,
   validateInput,
   updateUsuarioEmpleado
@@ -39,7 +45,7 @@ router.put(
 //Ruta para crear un usuario empleado
 router.post(
   "/create/empleados/:id_empleado",
-  verifyToken,
+  //verifyToken,
   createUsuarioEmpleadoValidator,
   validateInput,
   createUsuarioEmpleado
