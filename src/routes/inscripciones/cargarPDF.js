@@ -24,11 +24,11 @@ router.post(
   cargarDeclaracionComercializadora
 );
 
-//Ruta para cargar el pdf de la declaracion de aplicadora
+// ruta: aceptar campo "file"
 router.post(
-  "/pdf/declaracionAaplicadora/id_usuario",
+  "/pdf/declaracionAaplicadora/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
+  upload.single("archivo"), // <- antes "archivo"
   cargarDeclaracionAplicadora
 );
 
@@ -42,7 +42,7 @@ router.post(
 
 //Ruta para cargar el pdf de la declaracion de toxicologica roja
 router.post(
-  "/pdf/declaracionToxicologicaRoja/:id_ususario",
+  "/pdf/declaracionToxicologicaRoja/:id_usuario",
   verifyToken,
   upload.single("archivo"),
   cargarToxicologicaRoja

@@ -326,6 +326,9 @@ const declaracionAplicadoras = async (req, res) => {
     `attachment; filename=DDJJ-2025-Aplicador-${nombre_empresa}.pdf`
   );
 
+  // 👇 Esta línea es clave
+  res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
   return res.send(Buffer.from(pdfFinal));
 };
 

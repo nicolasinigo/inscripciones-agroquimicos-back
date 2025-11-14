@@ -4,30 +4,60 @@ const fs = require("fs");
 
 const ruta = path.join(__dirname, "../uploads");
 
-const storage = multer.diskStorage(
-  multer.diskStorage({
-    destination: (req, file, cb) => {
-      const tipo = req.body.tipo;
-      let destination;
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    let tipo = req.headers["x-tipo"] || req.query.tipo || req.body?.tipo;
+    let destination;
+    
+    if(tipo === "asesor_tecnico") {
+      tipo = "asesores"
+    }
 
-      if (tipo === "aplicadoras") {
-        destination = path.join(ruta, "/aplicadoras");
-      } else if (tipo === "asesores") {
-        destination = path.join(ruta, "/asesores");
-      } else if (tipo === "comercializadoras") {
-        destination = path.join(ruta, "/comercializadoras");
-      } else if (tipo === "planillaStock") {
-        destination = path.join(ruta, "/planillaStock");
-      } else if (tipo === "toxicologicaRoja") {
-        destination = path.join(ruta, "/toxicologicaRoja");
-      }
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, Date.now() + ext);
-    },
-  })
-);
+    if(tipo === "declaracion_toxicologica") {
+      tipo = "toxicologicaRoja"
+    }
+
+    if(tipo === "planilla_stock"){
+      tipo = "planillaStock"
+    }
+
+    console.log(tipo);
+    
+
+    if (tipo === "aplicadoras") {
+      destination = path.join(ruta, "aplicadoras");
+    } else if (tipo === "asesores") {
+      destination = path.join(ruta, "asesores");
+    } else if (tipo === "comercializadoras") {
+      destination = path.join(ruta, "comercializadoras");
+    } else if (tipo === "planillaStock") {
+      destination = path.join(ruta, "planillaStock");
+    } else if (tipo === "toxicologicaRoja") {
+      destination = path.join(ruta, "toxicologicaRoja");
+    }
+
+    // ✅ crear carpeta si no existe
+    if (!fs.existsSync(destination)) {
+      fs.mkdirSync(destination, { recursive: true });
+    }
+
+    cb(null, destination);
+  },
+
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname); // ".pdf"
+    const nombreBase = path.basename(file.originalname, ext); // nombre sin extensión
+
+    const hoy = new Date();
+    const dia = String(hoy.getDate()).padStart(2, "0");
+    const mes = String(hoy.getMonth() + 1).padStart(2, "0"); // Enero = 0
+    const anio = hoy.getFullYear();
+
+    const fecha = `${dia}-${mes}-${anio}`; // "13-11-2025"
+
+    cb(null, `${nombreBase}_${fecha}${ext}`);
+  },
+});
 
 const fileFilter = (req, file, cb) => {
   if (file.mimetype === "application/pdf") {
