@@ -16,7 +16,7 @@ const updateUsuarioValidator = [
 ]
 
 const updateUsuarioEmpleadoValidator = [
-    param('id_administrador')
+    param('id_empleado')
         .isInt()
         .withMessage('El ID del administrador debe ser un número entero'),
     body('id_usuario')
@@ -25,33 +25,27 @@ const updateUsuarioEmpleadoValidator = [
     body('nombre_usuario')
         .isString()
         .withMessage('El nombre de usuario debe ser una cadena de texto'),
-    body('contraseña_usuario')
+    body('contrasena_usuario')
         .isString()
         .withMessage('La contraseña del usuario debe ser una cadena de texto'),
     body('email_usuario')
         .isEmail()
-        .withMessage('El email del usuario debe ser un correo electrónico válido'),
-    body('rol_usuario')
-        .isIn(['administrador', 'empleados', 'asesores', 'empresa'])
-        .withMessage('El rol del usuario debe ser uno de los siguientes: administrador, empleados, asesores, empresa')
+        .withMessage('El email del usuario debe ser un correo electrónico válido')
 ]
 
 const createUsuarioEmpleadoValidator = [
-    param('id_administrador')
+    param('id_empleado')
         .isInt()
         .withMessage('El ID del administrador debe ser un número entero'),
     body('nombre_usuario')
         .isString()
         .withMessage('El nombre de usuario debe ser una cadena de texto'),
-    body('contraseña_usuario')
+    body('contrasena_usuario')
         .isString()
         .withMessage('La contraseña del usuario debe ser una cadena de texto'),
     body('email_usuario')
         .isEmail()
-        .withMessage('El email del usuario debe ser un correo electrónico válido'),
-    body('rol_usuario')
-        .isIn(['administrador', 'empleados', 'asesores', 'empresa'])
-        .withMessage('El rol del usuario debe ser uno de los siguientes: administrador, empleados, asesores, empresa')
+        .withMessage('El email del usuario debe ser un correo electrónico válido')
 ]
 
 module.exports = {
