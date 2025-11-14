@@ -34,6 +34,8 @@ const storage = multer.diskStorage({
       destination = path.join(ruta, "planillaStock");
     } else if (tipo === "toxicologicaRoja") {
       destination = path.join(ruta, "toxicologicaRoja");
+    } else if (tipo === "declaracion_CIAZT") {
+      destination = path.join(ruta,"CIAZT")
     }
 
     // ✅ crear carpeta si no existe

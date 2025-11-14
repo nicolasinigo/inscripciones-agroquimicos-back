@@ -5,7 +5,7 @@ const buscarEmpresa = async (req,res) => {
     try {
         const{cuit} = req.params
 
-        const consulta = `SELECT id_empresa
+        const consulta = `SELECT id_empresa, nombre_empresa
         FROM empresas
         WHERE cuit_empresa = ?`
 
