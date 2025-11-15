@@ -59,6 +59,8 @@ const enviarMailRecuperacion = async (mail, link) => {
     });
     
   } catch (error) {
+    console.log("Error");
+    
     console.log(error);
   }
 };
