@@ -1,11 +1,18 @@
+require("dotenv").config(); 
+
+const conexion = require("./src/config/db");
 const app = require("./src/app");
 
-//Realizo la conexion al puerto
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, (err) => {
+
+conexion.connect((err) => {
   if (err) {
-    console.error(" Error al iniciar el servidor:", err);
-  } else {
-    console.log("Backend conectado al puerto:" + PORT);
+    console.error("Error al conectar a la base de datos:", err.message);
+    process.exit(1);
   }
+  console.log("Conectado a la base de datos");
+
+  app.listen(PORT, () => {
+    console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  });
 });

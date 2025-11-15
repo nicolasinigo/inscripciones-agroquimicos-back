@@ -11,6 +11,10 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
+const routerDescargarCertificado = require("./routes/descargarCertificadoRoutes");
+app.use("/descargarCertificados", routerDescargarCertificado);
+
+
 const indexRoutes = require("./routes/indexRoutes");
 
 app.use("/api", indexRoutes);
