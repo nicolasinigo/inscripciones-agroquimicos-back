@@ -1,10 +1,7 @@
-const pool = require("../../config/db");
+const pool = require("../../../config/db");
 
 const inforAsesores = async (req, res) => {
   let connection;
-  console.log("Entre a cargar info de un asesor");
-  
-  console.log(req.body);
 
   try {
     const { id_usuario } = req.params;

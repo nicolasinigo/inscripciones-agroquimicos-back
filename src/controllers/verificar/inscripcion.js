@@ -8,21 +8,22 @@ const estadoInscripcion = async (req, res) => {
     let tipo = "";
     let documentos = [];
     let estadoAutorizacion = null; // "reinscripcion" | "inscripcion"
+    let pago = null;
 
-    // Buscar si es empresa o asesor
+    const currentYear = new Date().getFullYear();
+
+    // --- EMPRESA ---
     const [resEmpresa] = await pool.query(
       `SELECT id_empresa, tipo_empresa FROM empresas WHERE id_usuario = ?`,
       [id_usuario]
     );
 
+    // --- ASESOR ---
     const [resAsesor] = await pool.query(
       `SELECT id_asesor FROM asesores WHERE id_usuario = ?`,
       [id_usuario]
     );
 
-    const currentYear = new Date().getFullYear();
-
-    // --- EMPRESA ---
     if (resEmpresa.length > 0) {
       const { id_empresa, tipo_empresa } = resEmpresa[0];
 
@@ -60,7 +61,6 @@ const estadoInscripcion = async (req, res) => {
       }
 
       // --- Nuevo: comprobar si existe al menos una autorizacion de años anteriores ---
-      // Si existe 1 fila con YEAR(fecha_creacion_autorizacion) < currentYear -> reinscripcion
       const [resAutAnterior] = await pool.query(
         `SELECT 1 FROM autorizaciones WHERE id_empresa = ? AND YEAR(fecha_creacion_autorizacion) < ? LIMIT 1`,
         [id_empresa, currentYear]
@@ -80,6 +80,24 @@ const estadoInscripcion = async (req, res) => {
         id_empresa,
       ]);
 
+      // Obtener información del último pago del usuario (si existe)
+      const [resPago] = await pool.query(
+        `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago
+         FROM pagos
+         WHERE id_usuario = ?
+         ORDER BY fecha_creacion_pago DESC
+         LIMIT 1`,
+        [id_usuario]
+      );
+
+      if (resPago.length > 0) {
+        pago = resPago[0];
+        // Prioridad: si existe pago, mostramos "pagar"
+        mostrar = "pagar";
+      } else {
+        pago = null;
+      }
+
       return res.status(200).json({
         mostrar,
         tipo,
@@ -87,6 +105,7 @@ const estadoInscripcion = async (req, res) => {
         asesores: respuestaAsesores,
         idSolicitante: id_empresa,
         estadoAutorizacion,
+        pago,
       });
     }
 
@@ -129,12 +148,31 @@ const estadoInscripcion = async (req, res) => {
       estadoAutorizacion =
         resAutAnterior.length > 0 ? "reinscripcion" : "inscripcion";
 
+      // Obtener información del último pago del usuario (si existe)
+      const [resPago] = await pool.query(
+        `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago
+         FROM pagos
+         WHERE id_usuario = ?
+         ORDER BY fecha_creacion_pago DESC
+         LIMIT 1`,
+        [id_usuario]
+      );
+
+      if (resPago.length > 0) {
+        pago = resPago[0];
+        // Prioridad: si existe pago, mostramos "pagar"
+        mostrar = "pagar";
+      } else {
+        pago = null;
+      }
+
       return res.status(200).json({
         mostrar,
         tipo,
         documentos,
         idSolicitante: id_asesor,
         estadoAutorizacion,
+        pago,
       });
     }
 
@@ -144,6 +182,7 @@ const estadoInscripcion = async (req, res) => {
       tipo: null,
       documentos: [],
       estadoAutorizacion: null,
+      pago: null,
     });
   } catch (error) {
     console.error("estadoInscripcion error:", error);

@@ -14,9 +14,6 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
     const nombre_archivo = req.file.filename;
 
-    console.log(req.file);
-    
-
     const ruta = `/uploads/aplicadora/${nombre_archivo}`;
 
     consultarEmpresa = `SELECT id_empresa FROM empresas

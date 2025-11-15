@@ -5,7 +5,7 @@ const router = express.Router();
 const {
   inforEmpresa,
   infoAsesores,
-} = require("../../../controllers/inscripcionEmpresas/infoInscripcionEmpresas");
+} = require("../../../controllers/inscripcion/inscripcionEmpresas/infoInscripcionEmpresas");
 
 const {
   validacionesEmpresa,

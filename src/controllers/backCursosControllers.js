@@ -19,7 +19,7 @@ const getCursos = async (req, res) => {
         .json({ message: "No se encuentran cursos disponibles" });
     }
 
-    return res.status(200).json(respuesta[0]);
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
     return res

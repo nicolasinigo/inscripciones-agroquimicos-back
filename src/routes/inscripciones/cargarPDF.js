@@ -3,9 +3,7 @@ const router = express.Router();
 
 const upload = require("../../middleware/upload");
 
-
 const verifyToken = require("../../middleware/verifyToken");
-
 
 const {
   cargarDeclaracionAplicadora,
@@ -14,7 +12,8 @@ const {
   cargarPlanillaStock,
   cargarToxicologicaRoja,
   cargarDeclaracionCIAZT,
-} = require("../../controllers/inscripcionEmpresas/cargarDocumentosEmpresas");
+  cargarComprobante,
+} = require("../../controllers/inscripcion/inscripcionEmpresas/cargarDocumentosEmpresas");
 
 //Ruta para cargar el pdf de delcaracion de comercializadora
 router.post(
@@ -62,6 +61,14 @@ router.post(
   verifyToken,
   upload.single("archivo"),
   cargarDeclaracionCIAZT
+);
+
+//Ruta para cargar el pdf de comrpobante de pago
+router.post(
+  "/pdf/comprobante/:id_usuario",
+  verifyToken,
+  upload.single("archivo"),
+  cargarComprobante
 );
 
 module.exports = router;

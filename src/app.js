@@ -11,15 +11,14 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
-const indexRoutes = require("./routes/indexRoutes")
+const indexRoutes = require("./routes/indexRoutes");
 
-app.use("/api",indexRoutes)
+app.use("/api", indexRoutes);
 
 //Maximo de intentos para conectarse a la db
 const maxRetries = 5;
 //Intentos de conexion a la db
 let retries = 0;
-
 
 //Funcioen para detectar si hay algun error en la conexion de la db
 async function checkDb() {
@@ -60,6 +59,5 @@ async function checkDb() {
 
 //Llamo a la funcion para probar la db
 checkDb();
-
 
 module.exports = app;

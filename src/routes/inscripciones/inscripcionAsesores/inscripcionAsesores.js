@@ -4,7 +4,7 @@ const router = express.Router();
 
 const {
   inforAsesores,
-} = require("../../../controllers/inscripcionAsesores/infoInscripcionAsesores");
+} = require("../../../controllers/inscripcion/inscripcionAsesores/infoInscripcionAsesores");
 
 const { validateAsesor } = require("../../../validators/asesorValidator");
 

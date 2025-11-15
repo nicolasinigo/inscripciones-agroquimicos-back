@@ -4,8 +4,6 @@ const cargarDeclaracionComercializadora = async (req, res) => {
   const { id_usuario } = req.params;
   let connection;
 
-  console.log(req.body)
-
   try {
     if (!req.file) {
       throw Object.assign(new Error(`No se recibio ningun archivo`), {

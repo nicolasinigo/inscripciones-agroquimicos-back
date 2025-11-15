@@ -156,8 +156,6 @@ const declaracionAsesores = async (req, res) => {
 
     const dias = respuestaDias[0].dias;
 
-    console.log(empresa);
-
     const direccion = `${domicilio_real_empresa}-${localidad_empresa}-${departamento_empresa}-${provincia_empresa}`;
 
     const horaDesdeSinSeg = hora_desde.split(":").slice(0, 2).join(":");

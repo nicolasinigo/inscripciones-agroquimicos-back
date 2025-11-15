@@ -8,21 +8,18 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     let tipo = req.headers["x-tipo"] || req.query.tipo || req.body?.tipo;
     let destination;
-    
-    if(tipo === "asesor_tecnico") {
-      tipo = "asesores"
+
+    if (tipo === "asesor_tecnico") {
+      tipo = "asesores";
     }
 
-    if(tipo === "declaracion_toxicologica") {
-      tipo = "toxicologicaRoja"
+    if (tipo === "declaracion_toxicologica") {
+      tipo = "toxicologicaRoja";
     }
 
-    if(tipo === "planilla_stock"){
-      tipo = "planillaStock"
+    if (tipo === "planilla_stock") {
+      tipo = "planillaStock";
     }
-
-    console.log(tipo);
-    
 
     if (tipo === "aplicadoras") {
       destination = path.join(ruta, "aplicadoras");
@@ -35,7 +32,9 @@ const storage = multer.diskStorage({
     } else if (tipo === "toxicologicaRoja") {
       destination = path.join(ruta, "toxicologicaRoja");
     } else if (tipo === "declaracion_CIAZT") {
-      destination = path.join(ruta,"CIAZT")
+      destination = path.join(ruta, "CIAZT");
+    } else if (tipo === "comprobante") {
+      destination = path.join(ruta, "comprobantes");
     }
 
     // ✅ crear carpeta si no existe

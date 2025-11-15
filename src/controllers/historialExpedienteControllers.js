@@ -130,7 +130,7 @@ const traerExpedientesRechazados = async (req, res) => {
       return res.status(500).json({ message: "No se encontraron expedientes rechazados para esta empresa" })
     }
 
-    return res.status(200).json(respuesta[0])
+    return res.status(200).json(respuesta)
 
   } catch (error) {
     console.log("Error: " + error);

@@ -8,7 +8,7 @@ const {
   declaracionAsesores,
   declaracionToxicologicaRoja,
   generarPlanillaStock,
-} = require("../../controllers/inscripcionEmpresas/generarPDFEmpresas");
+} = require("../../controllers/inscripcion/inscripcionEmpresas/generarPDFEmpresas");
 
 const verifyToken  = require("../../middleware/verifyToken");
 

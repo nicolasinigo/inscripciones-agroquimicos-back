@@ -1,4 +1,4 @@
-const pool = require("../../config/db");
+const pool = require("../../../config/db");
 
 //Llenar informacion sobre la empresa
 const inforEmpresa = async (req, res) => {

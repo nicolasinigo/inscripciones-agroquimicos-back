@@ -1,0 +1,154 @@
+const pool = require("../../config/db");
+
+const cargarComprobante = async (req, res) => {
+  const { id_usuario } = req.params;
+
+  let connection;
+
+  try {
+    if (!req.file) {
+      throw Object.assign(new Error("No se recibió ningún archivo"), {
+        status: 400,
+      });
+    }
+
+    const nombre_archivo = req.file.filename;
+    const ruta = `/uploads/comprobantes/${nombre_archivo}`;
+
+    // Buscar si es empresa
+    const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ?`;
+    const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id_usuario]);
+
+    let id_empresa = null;
+    let id_asesor = null;
+
+    if (respuestaEmpresa.length > 0) {
+      id_empresa = respuestaEmpresa[0].id_empresa;
+    }
+
+    // Si no es empresa, buscar si es asesor
+    if (!id_empresa) {
+      const consultaAsesor = `SELECT id_asesor FROM asesores WHERE id_usuario = ?`;
+      const [respuestaAsesor] = await pool.query(consultaAsesor, [id_usuario]);
+
+      if (respuestaAsesor.length > 0) {
+        id_asesor = respuestaAsesor[0].id_asesor;
+      }
+    }
+
+    // Validar que exista al menos una de las dos ids
+    if (!id_empresa && !id_asesor) {
+      throw Object.assign(
+        new Error("No se encontró empresa ni asesor para el usuario"),
+        { status: 404 }
+      );
+    }
+
+    // BUSCAR EL PAGO EXISTENTE MÁS RECIENTE para este usuario
+    const [resPago] = await pool.query(
+      `SELECT id_pago, monto_pago, fecha_vencimiento_pago, estado_de_pago
+       FROM pagos
+       WHERE id_usuario = ?
+       ORDER BY fecha_creacion_pago DESC
+       LIMIT 1`,
+      [id_usuario]
+    );
+
+    if (resPago.length === 0) {
+      // Decisión: si no existe pago, no permitimos subir comprobante relacionado a un pago inexistente
+      throw Object.assign(
+        new Error("No se encontró ningún pago asociado al usuario"),
+        { status: 404 }
+      );
+    }
+
+    // Determinar tipo_tramite: inscripcion o reinscripcion (según exista algún pago aprobado previo al año actual)
+    let tipo_tramite = "inscripcion";
+
+    const year = new Date().getFullYear();
+
+    if (id_empresa || id_asesor) {
+      const id_usuario_pago = id_usuario; // el pago siempre está ligado al usuario
+
+      const consultaPagosPrevios = `
+    SELECT EXISTS(
+      SELECT 1 
+      FROM pagos 
+      WHERE id_usuario = ? 
+        AND estado_de_pago = 'aprobado'
+        AND YEAR(fecha_creacion_pago) < ?
+    ) AS existe
+  `;
+
+      const [resPagosPrevios] = await pool.query(consultaPagosPrevios, [
+        id_usuario_pago,
+        year,
+      ]);
+
+      if (resPagosPrevios[0].existe) {
+        tipo_tramite = "reinscripcion";
+      }
+    }
+
+    // === Iniciar transacción ===
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    // Insertar autorizacion
+    const consultaAutorizacion = `INSERT INTO autorizaciones
+      (id_empresa, id_asesor, tipo_tramite)
+      VALUES (?,?,?)`;
+    const [respuestaAutorizacion] = await connection.query(
+      consultaAutorizacion,
+      [id_empresa, id_asesor, tipo_tramite]
+    );
+
+    if (respuestaAutorizacion.affectedRows === 0) {
+      throw Object.assign(new Error("Error al crear la autorización"), {
+        status: 500,
+      });
+    }
+
+    const id_autorizacion = respuestaAutorizacion.insertId;
+
+    // Insertar documento tipo comprobante_de_pago
+    const consultaDocumento = `INSERT INTO documentos
+      (id_autorizacion, tipo_documento, estado_revision_documento, nombre_documento, link_documento)
+      VALUES (?,?,?,?,?)`;
+    const [respuestaDocumento] = await connection.query(consultaDocumento, [
+      id_autorizacion,
+      "comprobante_de_pago",
+      "en revision",
+      nombre_archivo,
+      ruta,
+    ]);
+
+    if (respuestaDocumento.affectedRows === 0) {
+      throw Object.assign(new Error("Error al crear el documento"), {
+        status: 400,
+      });
+    }
+
+    // === Commit ===
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Comprobante de pago cargado y registrado correctamente",
+    });
+  } catch (err) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rbErr) {
+        console.error("Rollback error:", rbErr);
+      }
+    }
+    const status = err.status || 500;
+    console.error("Error cargarComprobantePagoRelacionado:", err);
+    return res.status(status).json({ message: err.message });
+  } finally {
+    if (connection) connection.release();
+  }
+};
+
+module.exports = cargarComprobante;
