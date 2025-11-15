@@ -7,6 +7,7 @@ const estadoInscripcion = async (req, res) => {
     let mostrar = "";
     let tipo = "";
     let documentos = [];
+    let estadoAutorizacion = null; // "reinscripcion" | "inscripcion"
 
     // Buscar si es empresa o asesor
     const [resEmpresa] = await pool.query(
@@ -19,6 +20,8 @@ const estadoInscripcion = async (req, res) => {
       [id_usuario]
     );
 
+    const currentYear = new Date().getFullYear();
+
     // --- EMPRESA ---
     if (resEmpresa.length > 0) {
       const { id_empresa, tipo_empresa } = resEmpresa[0];
@@ -28,7 +31,7 @@ const estadoInscripcion = async (req, res) => {
 
       // ¿Tiene asesores asignados?
       const [resAsesores] = await pool.query(
-        `SELECT 1 FROM asesor_empresa WHERE id_empresa = ?`,
+        `SELECT 1 FROM asesor_empresa WHERE id_empresa = ? LIMIT 1`,
         [id_empresa]
       );
       if (resAsesores.length > 0) mostrar = "cargar";
@@ -56,9 +59,19 @@ const estadoInscripcion = async (req, res) => {
         mostrar = "pagar";
       }
 
+      // --- Nuevo: comprobar si existe al menos una autorizacion de años anteriores ---
+      // Si existe 1 fila con YEAR(fecha_creacion_autorizacion) < currentYear -> reinscripcion
+      const [resAutAnterior] = await pool.query(
+        `SELECT 1 FROM autorizaciones WHERE id_empresa = ? AND YEAR(fecha_creacion_autorizacion) < ? LIMIT 1`,
+        [id_empresa, currentYear]
+      );
+
+      estadoAutorizacion =
+        resAutAnterior.length > 0 ? "reinscripcion" : "inscripcion";
+
       const consultaAsesores = `SELECT
-      a.id_asesor,
-      a.nombre_y_apellido_asesor
+        a.id_asesor,
+        a.nombre_y_apellido_asesor
       FROM asesores a
       JOIN asesor_empresa ae ON ae.id_asesor = a.id_asesor
       WHERE ae.id_empresa = ?`;
@@ -67,15 +80,14 @@ const estadoInscripcion = async (req, res) => {
         id_empresa,
       ]);
 
-      return res
-        .status(200)
-        .json({
-          mostrar,
-          tipo,
-          documentos,
-          asesores: respuestaAsesores,
-          idSolicitante: id_empresa,
-        });
+      return res.status(200).json({
+        mostrar,
+        tipo,
+        documentos,
+        asesores: respuestaAsesores,
+        idSolicitante: id_empresa,
+        estadoAutorizacion,
+      });
     }
 
     // --- ASESOR ---
@@ -108,7 +120,22 @@ const estadoInscripcion = async (req, res) => {
         mostrar = "pagar";
       }
 
-      return res.status(200).json({ mostrar, tipo, documentos, idSolicitante: id_asesor });
+      // --- Nuevo: comprobar si existe al menos una autorizacion de años anteriores ---
+      const [resAutAnterior] = await pool.query(
+        `SELECT 1 FROM autorizaciones WHERE id_asesor = ? AND YEAR(fecha_creacion_autorizacion) < ? LIMIT 1`,
+        [id_asesor, currentYear]
+      );
+
+      estadoAutorizacion =
+        resAutAnterior.length > 0 ? "reinscripcion" : "inscripcion";
+
+      return res.status(200).json({
+        mostrar,
+        tipo,
+        documentos,
+        idSolicitante: id_asesor,
+        estadoAutorizacion,
+      });
     }
 
     // --- Ninguno ---
@@ -116,6 +143,7 @@ const estadoInscripcion = async (req, res) => {
       mostrar: "",
       tipo: null,
       documentos: [],
+      estadoAutorizacion: null,
     });
   } catch (error) {
     console.error("estadoInscripcion error:", error);
