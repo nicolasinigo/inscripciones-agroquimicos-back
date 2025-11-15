@@ -1,0 +1,241 @@
+const pool = require("../config/db");
+
+const getEmpresasDocumentosRevision = async (req, res) => {
+  try {
+    const consulta = `
+        SELECT 
+        e.id_empresa,
+        e.nombre_empresa,
+        COUNT(d.id_documento) AS documentos_en_revision,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        FROM documentos d
+        JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
+        JOIN empresas e ON a.id_empresa = e.id_empresa
+        WHERE d.estado_revision_documento = 'en revision'
+        AND d.tipo_documento != "comprobante"
+        GROUP BY e.id_empresa, e.nombre_empresa
+        ORDER BY e.nombre_empresa`;
+
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message: "No se encontraron empresas con documentos a validar",
+      });
+    }
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.satus(500).json({
+      message:
+        "Error al traer las empresas con documentos en revision, intenelo de nuevo mas tarde",
+    });
+  }
+};
+
+const getEmpresasComprobantesRevision = async (req, res) => {
+  try {
+    const consulta = `
+          SELECT 
+          e.id_empresa,
+          e.nombre_empresa,
+          COUNT(d.id_documento) AS documentos_en_revision,
+          MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+          FROM documentos d
+          JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
+          JOIN empresas e ON a.id_empresa = e.id_empresa
+          WHERE d.estado_revision_documento = 'en revision'
+          AND d.tipo_documento = "comprobante"
+          GROUP BY e.id_empresa, e.nombre_empresa
+          ORDER BY e.nombre_empresa`;
+
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message: "No se encontraron empresas con comprobantes en revision",
+      });
+    }
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      messaeg:
+        "Error al traer las empresas con comprobantes en revision, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const getDocumentosEmpresa = async (req, res) => {
+
+  try {
+    const { id } = req.params;
+    const consulta = `SELECT
+              e.nombre_empresa,
+              d.fecha_creacion_documento AS fecha,
+              d.tipo_documento,
+              d.nombre_documento,
+              d.estado_revision_documento,
+              d.link_documento,
+              d.id_documento
+          FROM documentos d
+          JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
+          JOIN empresas e ON a.id_empresa = e.id_empresa
+          WHERE e.id_empresa=? AND d.tipo_documento != "comprobante"`;
+
+    const [respuesta] = await pool.query(consulta, [id]);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron documentos de esta empresa" });
+    }
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los documentos de la empresa, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const getComprobantesEmpresa = async (req, res) => {
+
+  try {
+    const { id } = req.params;
+
+    const consulta = `SELECT
+          e.id_usuario,
+          e.nombre_empresa,
+          d.fecha_creacion_documento AS fecha,
+          d.tipo_documento,
+          d.nombre_documento,
+          d.estado_revision_documento,
+          d.link_documento,
+          d.id_documento
+      FROM documentos d
+      JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
+      JOIN empresas e ON a.id_empresa = e.id_empresa
+      WHERE e.id_empresa=? AND d.tipo_documento = "comprobante;`;
+
+    const [respuesta] = await pool.query(consulta, [id]);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron comprobantes de esta empresa" });
+    }
+
+    const { id_usuario } = respuesta[0];
+
+    const consultaPago = `SELECT
+    monto_pago,
+    fecha_vencimiento_pago,
+    estado_pago,
+    fecha_creacion_pago
+    FROM pagos
+    WHERE id_usuario = ?`;
+
+    const [respuestaPago] = await pool.query(consultaPago, [id_usuario]);
+
+    if (respuestaPago.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron pagos para este usuario" });
+    }
+
+    const datos = {
+      comprobantes: respuesta,
+      pago: respuestaPago[0],
+    };
+
+    return res.satatus(200).json(datos);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los comprobantes de la empresa, intentalo de nuevo mas tarde",
+    });
+  }
+};
+
+const updateEstadoDocumento = async (req, res) => {
+
+  let connection;
+  try {
+    const { id_documento } = req.params;
+    const { id_empleado, tipo_documento, nuevoEstado, comentario_documento } =
+      req.body;
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    // ✅ Actualizar el estado del documento
+    const consultaUpdate = `
+      UPDATE documentos 
+      SET estado_revision_documento = ?, 
+          comentario_documento = ?
+      WHERE id_documento = ?;
+    `;
+
+    const [respuestaUpdate] = await connection.query(consultaUpdate, [
+      nuevoEstado,
+      comentario_documento || null,
+      id_documento,
+    ]);
+
+    if (respuestaUpdate.affectedRows === 0) {
+      throw new Error("No se encontró el documento o no se pudo actualizar");
+    }
+
+    // ✅ Crear movimiento del empleado
+    const accion = `${tipo_documento}-${nuevoEstado}`;
+
+    const consultaMovimiento = `
+      INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada)
+      VALUES (?, 'documentos', ?);
+    `;
+
+    const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
+      id_empleado,
+      accion,
+    ]);
+
+    if (respuestaMovimiento.affectedRows === 0) {
+      throw new Error("No se pudo registrar el movimiento del empleado");
+    }
+
+    // ✅ Confirmar si todo salió bien
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Documento actualizado y movimiento registrado con éxito",
+    });
+  } catch (error) {
+    console.error("Error:", error);
+
+    // ❌ Revertir si algo falló
+    if (connection) await connection.rollback();
+
+    return res.status(500).json({
+      message:
+        "Error al actualizar el estado del documento. Inténtalo nuevamente más tarde.",
+      error: error.message,
+    });
+  } finally {
+    // 🔚 Liberar la conexión siempre
+    if (connection) connection.release();
+  }
+};
+
+module.exports = {
+  getEmpresasDocumentosRevision,
+  getEmpresasComprobantesRevision,
+  getDocumentosEmpresa,
+  getComprobantesEmpresa,
+  updateEstadoDocumento,
+};
