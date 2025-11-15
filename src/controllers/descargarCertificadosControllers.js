@@ -1,4 +1,4 @@
-const conexion = require("../config/db");
+const pool = require("../config/db");
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
@@ -27,7 +27,7 @@ const descargarCertificado = async (req, res) => {
         `;
 
         //Ejecutar query
-        const [rows] = await conexion.promise().query(consulta, [id_empresa]);
+        const [rows] = await pool.query(consulta, [id_empresa]);
         if (rows.length === 0) {
             return res.status(404).json({ mensaje: "No se encontraron datos" });
         }
@@ -104,7 +104,7 @@ const descargarCertificadoAsesor = async (req, res) => {
         `;
 
         //Ejecutar query
-        const [rows] = await conexion.promise().query(consulta, [id_asesor]);
+        const [rows] = await pool.query(consulta, [id_asesor]);
         if (rows.length === 0) {
             return res.status(404).json({ mensaje: "No se encontraron datos" });
         }

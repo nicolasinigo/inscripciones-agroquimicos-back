@@ -1,10 +1,10 @@
 const express = require("express");
-const Router = express.Router();
+const router = express.Router();
 const {descargarCertificado,descargarCertificadoAsesor} = require("../controllers/descargarCertificadosControllers");
 const {certificadoAsesorValidator,certificadoEmpresaValidator}= require ("../validators/descargarCertificadoValidator")
 const {validarCampos} = require("../middleware/validarCampos")
 
-Router.get("/empresa/:id_empresa",certificadoEmpresaValidator,validarCampos, descargarCertificado);
-Router.get("/asesor/:id_asesor",certificadoAsesorValidator,validarCampos,descargarCertificadoAsesor)
+router.get("/empresa/:id_empresa",certificadoEmpresaValidator,validarCampos, descargarCertificado);
+router.get("/asesor/:id_asesor",certificadoAsesorValidator,validarCampos,descargarCertificadoAsesor)
 
-module.exports = Router;
+module.exports = router;
