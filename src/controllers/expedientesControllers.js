@@ -2,14 +2,20 @@ const pool = require("../config/db");
 
 //traer todos los expedientes en estado 'en revision'
 const getAllExpedientes = async (req, res) => {
+  console.log("Llegue al controlador de traer todos los expedientes en revision");
   try {
-    const consulta = `SELECT e.id_expediente, emp.nombre_empresa,
-    e.fecha_emision, pe.monto, pe.estado_de_pago, e.estado_notificacion,
-    e.trayecto
+    const consulta = `SELECT 
+      e.id_expediente, 
+      emp.nombre_empresa,  
+      e.fecha_emision, 
+      pe.monto_pago_expediente, 
+      pe.estado_de_pago_expediente, 
+      e.estado_notificacion,
+      e.trayecto
     FROM expedientes e
     JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
-    WHERE pe.estado_de_pago = 'en revision' `;
+    WHERE pe.estado_de_pago_expediente = 'en revision' `;
 
     const [respuesta] = await pool.query(consulta);
 
@@ -32,13 +38,18 @@ const getAllExpedientes = async (req, res) => {
 //traer todos los expedientes en estado 'impagos'
 const getExpedientesImpagos = async (req, res) => {
   try {
-    const consulta = `SELECT e.id_expediente, emp.nombre_empresa,
-          e.fecha_emision, pe.monto, pe.estado_de_pago, e.estado_notificacion,
-          e.trayecto
-          FROM expedientes e
-          JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
-          JOIN empresas emp ON e.id_empresa = emp.id_empresa
-          WHERE pe.estado_de_pago = 'impagos' `;
+    const consulta = `SELECT 
+      e.id_expediente, 
+      emp.nombre_empresa,
+      e.fecha_emision, 
+      pe.monto_pago_expediente, 
+      pe.estado_de_pago_expediente, 
+      e.estado_notificacion,
+      e.trayecto 
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    WHERE pe.estado_de_pago_expediente = 'impago' `;
 
     const [respuesta] = await pool.query(consulta);
 
@@ -61,24 +72,35 @@ const getExpedientesImpagos = async (req, res) => {
 //traer la informacion de un expediente en particular y de el usuario que lo creo
 const getInfoExpediente = async (req, res) => {
   try {
-    const { id_expediente } = req.params;
+    const { id } = req.params;
 
-    const consulta = `SELECT e.id_expediente,emp.nombre_empresa,
-          emp.tipo_empresa, emp.subtipo_empresa
-          e.numero_expediente,e.codigo_expediente,
-          e.letra,e.anio,e.fecha_emision,
-          e.estado_notificacion,e.trayecto,
-          pe.fecha_vencimiento_pago_expediente,pe.monto_pago_expediente,
-          pe.estado_de_pago_expediente,pe.link_comprobante_expediente,
-          pe.comentario_pago_expediente
-          u.nombre_usuario,u.email_usuario 
-          FROM expedientes e
-          JOIN usuarios u ON e.id_empleado = u.id_usuario
-          JOIN empresas emp ON e.id_empresa = emp.id_empresa
-          JOIN pagos_expediente pe ON pe.id_expediente = e.id_expediente 
-          WHERE id_expediente = ?`;
+    const consulta = `SELECT 
+	    e.id_expediente,
+	    emp.nombre_empresa,
+	    emp.tipo_empresa, 
+      emp.subtipo_empresa,
+      u.nombre_usuario,
+	    e.numero_expediente,
+      e.codigo_expediente,
+	    e.letra,
+      e.anio,
+      e.fecha_emision,
+	    e.estado_notificacion,
+      e.trayecto,
+	    pe.fecha_vencimiento_pago_expediente,
+      pe.monto_pago_expediente,
+	    pe.estado_de_pago_expediente,
+      pe.link_comprobante_expediente,
+	    pe.comentario_pago_expediente,
+	    u.nombre_usuario,
+      u.email_usuario 
+    FROM expedientes e
+    JOIN usuarios u ON e.id_empleado = u.id_usuario
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente 
+    WHERE e.id_expediente = ?;`;
 
-    const [respuesta] = await pool.query(consulta, [id_expediente]);
+    const [respuesta] = await pool.query(consulta, [id]);
 
     if (respuesta.length === 0) {
       return res
@@ -96,24 +118,87 @@ const getInfoExpediente = async (req, res) => {
 };
 
 const estadoExpediente = async (req, res) => {
+
   try {
     const { id_expediente } = req.params;
     const { estado, comentario } = req.body;
 
     let consulta = "";
 
-    if (estado !== "aprobado") {
-      consulta = `UPDATE pagos_expediente 
-            SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
-              WHERE id_expediente = ?`;
+    if (estado === "aprobado") {
+      consulta = `UPDATE pagos_expedientes 
+    SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
+    WHERE id_expediente = ?`;
     } else {
-      consulta = `UPDATE pagos_expediente 
-            SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
-              WHERE id_expediente = ?`;
+      consulta = `UPDATE pagos_expedientes 
+    SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
+    WHERE id_expediente = ?`;
     }
 
     const [respuesta] = await pool.query(consulta, [
       comentario || "sin comentario",
+      id_expediente,
+    ]);
+
+    if (respuesta.affectedRows === 0) {
+      return res
+        .status(400)
+        .json("Error al actualizar el estado del expediente");
+    }
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
+    });
+  }
+};
+
+const estadoNotoficacionExpediente = async (req, res) => {
+
+  try {
+    const { id_expediente } = req.params;
+    const { estado_notificacion } = req.body;
+
+    const consulta = `UPDATE expedientes 
+    SET estado_notificacion = ?
+    WHERE id_expediente = ?`;
+
+    const [respuesta] = await pool.query(consulta, [
+      estado_notificacion,
+      id_expediente,
+    ]);
+
+    if (respuesta.affectedRows === 0) {
+      return res
+        .status(400)
+        .json("Error al actualizar el estado del expediente");
+    }
+
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
+    });
+  }
+};
+
+const trayectoExpediente = async (req, res) => {
+
+  try {
+    const { id_expediente } = req.params;
+    const { trayecto } = req.body;
+
+    const consulta = `UPDATE expedientes 
+    SET trayecto = ?
+    WHERE id_expediente = ?`;
+
+    const [respuesta] = await pool.query(consulta, [
+      trayecto,
       id_expediente,
     ]);
 
@@ -138,4 +223,6 @@ module.exports = {
   getExpedientesImpagos,
   getInfoExpediente,
   estadoExpediente,
+  estadoNotoficacionExpediente,
+  trayectoExpediente
 };
