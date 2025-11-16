@@ -10,14 +10,14 @@ const verifyToken = require("../../middleware/verifyToken");
 //Ruta para traer las empresas comercializadoras inscriptas
 router.get(
   "/comercializadorasInscriptas",
-  verifyToken,
+  //verifyToken,
   getComercializadorasAutorizadasEsteAnio
 );
 
 //Ruta para traer las empresas comercializadoras no inscriptas
 router.get(
   "/comercializadorasNoInscriptas",
-  verifyToken,
+  //verifyToken,
   getComercializadorasAutorizadasaniosanteriores
 );
 

@@ -1,7 +1,8 @@
 const pool = require("../config/db")
 
 const getInfoEmpresaComercializadora = async (req, res) => {
-  const id_empresa = req.params;
+  
+  const id_empresa = req.params.id_empresa;
 
   const consultaEmpresa = ` SELECT 
       id_empresa,

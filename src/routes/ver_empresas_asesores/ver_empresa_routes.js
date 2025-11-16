@@ -13,7 +13,7 @@ const { validateId } = require("../../validators/validateId");
 //Ruta para traer informacion de una empresa
 router.get(
   "/traerUn:id_empresa",
-  verifyToken,
+  //verifyToken,
   validateId,
   validateInput,
   getInfoEmpresaComercializadora

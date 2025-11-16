@@ -70,6 +70,8 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 };
 
 const getDocumentosEmpresa = async (req, res) => {
+  console.log("Llegue al controlador de getDocumentosEmpresa");
+  console.log("Parametros recibidos:", req.params.id);
 
   try {
     const { id } = req.params;
@@ -86,15 +88,16 @@ const getDocumentosEmpresa = async (req, res) => {
           JOIN empresas e ON a.id_empresa = e.id_empresa
           WHERE e.id_empresa=? AND d.tipo_documento != "comprobante"`;
 
-    const [respuesta] = await pool.query(consulta, [id]);
+    const [rows] = await pool.query(consulta, [id]);
+    console.log("Respuesta de la consulta:", rows);
 
-    if (respuesta.length === 0) {
+    if (rows.length === 0) {
       return res
         .status(404)
         .json({ message: "No se encontraron documentos de esta empresa" });
     }
 
-    return res.status(200).json(respuesta);
+    return res.status(200).json(rows);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
