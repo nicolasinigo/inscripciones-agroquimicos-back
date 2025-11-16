@@ -90,7 +90,7 @@ const getInfoExpediente = async (req, res) => {
 	    pe.fecha_vencimiento_pago_expediente,
       pe.monto_pago_expediente,
 	    pe.estado_de_pago_expediente,
-      pe.link_comprobante_expediente,
+      pe.id_pago_expediente,
 	    pe.comentario_pago_expediente,
 	    u.nombre_usuario,
       u.email_usuario 

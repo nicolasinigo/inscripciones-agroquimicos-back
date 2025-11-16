@@ -13,7 +13,7 @@ const getEmpresasDocumentosRevision = async (req, res) => {
         JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
         JOIN empresas e ON a.id_empresa = e.id_empresa
         WHERE d.estado_revision_documento = 'en revision'
-        AND d.tipo_documento != "comprobante"
+        AND d.tipo_documento != "comprobante_de_pago"
         GROUP BY e.id_empresa, e.nombre_empresa
         ORDER BY e.nombre_empresa`;
 
@@ -47,7 +47,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
           JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
           JOIN empresas e ON a.id_empresa = e.id_empresa
           WHERE d.estado_revision_documento = 'en revision'
-          AND d.tipo_documento = "comprobante"
+          AND d.tipo_documento = "comprobante_de_pago"
           GROUP BY e.id_empresa, e.nombre_empresa
           ORDER BY e.nombre_empresa`;
 
@@ -70,23 +70,30 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 };
 
 const getDocumentosEmpresa = async (req, res) => {
+<<<<<<< HEAD
   console.log("Llegue al controlador de getDocumentosEmpresa");
   console.log("Parametros recibidos:", req.params.id);
 
+=======
+>>>>>>> 38632dbcf3e1318c4eafe58727109ac53ec0bd43
   try {
     const { id } = req.params;
-    const consulta = `SELECT
-              e.nombre_empresa,
-              d.fecha_creacion_documento AS fecha,
-              d.tipo_documento,
-              d.nombre_documento,
-              d.estado_revision_documento,
-              d.link_documento,
-              d.id_documento
-          FROM documentos d
-          JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
-          JOIN empresas e ON a.id_empresa = e.id_empresa
-          WHERE e.id_empresa=? AND d.tipo_documento != "comprobante"`;
+    const consulta = `
+      SELECT
+        e.nombre_empresa,
+        d.fecha_creacion_documento AS fecha,
+        d.tipo_documento,
+        d.nombre_documento,
+        d.estado_revision_documento,
+        d.link_documento,
+        d.id_documento
+      FROM documentos d
+      JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
+      JOIN empresas e ON a.id_empresa = e.id_empresa
+      WHERE e.id_empresa = ?
+      AND d.tipo_documento != "comprobante"
+      AND d.tipo_documento != "comprobante_de_pago"
+    `;
 
     const [rows] = await pool.query(consulta, [id]);
     console.log("Respuesta de la consulta:", rows);
@@ -108,25 +115,27 @@ const getDocumentosEmpresa = async (req, res) => {
 };
 
 const getComprobantesEmpresa = async (req, res) => {
-
   try {
-    const { id } = req.params;
+    const { id_empresa } = req.params;
 
-    const consulta = `SELECT
-          e.id_usuario,
-          e.nombre_empresa,
-          d.fecha_creacion_documento AS fecha,
+    const consulta = `
+    SELECT
+    e.id_usuario,
+    e.nombre_empresa,
+    d.fecha_creacion_documento AS fecha,
           d.tipo_documento,
           d.nombre_documento,
           d.estado_revision_documento,
           d.link_documento,
           d.id_documento
-      FROM documentos d
-      JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
-      JOIN empresas e ON a.id_empresa = e.id_empresa
-      WHERE e.id_empresa=? AND d.tipo_documento = "comprobante;`;
+          FROM documentos d
+          JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
+          JOIN empresas e ON a.id_empresa = e.id_empresa
+          WHERE e.id_empresa = ? 
+      AND d.tipo_documento = "comprobante_de_pago"
+      `;
 
-    const [respuesta] = await pool.query(consulta, [id]);
+    const [respuesta] = await pool.query(consulta, [id_empresa]);
 
     if (respuesta.length === 0) {
       return res
@@ -136,13 +145,15 @@ const getComprobantesEmpresa = async (req, res) => {
 
     const { id_usuario } = respuesta[0];
 
-    const consultaPago = `SELECT
-    monto_pago,
-    fecha_vencimiento_pago,
-    estado_pago,
-    fecha_creacion_pago
-    FROM pagos
-    WHERE id_usuario = ?`;
+    const consultaPago = `
+      SELECT
+      monto_pago,
+      fecha_vencimiento_pago,
+      estado_pago,
+      fecha_creacion_pago
+      FROM pagos
+      WHERE id_usuario = ?
+      `;
 
     const [respuestaPago] = await pool.query(consultaPago, [id_usuario]);
 
@@ -157,7 +168,7 @@ const getComprobantesEmpresa = async (req, res) => {
       pago: respuestaPago[0],
     };
 
-    return res.satatus(200).json(datos);
+    return res.status(200).json(datos);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -168,7 +179,6 @@ const getComprobantesEmpresa = async (req, res) => {
 };
 
 const updateEstadoDocumento = async (req, res) => {
-
   let connection;
   try {
     const { id_documento } = req.params;
