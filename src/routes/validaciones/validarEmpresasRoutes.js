@@ -44,8 +44,6 @@ router.get(
 router.get(
   "/comprobantes/:id_empresa",
   verifyToken,
-  idValidator,
-  validateInput,
   getComprobantesEmpresa
 );
 
