@@ -4,6 +4,7 @@ const getEmpresasDocumentosRevision = async (req, res) => {
   try {
     const consulta = `
         SELECT 
+        e.id_usuario,
         e.id_empresa,
         e.nombre_empresa,
         COUNT(d.id_documento) AS documentos_en_revision,
