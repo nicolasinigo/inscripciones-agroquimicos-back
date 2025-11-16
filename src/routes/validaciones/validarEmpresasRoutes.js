@@ -43,13 +43,9 @@ router.get(
 //Ruta para traer los comprobantes de una empresa
 router.get(
   "/comprobantes/:id_empresa",
-<<<<<<< HEAD
   ///verifyToken,
   idValidator,
   validateInput,
-=======
-  verifyToken,
->>>>>>> 38632dbcf3e1318c4eafe58727109ac53ec0bd43
   getComprobantesEmpresa
 );
 

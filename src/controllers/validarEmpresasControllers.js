@@ -70,12 +70,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 };
 
 const getDocumentosEmpresa = async (req, res) => {
-<<<<<<< HEAD
-  console.log("Llegue al controlador de getDocumentosEmpresa");
-  console.log("Parametros recibidos:", req.params.id);
 
-=======
->>>>>>> 38632dbcf3e1318c4eafe58727109ac53ec0bd43
   try {
     const { id } = req.params;
     const consulta = `
@@ -96,7 +91,6 @@ const getDocumentosEmpresa = async (req, res) => {
     `;
 
     const [rows] = await pool.query(consulta, [id]);
-    console.log("Respuesta de la consulta:", rows);
 
     if (rows.length === 0) {
       return res

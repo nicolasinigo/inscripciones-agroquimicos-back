@@ -1,30 +1,38 @@
-const conextion = require("../config/db")
+const pool = require("../config/db")
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
 
-const getHistorial = (req, res) => {
-    console.log("entre")
-    const { id_usuario } = req.params
+const getHistorial = async (req, res) => {
 
-    const consulta = `
-        select
-            au.id_autorizacion, 
-            au.fecha_creacion_autorizacion
-        from usuarios u 
-        join empresas e on e.id_usuario=e.id_usuario
-        join autorizaciones au on au.id_empresa=e.id_empresa
-        where u.id_usuario=?
-        order by au.fecha_creacion_autorizacion desc
-    `
+    try {
+        const { id_usuario } = req.params
 
-    conextion.query(consulta, [id_usuario], (error, result) => {
-        if (error) return res.status(500).json({ message: "error al traer el historial" })
+        const consulta = `
+            select
+                au.id_autorizacion, 
+                au.fecha_creacion_autorizacion
+            from usuarios u 
+            join empresas e on e.id_usuario=e.id_usuario
+            join autorizaciones au on au.id_empresa=e.id_empresa
+            where u.id_usuario=?
+            order by au.fecha_creacion_autorizacion desc
+        `
 
-        if (result.length === 0) return res.status(404).json({ message: "usuario no encontrado" })
+        const response = await pool.query(consulta, [id_usuario]);
+        if (response[0].length === 0) {
+            return res.status(404).json({ message: "No se encontraron inscripciones para este usuario" })
+        }
+        return res.status(200).json(response[0])
 
-        res.status(200).json(result)
-    });
+    } catch (error) {
+        console.log("Error: " + error);
+        return res.status(500).json({
+            message: "Error al traer el historial de inscripciones, intentalo de nuevo mas tarde"
+        });
+    }
+
+
 }
 
 module.exports = {

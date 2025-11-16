@@ -10,12 +10,15 @@ const verifyToken = require("../../middleware/verifyToken");
 const router = express.Router();
 
 //Ruta para traer las empresas aplicadoras inscriptas
-router.get("/aplicadorasInscriptas", verifyToken, getAplicadorasAutorizadasEsteAnio);
+router.get("/aplicadorasInscriptas", 
+  //verifyToken, 
+  getAplicadorasAutorizadasEsteAnio
+);
 
 //Ruta para traer las empresas aplicadoras no inscriptas
 router.get(
   "/aplicadorasNoInscriptas",
-  verifyToken,
+  //verifyToken,
   getAplicadorasAutorizadasaniosanteriores
 );
 

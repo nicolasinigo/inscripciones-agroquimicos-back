@@ -29,7 +29,7 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
         });
     }
 
-    return res.status(200).json(respuesta[0]);
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -75,7 +75,7 @@ ORDER BY eo.nombre_empresa;`;
       });
     }
 
-    return res.status(200).json(respuesta[0]);
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({

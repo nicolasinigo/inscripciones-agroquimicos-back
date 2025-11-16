@@ -6,6 +6,7 @@ const getInfoEmpresaComercializadora = async (req, res) => {
 
   const consultaEmpresa = ` SELECT 
       id_empresa,
+      id_usuario,
       nombre_empresa,
       tipo_empresa,
       subtipo_empresa,
