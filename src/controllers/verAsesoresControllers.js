@@ -97,6 +97,8 @@ const infoAsesor = async (req, res) => {
     const { id_asesor } = req.params;
 
     const consultaAsesor = `SELECT
+    a.id_asesor,
+    a.id_usuario,
     a.nombre_y_apellido_asesor,
     a.dni_asesor,
     a.telefono_asesor,

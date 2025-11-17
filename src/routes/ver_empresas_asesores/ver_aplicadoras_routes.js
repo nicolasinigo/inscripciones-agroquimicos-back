@@ -11,14 +11,14 @@ const router = express.Router();
 
 //Ruta para traer las empresas aplicadoras inscriptas
 router.get("/aplicadorasInscriptas", 
-  //verifyToken, 
+  verifyToken, 
   getAplicadorasAutorizadasEsteAnio
 );
 
 //Ruta para traer las empresas aplicadoras no inscriptas
 router.get(
   "/aplicadorasNoInscriptas",
-  //verifyToken,
+  verifyToken,
   getAplicadorasAutorizadasaniosanteriores
 );
 
