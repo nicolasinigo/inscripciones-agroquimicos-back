@@ -34,7 +34,6 @@ router.get(
 //Ruta para traer todos los documentos de una empresa
 router.get(
   "/documentos-empresa/:id",
-  //verifyToken,
   idValidator,
   validateInput,
   getDocumentosEmpresa
@@ -43,18 +42,13 @@ router.get(
 //Ruta para traer los comprobantes de una empresa
 router.get(
   "/comprobantes/:id_empresa",
-  ///verifyToken,
-  idValidator,
-  validateInput,
+  verifyToken,
   getComprobantesEmpresa
 );
 
 //Ruta para actualizar el estado de los documentos y comprobantes
 router.put(
   "/actualizar_estado_documento/:id_documento",
-  verifyToken,
-  nuevoEstadoValidator,
-  validateInput,
   updateEstadoDocumento
 );
 

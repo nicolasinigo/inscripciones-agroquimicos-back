@@ -40,6 +40,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     const consulta = `
           SELECT 
           e.id_empresa,
+          e.id_usuario,
           e.nombre_empresa,
           COUNT(d.id_documento) AS documentos_en_revision,
           MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
@@ -70,7 +71,6 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 };
 
 const getDocumentosEmpresa = async (req, res) => {
-
   try {
     const { id } = req.params;
     const consulta = `
@@ -176,8 +176,15 @@ const updateEstadoDocumento = async (req, res) => {
   let connection;
   try {
     const { id_documento } = req.params;
-    const { id_empleado, tipo_documento, nuevoEstado, comentario_documento } =
-      req.body;
+    const {
+      id_empleado,
+      tipo_documento,
+      nuevoEstado,
+      comentario_documento,
+      id_usuario,
+    } = req.body;
+
+    console.log(id_usuario);
 
     connection = await pool.getConnection();
     await connection.beginTransaction();
@@ -198,6 +205,31 @@ const updateEstadoDocumento = async (req, res) => {
 
     if (respuestaUpdate.affectedRows === 0) {
       throw new Error("No se encontró el documento o no se pudo actualizar");
+    }
+
+    const consultaPago = `SELECT 1 
+    FROM pagos 
+    WHERE id_usuario = ?`;
+
+    const respuestaPago = await connection.query(consultaPago, [id_usuario]);
+
+    let cambiarEstado;
+
+    if (respuestaPago) {
+      //CAMBIAR A ESTADO PAGADO
+      const consultaEstadoPago = `
+        UPDATE pagos
+        SET estado_de_pago = "aprobado"
+        WHERE id_usuario = ?
+      `;
+
+      const estado = await connection.query(consultaEstadoPago, id_usuario);
+
+      cambiarEstado = [estado];
+    }
+
+    if ( cambiarEstado && cambiarEstado.affectedRows === 0) {
+      throw new Error("No se pudo cambiar el estado del pago");
     }
 
     // ✅ Crear movimiento del empleado
