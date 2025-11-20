@@ -1,6 +1,7 @@
 const pool = require("../config/db");
 const path = require("path");
 
+//traer expedientes sin pagos asociados
 const traerExpedientesSinPagos = async (req, res) => {
   try {
     const { id_empresa } = req.params;
@@ -10,7 +11,7 @@ const traerExpedientesSinPagos = async (req, res) => {
     e.codigo_expediente AS codigo,
     e.letra,
     e.anio
-    FROM expedientes e
+    FROM expedientes e 
     WHERE e.id_empresa = ?
     AND NOT EXISTS (
       SELECT 1
@@ -37,6 +38,7 @@ const traerExpedientesSinPagos = async (req, res) => {
   }
 };
 
+//traer expedientes impagos
 const traerExpedientesImpagos = async (req, res) => {
   try {
     const { id_empresa } = req.params;
@@ -70,6 +72,7 @@ const traerExpedientesImpagos = async (req, res) => {
   }
 };
 
+//traer expedientes pagados o en revision
 const traerExpedientesPagados = async (req, res) => {
   try {
     const { id_empresa } = req.params;
@@ -109,6 +112,7 @@ const traerExpedientesPagados = async (req, res) => {
   }
 };
 
+//traer expedientes rechazados
 const traerExpedientesRechazados = async (req, res) => {
   try {
     const { id_empresa } = req.params
@@ -143,6 +147,7 @@ const traerExpedientesRechazados = async (req, res) => {
   }
 };
 
+//registrar pago de expediente
 const registrarPagoExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.body;

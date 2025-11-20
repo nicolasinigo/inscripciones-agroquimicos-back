@@ -9,14 +9,15 @@ const getHistorial = async (req, res) => {
         const { id_usuario } = req.params
 
         const consulta = `
-            select
-                au.id_autorizacion, 
-                au.fecha_creacion_autorizacion
-            from usuarios u 
-            join empresas e on e.id_usuario=e.id_usuario
-            join autorizaciones au on au.id_empresa=e.id_empresa
-            where u.id_usuario=?
-            order by au.fecha_creacion_autorizacion desc
+            select 
+	            p.id_pago,
+                p.estado_de_pago,
+                p.monto_pago,
+                p.fecha_creacion_pago
+            from pagos p 
+            join usuarios u on p.id_usuario=u.id_usuario
+            where u.id_usuario=? and p.estado_de_pago="aprobado"
+            order by p.fecha_creacion_pago desc
         `
 
         const response = await pool.query(consulta, [id_usuario]);
