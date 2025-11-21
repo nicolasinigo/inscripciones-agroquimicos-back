@@ -1,6 +1,6 @@
 const express = require("express");
 
-const { getInfoEmpresaComercializadora } = require("../../controllers/empresa");
+const { getInfoEmpresaComercializadora,getAllEmpresas } = require("../../controllers/empresa");
 
 const router = express.Router();
 
@@ -13,10 +13,16 @@ const { validateId } = require("../../validators/validateId");
 //Ruta para traer informacion de una empresa
 router.get(
   "/traerUn:id_empresa",
-  //verifyToken,
+  verifyToken,
   validateId,
   validateInput,
   getInfoEmpresaComercializadora
+);
+
+router.get(
+  "/traerTodas",
+  verifyToken,
+  getAllEmpresas
 );
 
 module.exports = router;
