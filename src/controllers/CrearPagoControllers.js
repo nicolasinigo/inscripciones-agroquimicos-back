@@ -10,7 +10,7 @@ const crearPago = (req, res) => {
     const response = conexion.query(consulta, [
       id_usuario,
       monto_pago,
-      "impago",
+      "impagos",
       fecha_vencimiento_pago,
     ]);
 

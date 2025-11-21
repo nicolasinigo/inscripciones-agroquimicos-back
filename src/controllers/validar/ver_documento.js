@@ -2,7 +2,6 @@ const path = require("path");
 const pool = require("../../config/db"); // ajustá según tu config
 
 const getDocumento = async (req, res) => {
-
   try {
     const { id_documento } = req.params;
 
@@ -20,6 +19,8 @@ const getDocumento = async (req, res) => {
       "..",
       rows[0].link_documento
     );
+
+    console.log(rows[0].link_documento);
 
     // Enviar archivo directamente
     res.sendFile(rutaArchivo, (err) => {

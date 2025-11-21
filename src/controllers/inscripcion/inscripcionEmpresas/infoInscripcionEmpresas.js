@@ -45,7 +45,7 @@ const inforEmpresa = async (req, res) => {
 
     // Si existe devuelve un error
     if (rows[0].existe) {
-      return res.status(200).json({
+      return res.status(400).json({
         message:
           "La empresa que intentas cargar ya se encuentra en el sistema, comunicate con nosotros si es un error",
       });
