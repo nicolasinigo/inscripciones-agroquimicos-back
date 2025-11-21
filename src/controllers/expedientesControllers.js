@@ -254,7 +254,6 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
 };
 
 const createExpediente = async (req, res) => {
-  console.log(req.body);
   try {
     const {id_empresa} = req.params;
     const {id_usuario, numero_expediente,codigo_expediente,letra, anio,fecha_emision,estado_notificacion ,trayecto,asunto} = req.body;
