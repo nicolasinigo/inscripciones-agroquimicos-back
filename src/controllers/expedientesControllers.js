@@ -2,7 +2,6 @@ const pool = require("../config/db");
 
 //traer todos los expedientes en estado 'en revision'
 const getAllExpedientes = async (req, res) => {
-  console.log("Llegue al controlador de traer todos los expedientes en revision");
   try {
     const consulta = `SELECT 
       e.id_expediente, 
@@ -117,6 +116,7 @@ const getInfoExpediente = async (req, res) => {
   }
 };
 
+//cambiar estado de expediente
 const estadoExpediente = async (req, res) => {
 
   try {
@@ -156,6 +156,7 @@ const estadoExpediente = async (req, res) => {
   }
 };
 
+//cambiar estado de notificacion de expediente
 const estadoNotoficacionExpediente = async (req, res) => {
 
   try {
@@ -187,6 +188,7 @@ const estadoNotoficacionExpediente = async (req, res) => {
   }
 };
 
+//cambiar trayecto de expediente
 const trayectoExpediente = async (req, res) => {
 
   try {
@@ -218,11 +220,45 @@ const trayectoExpediente = async (req, res) => {
   }
 };
 
+//traer todos los expedientes de una empresa
+const traerTodosExpedientesEmpresa = async (req, res) => {
+  try {
+    const { id_empresa } = req.params;
+
+    const consulta = `SELECT
+        e.id_expediente,
+        e.numero_expediente,
+        e.codigo_expediente,
+        e.letra,
+        e.anio,
+        e.fecha_emision,
+        e.estado_notificacion,
+        e.trayecto
+      FROM expedientes e
+      WHERE e.id_empresa = ?`;
+    const [respuesta] = await pool.query(consulta, [id_empresa]);
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message: "No se encontraron expedientes asociados a esta empresa",
+      });
+    }
+    console.log("Respuesta expedientes empresa:", respuesta);
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Ocurrio un error al traer los expedientes de la empresa, intentelo nuevamente mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
   getInfoExpediente,
   estadoExpediente,
   estadoNotoficacionExpediente,
-  trayectoExpediente
+  trayectoExpediente,
+  traerTodosExpedientesEmpresa
 };

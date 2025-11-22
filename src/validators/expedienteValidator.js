@@ -38,9 +38,16 @@ const idValidator = [
         .isInt({min:1}).withMessage("El campo 'id' debe ser un número entero"),//debe ser un numero entero mayor a 0
 ]
 
+const id_empresaValidator = [
+    param('id_empresa') //valida el id_empresa en los params
+        .notEmpty().withMessage("El campo 'id_empresa' es obligatorio") //para que no este vacio 
+        .isInt({min:1}).withMessage("El campo 'id_empresa' debe ser un número entero"),//debe ser un numero entero mayor a 0
+]
+
 module.exports = {
     estadoExpedienteValidator,
     estadoNotificacionExpedienteValidator,
     trayectoExpedienteValidator,
-    idValidator
+    idValidator,
+    id_empresaValidator
 };
