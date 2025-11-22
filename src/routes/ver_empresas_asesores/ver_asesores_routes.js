@@ -15,18 +15,18 @@ const verifyToken  = require("../../middleware/verifyToken");
 
 //Ruta para ver los asesores inscriptos
 router.get("/asesoresIscriptos", 
-  //verifyToken, 
+  verifyToken, 
   verAsesoresInscriptos);
 
 //Ruta para trtaer los asesores inscriptos
 router.get("/asesoresNoInscriptos", 
-  //verifyToken, 
+  verifyToken, 
   verAsesoresNoInscriptos);
 
 //Rita pára traer la informacion de un asesor
 router.get(
   "/traerUn/:id_asesor",
-  //verifyToken,
+  verifyToken,
   validateIdAsesor,
   validateInput,
   infoAsesor

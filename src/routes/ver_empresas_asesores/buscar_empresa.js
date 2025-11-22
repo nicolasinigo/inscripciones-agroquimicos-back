@@ -6,6 +6,6 @@ const {buscarEmpresa} = require("../../controllers/ver_empresas_asesores/buscar_
 const verifyToken = require("../../middleware/verifyToken")
 
 //Falta el verify token
-router.get("/buscar/:cuit",buscarEmpresa)
+router.get("/buscar/:cuit",verifyToken,buscarEmpresa)
 
 module.exports = router

@@ -3,7 +3,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { generarHash, compararHash } = require("../utils/hashUtils");
 const { generarToken } = require("../utils/tokenUtils");
-const enviarMailRecuperacion = require("../service/emailService");
+const {sendMail} = require("../service/emailService");
 
 //Registro de usuario
 const register = async (req, res) => {
@@ -73,7 +73,6 @@ const register = async (req, res) => {
 
 //Login
 const login = async (req, res) => {
-
   try {
     const { identificador, contraseña } = req.body;
 
@@ -167,54 +166,72 @@ const login = async (req, res) => {
 
 //Funcion para solicitar la recuperacion de contaseña
 const recuperarPassword = async (req, res) => {
-
   try {
     let { email } = req.body;
-
-    //Por las dudas normalizo el email
     email = String(email).trim().toLowerCase();
 
-    //Consulta para traer el id y rol del usuario por email
     const consulta =
       "SELECT id_usuario, rol_usuario FROM usuarios WHERE email_usuario = ?";
-
-    //Recibo los valores
     const [rows] = await pool.query(consulta, [email]);
 
-    //Si rows tiene algun valor recibo el id y el rol
     if (rows.length > 0) {
       const { id_usuario, rol_usuario } = rows[0];
-
-      //Guardo el id y el rol en una variable unica
       const payload = { id_usuario, rol_usuario };
-
-      //Genero el token con la funcion para generarlo
       const token = generarToken(payload, "15m");
 
-      //Guardo el link con el cual se podra realizar la solicitud http
-      const link = `http://localhost:5173/auth/cambio_password/${token}`; //el link del componete del front
+      // Construís todo el contenido del mail desde el controller
+      const link = `http://localhost:5173/auth/cambio_password/${token}`;
+
+      const subject = "Recuperación de contraseña";
+
+      const htmlTemplate = `
+        <div style="font-family: Arial, sans-serif; background-color: #f7f7f7; padding: 30px;">
+          <div style="max-width: 600px; margin: auto; background-color: #ffffff; border-radius: 10px; padding: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <h2 style="color: #2e7d32; text-align: center;">Recuperación de contraseña</h2>
+            <p style="font-size: 16px; color: #333;">
+              Estimado/a usuario,<br><br>
+              Hemos recibido una solicitud para restablecer su contraseña. 
+              Si usted realizó esta solicitud, puede establecer una nueva contraseña haciendo clic en el siguiente botón:
+            </p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${link}" 
+                 style="background-color: #2e7d32; color: #ffffff; text-decoration: none; padding: 12px 25px; border-radius: 6px; display: inline-block; font-weight: bold;">
+                Restablecer contraseña
+              </a>
+            </div>
+            <p style="font-size: 14px; color: #555;">
+              Si usted no solicitó un cambio de contraseña, puede ignorar este correo y su cuenta permanecerá segura.
+            </p>
+            <hr style="margin: 40px 0; border: none; border-top: 1px solid #ddd;">
+            <p style="font-size: 12px; color: #777; text-align: center; line-height: 1.5;">
+              Oficina Agroquímicos<br>
+              Dirección de Agricultura<br>
+              Córdoba 1035. San Miguel de Tucumán
+            </p>
+          </div>
+        </div>
+      `;
 
       try {
-        //Llamo la funcion para enviar el email de recuperacion
-        await enviarMailRecuperacion(email, link);
+        await sendMail({ to: email, subject, html: htmlTemplate });
       } catch (mailError) {
-        //Si no funciona devuevlo los errores
         console.error("Error enviando email de recuperación:", mailError);
         return res
           .status(500)
           .json({ message: "Error al enviar el email de recuperacion" });
       }
 
-      // Mensaje generico  si todo sucede sin errores
       return res.status(200).json({
         message:
           "Si el correo existe en nuestro sistema, recibirá un email con instrucciones para restablecer la contraseña.",
       });
     } else {
-      return res.status(500).json({message: "No se encontro usuario relacionado a su email o usuario"})
+      return res
+        .status(404)
+        .json({ message: "No se encontró usuario relacionado a ese email" });
     }
   } catch (error) {
-    console.log("Error: " + error);
+    console.error("Error: ", error);
     return res.status(500).json({
       message: "Error al intentar recuperar la contraseña",
     });
@@ -222,7 +239,6 @@ const recuperarPassword = async (req, res) => {
 };
 
 const cambioPasswordRecuperado = async (req, res) => {
-
   try {
     const { token } = req.params;
     const { newPassword, confirmarContraseña } = req.body;
