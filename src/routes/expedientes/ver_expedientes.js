@@ -9,6 +9,7 @@ const {
   estadoNotoficacionExpediente,
   trayectoExpediente,
   traerTodosExpedientesEmpresa,
+  createExpediente
 } = require("../../controllers/expedientesControllers");
 
 const {
@@ -71,6 +72,12 @@ router.get(
   id_empresaValidator,
   validateInput,
   traerTodosExpedientesEmpresa
+);
+
+router.post(
+  "/create/:id_empresa",
+  verifyToken,
+  createExpediente
 );
 
 module.exports = router;

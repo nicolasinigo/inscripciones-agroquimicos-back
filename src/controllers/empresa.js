@@ -1,6 +1,7 @@
 const pool = require("../config/db")
 
 const getInfoEmpresaComercializadora = async (req, res) => {
+  console.log("llegue al controlador de empresa");
   
   const id_empresa = req.params.id_empresa;
 
@@ -76,4 +77,31 @@ ORDER BY a.nombre_y_apellido_asesor;`;
   });
 };
 
-module.exports = {getInfoEmpresaComercializadora}
+const getAllEmpresas= async (req, res) => {
+  console.log("llegue al controlador de todas las empresas");
+  try {
+    const consulta = `SELECT 
+      id_empresa,
+      nombre_empresa
+      FROM empresas`;
+    const [respuesta] = await pool.query(consulta);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron empresas comercializadoras" });
+    }
+    return res.status(200).json(respuesta);
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer las empresas comercializadoras, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+module.exports = {
+  getInfoEmpresaComercializadora,
+  getAllEmpresas,
+}

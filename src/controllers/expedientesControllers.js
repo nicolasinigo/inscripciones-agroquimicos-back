@@ -253,6 +253,65 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
   }
 };
 
+const createExpediente = async (req, res) => {
+  try {
+    const {id_empresa} = req.params;
+    const {id_usuario, numero_expediente,codigo_expediente,letra, anio,fecha_emision,estado_notificacion ,trayecto,asunto} = req.body;
+    
+    const consulta = `INSERT INTO expedientes (
+      id_empleado, 
+      id_empresa, 
+      numero_expediente, 
+      codigo_expediente, 
+      letra, 
+      anio, 
+      fecha_emision, 
+      estado_notificacion, 
+      trayecto, 
+      asunto
+      ) VALUES (?,?,?,?,?,?,?,?,?,?)`;
+
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      id_empresa,
+      numero_expediente,
+      codigo_expediente,
+      letra,
+      anio,
+      fecha_emision,
+      estado_notificacion,
+      trayecto,
+      asunto
+    ]);
+    if (respuesta.affectedRows === 0) {
+      return res
+        .status(400)
+        .json("Error al crear el expediente");
+    }
+
+    const movimientoConsulta = `INSERT INTO movimientos_empleados (
+      id_empleado,
+      tabla_afectada,
+      accion_realizada
+    ) VALUES (?,?,?)`;
+
+    const [respuestaMovimiento] = await pool.query(movimientoConsulta, [
+      id_usuario,
+      'expedientes',
+      `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`
+    ]);
+    return res.status(201).json({message: "Expediente creado correctamente "});
+    
+  } catch (error) {
+    console.log("Error: " + error);
+    return res.status(500).json({
+      message:
+        "Error al crear el expediente, intenelo de nuevo mas tarde",
+    });
+  }
+};
+
+
 module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
@@ -260,5 +319,6 @@ module.exports = {
   estadoExpediente,
   estadoNotoficacionExpediente,
   trayectoExpediente,
-  traerTodosExpedientesEmpresa
+  traerTodosExpedientesEmpresa,
+  createExpediente
 };
