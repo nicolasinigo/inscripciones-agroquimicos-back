@@ -22,11 +22,9 @@ const getCursos = async (req, res) => {
     return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
-    return res
-      .status(500)
-      .json({
-        message: "Error al traer los cursos intentelo de nuevo mas tarde",
-      });
+    return res.status(500).json({
+      message: "Error al traer los cursos intentelo de nuevo mas tarde",
+    });
   }
 };
 

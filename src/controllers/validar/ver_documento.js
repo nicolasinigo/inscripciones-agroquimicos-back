@@ -20,8 +20,6 @@ const getDocumento = async (req, res) => {
       rows[0].link_documento
     );
 
-    console.log(rows[0].link_documento);
-
     // Enviar archivo directamente
     res.sendFile(rutaArchivo, (err) => {
       if (err) {

@@ -158,7 +158,9 @@ const infoAsesor = async (req, res) => {
     if (respuestaEmpresas.length === 0) {
       return res
         .status(404)
-        .json({ message: "No se encontraron asesores para esta empresa" });
+        .json({
+          message: "No se encontraron empresas asociadas a este asesor",
+        });
     }
 
     return res.status(200).json({

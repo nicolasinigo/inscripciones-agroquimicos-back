@@ -32,7 +32,7 @@ const getComercializadorasAutorizadasEsteAnio = async (req, res) => {
     console.log("Error: " + error);
     return res.status(500).json({
       message:
-        "Error al traer las empreas comercializadoras inscriptas este año, intentalo de nuevo mas tarde",
+        "Error al traer las empresas comercializadoras inscriptas este año, intentalo de nuevo mas tarde",
     });
   }
 };
@@ -78,12 +78,10 @@ ORDER BY eo.nombre_empresa;`;
     console.log("Error: " + error);
     return res.status(500).json({
       message:
-        "Error al traer todas las empresas comercializadoras no inscriptas este año intentalo de nuevo mas tarde",
+        "Error al traer todas las empresas comercializadoras no inscriptas este año, intentalo de nuevo mas tarde",
     });
   }
 };
-
-
 
 module.exports = {
   getComercializadorasAutorizadasEsteAnio,

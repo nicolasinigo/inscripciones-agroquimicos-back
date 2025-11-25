@@ -115,7 +115,7 @@ const traerExpedientesPagados = async (req, res) => {
 //traer expedientes rechazados
 const traerExpedientesRechazados = async (req, res) => {
   try {
-    const { id_empresa } = req.params
+    const { id_empresa } = req.params;
 
     const consulta = `SELECT 
     e.id_expediente,
@@ -126,24 +126,23 @@ const traerExpedientesRechazados = async (req, res) => {
     pe.comentario_pago_expediente AS asunto
     FROM expedientes e
     JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-    WHERE e.id_empresa = ? AND pe.estado_de_pago_expediente = ?`
+    WHERE e.id_empresa = ? AND pe.estado_de_pago_expediente = ?`;
 
-    const [respuesta] = await pool.query(consulta, [id_empresa, "rechazado"])
+    const [respuesta] = await pool.query(consulta, [id_empresa, "rechazado"]);
 
     if (respuesta.length === 0) {
-      return res.status(500).json({ message: "No se encontraron expedientes rechazados para esta empresa" })
+      return res.status(404).json({
+        message: "No se encontraron expedientes rechazados para esta empresa",
+      });
     }
 
-    return res.status(200).json(respuesta)
-
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
-    return res
-      .status(500)
-      .json({
-        message:
-          "Error al intentar traer los expedientes rechazados intentalo de nuevo mas tarde",
-      });
+    return res.status(500).json({
+      message:
+        "Error al intentar traer los expedientes rechazados intentalo de nuevo mas tarde",
+    });
   }
 };
 
@@ -154,7 +153,7 @@ const registrarPagoExpediente = async (req, res) => {
 
     // ✅ Verificar archivo
     if (!req.file) {
-      return res.status(400).json({ mensaje: "Debe adjuntar un comprobante" });
+      return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
     const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
@@ -168,7 +167,9 @@ const registrarPagoExpediente = async (req, res) => {
     );
 
     if (pago.length === 0) {
-      return res.status(400).json({ mensaje: "No existe un pago impago para este expediente" });
+      return res
+        .status(400)
+        .json({ message: "No existe un pago impago para este expediente" });
     }
 
     const id_pago = pago[0].id_pago_expediente;
@@ -185,14 +186,13 @@ const registrarPagoExpediente = async (req, res) => {
     await pool.query(updatePago, [linkComprobante, id_pago]);
 
     return res.json({
-      mensaje: "Comprobante cargado y pago puesto en revisión",
+      message: "Comprobante cargado y pago puesto en revisión",
       id_pago,
       linkComprobante,
     });
-
   } catch (error) {
     console.log("Error al subir comprobante:", error);
-    return res.status(500).json({ mensaje: "Error en el servidor" });
+    return res.status(500).json({ message: "Error en el servidor" });
   }
 };
 
@@ -201,5 +201,5 @@ module.exports = {
   traerExpedientesImpagos,
   traerExpedientesPagados,
   traerExpedientesRechazados,
-  registrarPagoExpediente
+  registrarPagoExpediente,
 };

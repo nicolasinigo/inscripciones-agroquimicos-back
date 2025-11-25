@@ -15,10 +15,10 @@ const cargarToxicologicaRoja = async (req, res) => {
 
     const ruta = `/uploads/toxicologicaRoja/${nombre_archivo}`;
 
-    consultarEmpresa = `SELECT id_empresa FROM empresas
+    const consultarEmpresa = `SELECT id_empresa FROM empresas
         WHERE id_usuario = ?`;
 
-    consultaAsesor = `SELECT id_asesor FROM asesores 
+    const consultaAsesor = `SELECT id_asesor FROM asesores 
         WHERE id_usuario = ?`;
 
     const [respuestaEmpresa] = await pool.query(consultarEmpresa, [id_usuario]);
@@ -117,4 +117,4 @@ const cargarToxicologicaRoja = async (req, res) => {
   }
 };
 
-module.exports = cargarToxicologicaRoja
+module.exports = cargarToxicologicaRoja;

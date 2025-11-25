@@ -117,4 +117,4 @@ const cargarDeclaracionCIAZT = async (req, res) => {
   }
 };
 
-module.exports = cargarDeclaracionCIAZT
+module.exports = cargarDeclaracionCIAZT;

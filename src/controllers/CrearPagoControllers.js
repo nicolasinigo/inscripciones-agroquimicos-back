@@ -1,13 +1,15 @@
-const conexion = require("../config/db");
+const pool = require("../config/db");
 
-const crearPago = (req, res) => {
-  console.log("Crear Pago - Datos recibidos:", req.body);
+const crearPago = async (req, res) => {
   try {
     const { id_usuario, monto_pago, fecha_vencimiento_pago } = req.body;
 
-    const consulta = `insert into pagos (id_usuario,monto_pago,estado_de_pago,fecha_vencimiento_pago) values (?,?,?,?)`;
+    const consulta = `
+      INSERT INTO pagos (id_usuario, monto_pago, estado_de_pago, fecha_vencimiento_pago)
+      VALUES (?, ?, ?, ?)
+    `;
 
-    const response = conexion.query(consulta, [
+    const [response] = await pool.query(consulta, [
       id_usuario,
       monto_pago,
       "impagos",

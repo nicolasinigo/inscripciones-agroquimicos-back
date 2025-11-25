@@ -186,7 +186,7 @@ const estadoInscripcion = async (req, res) => {
     });
   } catch (error) {
     console.error("estadoInscripcion error:", error);
-    return res.status(500).json({ error: "Error interno del servidor" });
+    return res.status(500).json({ message: "Error interno del servidor" });
   }
 };
 

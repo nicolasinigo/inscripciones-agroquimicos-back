@@ -117,4 +117,4 @@ const cargarDeclaracionComercializadora = async (req, res) => {
   }
 };
 
-module.exports = cargarDeclaracionComercializadora
+module.exports = cargarDeclaracionComercializadora;

@@ -28,7 +28,7 @@ const getEmpresasDocumentosRevision = async (req, res) => {
     return res.status(200).json(respuesta);
   } catch (error) {
     console.log("Error: " + error);
-    return res.satus(500).json({
+    return res.status(500).json({
       message:
         "Error al traer las empresas con documentos en revision, intenelo de nuevo mas tarde",
     });

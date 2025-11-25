@@ -103,9 +103,9 @@ const updateUsuario = (req, res) => {
   pool.query(consulta, [id_usuario], (error, results) => {
     if (error) {
       console.error("Error al buscar el usuario:", error);
-      return res.status(500).json({ mensaje: "Error en el servidor" });
+      return res.status(500).json({ message: "Error en el servidor" });
     } else if (results.length === 0) {
-      return res.status(404).json({ mensaje: "Usuario no encontrado" });
+      return res.status(404).json({ message: "Usuario no encontrado" });
     }
 
     // Actualizar el usuario
@@ -121,9 +121,9 @@ const updateUsuario = (req, res) => {
       (error2, results2) => {
         if (error2) {
           console.error("Error al actualizar el usuario:", error2);
-          return res.status(500).json({ mensaje: "Error en el servidor" });
+          return res.status(500).json({ message: "Error en el servidor" });
         }
-        res.status(200).json({ mensaje: "Usuario actualizado correctamente" });
+        res.status(200).json({ message: "Usuario actualizado correctamente" });
       }
     );
   });
@@ -131,14 +131,16 @@ const updateUsuario = (req, res) => {
 
 // Actualizar usuario empleados por administrador o empleado
 const updateUsuarioEmpleado = async (req, res, callback) => {
-  
   let connection;
   try {
     const { id_empleado } = req.params;
-    const { nombre_usuario, contrasena_usuario, email_usuario,id_usuario } = req.body;
+    const { nombre_usuario, contrasena_usuario, email_usuario, id_usuario } =
+      req.body;
 
     // Hash de la contraseña (si viene)
-    const hash = contrasena_usuario ? await generarHash(contrasena_usuario) : null;
+    const hash = contrasena_usuario
+      ? await generarHash(contrasena_usuario)
+      : null;
     // Obtener conexión del pool y comenzar transacción
     connection = await pool.getConnection();
     await connection.beginTransaction();
@@ -150,14 +152,13 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
           email_usuario = ?
       WHERE id_usuario = ?`;
 
-    
     const paramsUpdate = [nombre_usuario, hash, email_usuario, id_usuario];
 
     const [respuestaUpdate] = await connection.query(
       consultaUpdate,
       paramsUpdate
     );
-    console.log(respuestaUpdate)
+    console.log(respuestaUpdate);
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(

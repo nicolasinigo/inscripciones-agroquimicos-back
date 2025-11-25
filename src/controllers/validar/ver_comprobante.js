@@ -2,8 +2,6 @@ const path = require("path");
 const pool = require("../../config/db");
 
 const getComprobante = async (req, res) => {
-  console.log("entre get comprobante");
-
   try {
     const { id_pago_expediente } = req.params;
 
@@ -15,7 +13,7 @@ const getComprobante = async (req, res) => {
 
     const [rows] = await pool.query(consulta, [id_pago_expediente]);
 
-    if (rows.length === 0) {
+    if (rows.length === 0 || rows[0].link_comprobante_expediente === null) {
       return res.status(404).json({ message: "Comprobante no encontrado" });
     }
 

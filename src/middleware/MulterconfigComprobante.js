@@ -4,7 +4,7 @@ const path = require("path");
 // Carpeta donde se guardarán los comprobantes
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "src/uploads/comprobantes"); 
+    cb(null, "src/uploads/comprobantes");
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
@@ -25,5 +25,3 @@ const fileFilter = (req, file, cb) => {
 const uploadComprobante = multer({ storage, fileFilter });
 
 module.exports = { uploadComprobante };
-
-

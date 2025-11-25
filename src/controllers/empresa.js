@@ -1,8 +1,8 @@
-const pool = require("../config/db")
+const pool = require("../config/db");
 
 const getInfoEmpresaComercializadora = async (req, res) => {
   console.log("llegue al controlador de empresa");
-  
+
   const id_empresa = req.params.id_empresa;
 
   const consultaEmpresa = ` SELECT 
@@ -65,7 +65,7 @@ ORDER BY a.nombre_y_apellido_asesor;`;
 
   const [respuestAsesores] = await pool.query(consultaAsesores, [id_empresa]);
 
-  if (respuestAsesores === 0) {
+  if (!respuestAsesores || respuestAsesores.length === 0) {
     return res
       .status(404)
       .json({ message: "No se encontraron asesores para esta empresa" });
@@ -77,7 +77,7 @@ ORDER BY a.nombre_y_apellido_asesor;`;
   });
 };
 
-const getAllEmpresas= async (req, res) => {
+const getAllEmpresas = async (req, res) => {
   console.log("llegue al controlador de todas las empresas");
   try {
     const consulta = `SELECT 
@@ -104,4 +104,4 @@ const getAllEmpresas= async (req, res) => {
 module.exports = {
   getInfoEmpresaComercializadora,
   getAllEmpresas,
-}
+};

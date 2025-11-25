@@ -20,8 +20,6 @@ const inforAsesores = async (req, res) => {
       empresas,
     } = req.body;
 
-    
-
     const consultaExiste = `SELECT nombre_y_apellido_asesor, id_asesor FROM asesores
       WHERE id_usuario = ?`;
 

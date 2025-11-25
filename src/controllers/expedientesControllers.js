@@ -145,10 +145,12 @@ const estadoExpediente = async (req, res) => {
     if (respuesta.affectedRows === 0) {
       return res
         .status(400)
-        .json("Error al actualizar el estado del expediente");
+        .json({ message: "Error al actualizar el estado del expediente" });
     }
 
-    return res.status(200).json(respuesta);
+    return res
+      .status(200)
+      .json({ message: "Estado del expediente actualizado" });
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -176,10 +178,12 @@ const estadoNotoficacionExpediente = async (req, res) => {
     if (respuesta.affectedRows === 0) {
       return res
         .status(400)
-        .json("Error al actualizar el estado del expediente");
+        .json({ message: "Error al actualizar el estado del expediente" });
     }
 
-    return res.status(200).json(respuesta);
+    return res
+      .status(200)
+      .json({ message: "Estado de notificación actualizado" });
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -204,10 +208,12 @@ const trayectoExpediente = async (req, res) => {
     if (respuesta.affectedRows === 0) {
       return res
         .status(400)
-        .json("Error al actualizar el estado del expediente");
+        .json({ message: "Error al actualizar el estado del expediente" });
     }
 
-    return res.status(200).json(respuesta);
+    return res
+      .status(200)
+      .json({ message: "Trayecto del expediente actualizado" });
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -263,7 +269,7 @@ const createExpediente = async (req, res) => {
       estado_notificacion,
       trayecto,
       asunto,
-      monto
+      monto,
     } = req.body;
 
     // CALCULAR FECHA DE VENCIMIENTO = fecha_emision + 1 mes
@@ -300,7 +306,7 @@ const createExpediente = async (req, res) => {
     ]);
 
     if (respuesta.affectedRows === 0) {
-      return res.status(400).json("Error al crear el expediente");
+      return res.status(400).json({ message: "Error al crear el expediente" });
     }
 
     const id_expediente = respuesta.insertId;
@@ -318,13 +324,15 @@ const createExpediente = async (req, res) => {
       id_expediente,
       monto,
       "en revision",
-      fechaVencimientoMySQL, 
+      fechaVencimientoMySQL,
       null,
       "sin comentario",
     ]);
 
     if (respuestaPago.affectedRows === 0) {
-      return res.status(400).json("Error al crear el pago del expediente");
+      return res
+        .status(400)
+        .json({ message: "Error al crear el pago del expediente" });
     }
 
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
@@ -339,8 +347,9 @@ const createExpediente = async (req, res) => {
       `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`,
     ]);
 
-    return res.status(201).json({ message: "Expediente creado correctamente " });
-
+    return res
+      .status(201)
+      .json({ message: "Expediente creado correctamente " });
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -348,7 +357,6 @@ const createExpediente = async (req, res) => {
     });
   }
 };
-
 
 module.exports = {
   getAllExpedientes,

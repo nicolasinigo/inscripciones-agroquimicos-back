@@ -1,4 +1,4 @@
-const pool = require("../config/db")
+const pool = require("../config/db");
 
 // consulta para traer todas las empresas aplicadoras inscriptas
 const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
@@ -22,11 +22,9 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
     const [respuesta] = await pool.query(consulta);
 
     if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({
-          message: "No se encontraron empresas aplicadoras inscriptas este año",
-        });
+      return res.status(404).json({
+        message: "No se encontraron empresas aplicadoras inscriptas este año",
+      });
     }
 
     return res.status(200).json(respuesta);
@@ -34,7 +32,7 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
     console.log("Error: " + error);
     return res.status(500).json({
       message:
-        "Error al traer las empreas aplicadoras inscriptas este año, intentalo de nuevo mas tarde",
+        "Error al traer las empresas aplicadoras inscriptas este año, intentalo de nuevo mas tarde",
     });
   }
 };

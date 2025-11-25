@@ -16,7 +16,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
     const ruta = `/uploads/aplicadoras/${nombre_archivo}`;
 
-    consultarEmpresa = `SELECT id_empresa FROM empresas
+    const consultarEmpresa = `SELECT id_empresa FROM empresas
         WHERE id_usuario = ?`;
 
     const [respuestaEmpresa] = await pool.query(consultarEmpresa, [id_usuario]);
@@ -46,7 +46,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
     }
 
     // opcional: validar que exista al menos una de las dos ids
-    if (!id_empresa && !id_asesor) {
+    if (!id_empresa) {
       throw Object.assign(
         new Error("No se encontró empresa ni asesor para el usuario"),
         { status: 404 }

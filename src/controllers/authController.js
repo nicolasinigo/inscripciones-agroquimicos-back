@@ -3,7 +3,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { generarHash, compararHash } = require("../utils/hashUtils");
 const { generarToken } = require("../utils/tokenUtils");
-const {sendMail} = require("../service/emailService");
+const { sendMail } = require("../service/emailService");
 
 //Registro de usuario
 const register = async (req, res) => {
@@ -266,7 +266,7 @@ const cambioPasswordRecuperado = async (req, res) => {
 
     //Si nada fue afectado devuelvo el error
     if (resultado.affectedRows === 0) {
-      return res.status(201).json({
+      return res.status(400).json({
         message:
           "Error al intentar cambiar contraseña,solicite un cambio nuevamente",
       });
@@ -274,7 +274,7 @@ const cambioPasswordRecuperado = async (req, res) => {
 
     //Mensaje de exito si ya se actualizo la contraseña hasheada
     return res
-      .status(201)
+      .status(400)
       .json({ message: "Contraseña actualizada con exito" });
   } catch (error) {
     console.log("Error: " + error);
