@@ -263,7 +263,15 @@ const createExpediente = async (req, res) => {
       estado_notificacion,
       trayecto,
       asunto,
+      monto
     } = req.body;
+
+    // CALCULAR FECHA DE VENCIMIENTO = fecha_emision + 1 mes
+    const fechaEmisionDate = new Date(fecha_emision);
+    const fechaVencimiento = new Date(fechaEmisionDate);
+    fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 1);
+
+    const fechaVencimientoMySQL = fechaVencimiento.toISOString().slice(0, 10);
 
     const consulta = `INSERT INTO expedientes (
       id_empleado, 
@@ -290,8 +298,33 @@ const createExpediente = async (req, res) => {
       trayecto,
       asunto,
     ]);
+
     if (respuesta.affectedRows === 0) {
       return res.status(400).json("Error al crear el expediente");
+    }
+
+    const id_expediente = respuesta.insertId;
+
+    const pagoConsulta = `INSERT INTO pagos_expedientes (
+      id_expediente, 
+      monto_pago_expediente, 
+      estado_de_pago_expediente,
+      fecha_vencimiento_pago_expediente,
+      link_comprobante_expediente,
+      comentario_pago_expediente
+    ) VALUES (?,?,?,?,?,?)`;
+
+    const [respuestaPago] = await pool.query(pagoConsulta, [
+      id_expediente,
+      monto,
+      "en revision",
+      fechaVencimientoMySQL, 
+      null,
+      "sin comentario",
+    ]);
+
+    if (respuestaPago.affectedRows === 0) {
+      return res.status(400).json("Error al crear el pago del expediente");
     }
 
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
@@ -300,14 +333,14 @@ const createExpediente = async (req, res) => {
       accion_realizada
     ) VALUES (?,?,?)`;
 
-    const [respuestaMovimiento] = await pool.query(movimientoConsulta, [
+    await pool.query(movimientoConsulta, [
       id_usuario,
       "expedientes",
       `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`,
     ]);
-    return res
-      .status(201)
-      .json({ message: "Expediente creado correctamente " });
+
+    return res.status(201).json({ message: "Expediente creado correctamente " });
+
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
@@ -315,6 +348,7 @@ const createExpediente = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   getAllExpedientes,
