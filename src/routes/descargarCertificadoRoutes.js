@@ -9,12 +9,11 @@ const {
   certificadoEmpresaValidator,
 } = require("../validators/descargarCertificadoValidator");
 const { validarCampos } = require("../middleware/validarCampos");
-const { verificarToken } = require("../utils/tokenUtils");
 const verifyToken = require("../middleware/verifyToken");
 
 router.get(
   "/empresa/:id_empresa",
-  verificarToken,
+  verifyToken,
   certificadoEmpresaValidator,
   validarCampos,
   descargarCertificado

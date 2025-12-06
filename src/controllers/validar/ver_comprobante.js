@@ -4,7 +4,8 @@ const pool = require("../../config/db");
 const getComprobante = async (req, res) => {
   try {
     const { id_pago_expediente } = req.params;
-
+    console.log(id_pago_expediente);
+    
     const consulta = `
       SELECT link_comprobante_expediente
       FROM pagos_expedientes

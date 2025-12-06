@@ -311,28 +311,30 @@ const createExpediente = async (req, res) => {
 
     const id_expediente = respuesta.insertId;
 
-    const pagoConsulta = `INSERT INTO pagos_expedientes (
-      id_expediente, 
-      monto_pago_expediente, 
-      estado_de_pago_expediente,
-      fecha_vencimiento_pago_expediente,
-      link_comprobante_expediente,
-      comentario_pago_expediente
-    ) VALUES (?,?,?,?,?,?)`;
+    if (monto) {
+      const pagoConsulta = `INSERT INTO pagos_expedientes (
+        id_expediente, 
+        monto_pago_expediente, 
+        estado_de_pago_expediente,
+        fecha_vencimiento_pago_expediente,
+        link_comprobante_expediente,
+        comentario_pago_expediente
+      ) VALUES (?,?,?,?,?,?)`;
 
-    const [respuestaPago] = await pool.query(pagoConsulta, [
-      id_expediente,
-      monto,
-      "en revision",
-      fechaVencimientoMySQL,
-      null,
-      "sin comentario",
-    ]);
+      const [respuestaPago] = await pool.query(pagoConsulta, [
+        id_expediente,
+        monto,
+        "impago",
+        fechaVencimientoMySQL,
+        null,
+        "sin comentario",
+      ]);
 
-    if (respuestaPago.affectedRows === 0) {
-      return res
-        .status(400)
-        .json({ message: "Error al crear el pago del expediente" });
+      if (respuestaPago.affectedRows === 0) {
+        return res
+          .status(400)
+          .json({ message: "Error al crear el pago del expediente" });
+      }
     }
 
     const movimientoConsulta = `INSERT INTO movimientos_empleados (

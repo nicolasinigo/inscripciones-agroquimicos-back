@@ -32,16 +32,16 @@ router.get(
 );
 
 //Ruta para traer todos los documentos de una empresa
-router.get(
+router.post(
   "/documentos-empresa/:id",
   verifyToken,
-  idValidator,
-  validateInput,
+  // idValidator,
+  // validateInput,
   getDocumentosEmpresa
 );
 
 //Ruta para traer los comprobantes de una empresa
-router.get(
+router.post(
   "/comprobantes/:id_empresa",
   verifyToken,
   getComprobantesEmpresa

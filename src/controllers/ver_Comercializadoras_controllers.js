@@ -58,10 +58,13 @@ SELECT
   eo.fecha_creacion_empresa
 FROM empresas_ordenadas eo
 WHERE eo.rn = 1
+  -- Mostrar si NO existe un pago APROBADO para ese id_usuario
   AND NOT EXISTS (
     SELECT 1
     FROM pagos p
-    WHERE p.id_usuario = eo.id_usuario)
+    WHERE p.id_usuario = eo.id_usuario
+      AND p.estado_de_pago = 'aprobado'
+  )
 ORDER BY eo.nombre_empresa;`;
 
     const [respuesta] = await pool.query(consulta);

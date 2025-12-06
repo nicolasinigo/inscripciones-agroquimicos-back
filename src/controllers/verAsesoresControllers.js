@@ -65,11 +65,13 @@ SELECT
   ao.titulo_asesor AS titulo,
   ao.fecha_creacion_asesor
 FROM asesores_ordenados ao
-WHERE ao.rn = 1
-  AND NOT EXISTS (
+WHERE
+  -- mostrar si NO existe un pago APROBADO para ese id_usuario
+ NOT EXISTS (
     SELECT 1
     FROM pagos p
     WHERE p.id_usuario = ao.id_usuario
+      AND p.estado_de_pago = 'aprobado'
   )
 ORDER BY ao.nombre_y_apellido_asesor;`;
 
@@ -156,11 +158,9 @@ const infoAsesor = async (req, res) => {
     const [respuestaEmpresas] = await pool.query(consultaEmpresa, [id_asesor]);
 
     if (respuestaEmpresas.length === 0) {
-      return res
-        .status(404)
-        .json({
-          message: "No se encontraron empresas asociadas a este asesor",
-        });
+      return res.status(404).json({
+        message: "No se encontraron empresas asociadas a este asesor",
+      });
     }
 
     return res.status(200).json({

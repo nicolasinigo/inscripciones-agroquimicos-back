@@ -12,7 +12,7 @@ const crearPago = async (req, res) => {
     const [response] = await pool.query(consulta, [
       id_usuario,
       monto_pago,
-      "impagos",
+      "impago",
       fecha_vencimiento_pago,
     ]);
 
