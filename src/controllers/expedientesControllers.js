@@ -10,7 +10,6 @@ const getAllExpedientes = async (req, res) => {
       pe.monto_pago_expediente, 
       pe.estado_de_pago_expediente, 
       e.estado_notificacion,
-      e.trayecto
     FROM expedientes e
     JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
@@ -44,7 +43,6 @@ const getExpedientesImpagos = async (req, res) => {
       pe.monto_pago_expediente, 
       pe.estado_de_pago_expediente, 
       e.estado_notificacion,
-      e.trayecto 
     FROM expedientes e
     JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
@@ -85,7 +83,6 @@ const getInfoExpediente = async (req, res) => {
     e.anio,
     e.fecha_emision,
     e.estado_notificacion,
-    e.trayecto,
     pe.fecha_vencimiento_pago_expediente,
     pe.monto_pago_expediente,
     pe.estado_de_pago_expediente,
@@ -193,36 +190,6 @@ const estadoNotoficacionExpediente = async (req, res) => {
   }
 };
 
-//cambiar trayecto de expediente
-const trayectoExpediente = async (req, res) => {
-  try {
-    const { id_expediente } = req.params;
-    const { trayecto } = req.body;
-
-    const consulta = `UPDATE expedientes 
-    SET trayecto = ?
-    WHERE id_expediente = ?`;
-
-    const [respuesta] = await pool.query(consulta, [trayecto, id_expediente]);
-
-    if (respuesta.affectedRows === 0) {
-      return res
-        .status(400)
-        .json({ message: "Error al actualizar el estado del expediente" });
-    }
-
-    return res
-      .status(200)
-      .json({ message: "Trayecto del expediente actualizado" });
-  } catch (error) {
-    console.log("Error: " + error);
-    return res.status(500).json({
-      message:
-        "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
-    });
-  }
-};
-
 //traer todos los expedientes de una empresa
 const traerTodosExpedientesEmpresa = async (req, res) => {
   try {
@@ -235,8 +202,7 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
         e.letra,
         e.anio,
         e.fecha_emision,
-        e.estado_notificacion,
-        e.trayecto
+        e.estado_notificacion
       FROM expedientes e
       WHERE e.id_empresa = ?`;
     const [respuesta] = await pool.query(consulta, [id_empresa]);
@@ -267,7 +233,6 @@ const createExpediente = async (req, res) => {
       anio,
       fecha_emision,
       estado_notificacion,
-      trayecto,
       asunto,
       monto,
     } = req.body;
@@ -287,8 +252,7 @@ const createExpediente = async (req, res) => {
       letra, 
       anio, 
       fecha_emision, 
-      estado_notificacion, 
-      trayecto, 
+      estado_notificacion,  
       asunto
       ) VALUES (?,?,?,?,?,?,?,?,?,?)`;
 
@@ -301,7 +265,6 @@ const createExpediente = async (req, res) => {
       anio,
       fecha_emision,
       estado_notificacion,
-      trayecto,
       asunto,
     ]);
 
@@ -364,7 +327,6 @@ module.exports = {
   getInfoExpediente,
   estadoExpediente,
   estadoNotoficacionExpediente,
-  trayectoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente,
 };

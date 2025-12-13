@@ -7,7 +7,6 @@ const {
   estadoExpediente,
   getExpedientesImpagos,
   estadoNotoficacionExpediente,
-  trayectoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente
 } = require("../../controllers/expedientesControllers");
@@ -15,7 +14,6 @@ const {
 const {
   estadoExpedienteValidator,
   estadoNotificacionExpedienteValidator,
-  trayectoExpedienteValidator,
   idValidator,
   id_empresaValidator
 } = require("../../validators/expedienteValidator");
@@ -56,14 +54,6 @@ router.put(
   estadoNotificacionExpedienteValidator,
   validateInput,
   estadoNotoficacionExpediente
-);
-
-router.put(
-  "/trayecto/:id_expediente",
-  verifyToken,
-  trayectoExpedienteValidator,
-  validateInput,
-  trayectoExpediente
 );
 
 router.get(

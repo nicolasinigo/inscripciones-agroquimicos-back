@@ -21,17 +21,6 @@ const estadoNotificacionExpedienteValidator = [
         .notEmpty().withMessage("El campo 'estado_notificacion' es obligatorio")//para que no este vacio
 ]
 
-const trayectoExpedienteValidator = [
-
-    param('id_expediente') //valida el campo id_expediente en el params
-        .notEmpty().withMessage("El campo 'id_expediente' es obligatorio")//para que no este vacio
-        .isInt({min:1}).withMessage("El campo 'id_expediente' debe ser un número entero"),//debe ser un numero entero mayor a 0
-
-    body('trayecto')//valida el estado en el body
-        .notEmpty().withMessage("El campo 'trayecto' es obligatorio")//para que no este vacio
-]
-
-
 const idValidator = [
     param('id') //valida el id en los params
         .notEmpty().withMessage("El campo 'id' es obligatorio") //para que no este vacio 
@@ -47,7 +36,6 @@ const id_empresaValidator = [
 module.exports = {
     estadoExpedienteValidator,
     estadoNotificacionExpedienteValidator,
-    trayectoExpedienteValidator,
     idValidator,
     id_empresaValidator
 };
