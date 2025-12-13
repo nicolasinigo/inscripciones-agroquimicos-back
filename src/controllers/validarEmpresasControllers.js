@@ -305,17 +305,19 @@ const updateEstadoDocumento = async (req, res) => {
     FROM pagos 
     WHERE id_usuario = ?`;
 
-    const respuestaPago = await connection.query(consultaPago, [id_usuario]);
+    const [respuestaPago] = await connection.query(consultaPago, [id_usuario]);
+
+    console.log(respuestaPago);
+    
 
     let cambiarEstado;
 
-    if (respuestaPago) {
+    if (respuestaPago.length > 0) {
       //CAMBIAR A ESTADO PAGADO
       const consultaEstadoPago = `
         UPDATE pagos
-        SET estado_de_pago = "aprobado"
-        WHERE id_usuario = ?
-      `;
+        SET estado_de_pago = 'aprobado'
+        WHERE id_usuario = ?`;
 
       const estado = await connection.query(consultaEstadoPago, id_usuario);
 
