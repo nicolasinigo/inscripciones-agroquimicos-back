@@ -8,7 +8,7 @@ const estadoExpedienteValidator = [
 
     body('estado')//valida el estado en el body
         .notEmpty().withMessage("El campo 'estado' es obligatorio")//para que no este vacio
-        .isIn(['aprobado', 'rechazado']).withMessage("El campo 'estado' debe ser 'aprobado' o 'rechazado'"),//debe ser uno de estos dos valores
+        .isIn(['aprobado', 'rechazado','impago']).withMessage("El campo 'estado' debe ser 'aprobado', 'rechazado' o 'impago'"),//debe ser uno de estos tres valores
 ]
 
 const estadoNotificacionExpedienteValidator = [

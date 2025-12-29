@@ -1,8 +1,8 @@
 const pool = require("../config/db");
 const path = require("path");
 
-//traer expedientes sin pagos asociados
-const traerExpedientesSinPagos = async (req, res) => {
+//traer expedientes 
+const traerExpedientes = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
@@ -12,12 +12,8 @@ const traerExpedientesSinPagos = async (req, res) => {
     e.letra,
     e.anio
     FROM expedientes e 
-    WHERE e.id_empresa = ?
-    AND NOT EXISTS (
-      SELECT 1
-      FROM pagos_expedientes pe
-      WHERE pe.id_expediente = e.id_expediente
-    );`;
+    join pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+    WHERE e.id_empresa = ?  and notificar = 1 and pe.estado_de_pago_expediente = 'notificación'`;
 
     const [respuestaExpediente] = await pool.query(consultaExpediente, [
       id_empresa,
@@ -33,7 +29,7 @@ const traerExpedientesSinPagos = async (req, res) => {
     console.log("Error: " + error);
     return res.status(500).json({
       message:
-        "Ocurrio un error al traer los expedientes sin pagos, intentelo nuevamente mas tarde",
+        "Ocurrio un error al traer los expedientes, intentelo nuevamente mas tarde",
     });
   }
 };
@@ -79,6 +75,10 @@ const traerExpedientesPagados = async (req, res) => {
 
     const consulta = `SELECT
               e.id_expediente,
+              e.numero_expediente,
+              e.codigo_expediente,
+              e.letra,
+              e.anio,
               pe.id_pago_expediente,
               pe.monto_pago_expediente AS monto,
               pe. estado_de_pago_expediente AS estado,
@@ -86,13 +86,12 @@ const traerExpedientesPagados = async (req, res) => {
               pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento 
           FROM expedientes e
           JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-          WHERE e.id_empresa=? AND (pe.estado_de_pago_expediente = ? OR pe.estado_de_pago_expediente = ?)
+          WHERE e.id_empresa=8 AND pe.estado_de_pago_expediente = "en revision" 
           ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
 
     const [respuesta] = await pool.query(consulta, [
       id_empresa,
-      "en revision",
-      "aprobado",
+      "en revision"
     ]);
 
     if (respuesta.length === 0) {
@@ -196,10 +195,47 @@ const registrarPagoExpediente = async (req, res) => {
   }
 };
 
+//registrar nuevo pago, otro documento asociado al expediente
+const registrarNuevoPagoExpediente = async (req, res) => {
+  try {
+    const { id_expediente } = req.params;
+
+    // ✅ Verificar archivo
+    if (!req.file) {
+      return res.status(400).json({ message: "Debe adjuntar un comprobante" });
+    }
+
+    const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
+    // Insertar nuevo registro en pagos_expedientes
+    
+    const nuevoPagoQuery = `
+      INSERT INTO pagos_expedientes (
+        id_expediente, 
+        monto_pago_expediente, 
+        fecha_creacion_pago_expediente, 
+        fecha_vencimiento_pago_expediente, 
+        estado_de_pago_expediente,
+        link_comprobante_expediente)
+      VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?)
+    `;
+
+    const [result] = await pool.query(nuevoPagoQuery, [id_expediente, linkComprobante]);
+    return res.status(201).json({
+      message: "Nuevo pago registrado y puesto en revisión",
+      id_pago: result.insertId,
+      linkComprobante,
+    });
+  } catch (error) {
+    console.log("Error al registrar nuevo pago:", error);
+    return res.status(500).json({ message: "Error en el servidor" });
+  }
+};
+
 module.exports = {
-  traerExpedientesSinPagos,
+  traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,
   traerExpedientesRechazados,
   registrarPagoExpediente,
+  registrarNuevoPagoExpediente,
 };

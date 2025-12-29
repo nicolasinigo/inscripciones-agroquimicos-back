@@ -11,6 +11,7 @@ const {
 
 const {
   idValidator,
+  idocumentoValidator,
   nuevoEstadoValidator,
 } = require("../../validators/validarEmpresasValidator");
 
@@ -33,9 +34,9 @@ router.get(
 
 //Ruta para traer todos los documentos de una empresa
 router.get(
-  "/documentos-empresa/:id",
+  "/documentos-empresa/:id_empresa",
   verifyToken,
-  idValidator,
+  idocumentoValidator,
   validateInput,
   getDocumentosEmpresa
 );

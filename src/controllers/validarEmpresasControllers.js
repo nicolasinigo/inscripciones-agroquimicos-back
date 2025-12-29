@@ -72,7 +72,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 
 const getDocumentosEmpresa = async (req, res) => {
   try {
-    const { id } = req.params;
+    const { id_empresa } = req.params;
     const consulta = `
       SELECT
         e.nombre_empresa,
@@ -90,7 +90,7 @@ const getDocumentosEmpresa = async (req, res) => {
       AND d.tipo_documento != "comprobante_de_pago"
     `;
 
-    const [rows] = await pool.query(consulta, [id]);
+    const [rows] = await pool.query(consulta, [id_empresa]);
 
     if (rows.length === 0) {
       return res

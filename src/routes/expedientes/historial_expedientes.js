@@ -2,11 +2,12 @@ const express = require("express");
 const router = express.Router();
 
 const {
-  traerExpedientesSinPagos,
+  traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,
   traerExpedientesRechazados,
   registrarPagoExpediente,
+  registrarNuevoPagoExpediente
 } = require("../../controllers/historialExpedienteControllers");
 
 const {
@@ -22,13 +23,13 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 
 const verifyToken = require("../../middleware/verifyToken");
 
-//Ruta para traer los expedientes que no tengan pagos
+//Ruta para traer los expedientes 
 router.get(
-  "/sin_pagos/:id_empresa",
+  "/:id_empresa",
   verifyToken,
   idhistorialExpedientes,
   validateInput,
-  traerExpedientesSinPagos
+  traerExpedientes
 );
 
 //Ruta para traer los expedientes con pagos impagos
@@ -64,6 +65,14 @@ router.post(
   verifyToken,
   uploadComprobante.single("comprobante"),
   registrarPagoExpediente
+);
+
+//ruta para registrar un nuevo pago de expediente
+router.post(
+  "/registrarPago/:id_expediente",
+  verifyToken,
+  uploadComprobante.single("comprobante"),
+  registrarNuevoPagoExpediente
 );
 
 module.exports = router;
