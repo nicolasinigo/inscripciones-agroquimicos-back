@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const pool = require("./config/db");
+const path = require("path");
 
 const app = express();
 
@@ -11,6 +12,11 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
+// Carpeta pública para archivos subidos
+app.use(
+  "/uploads",
+  express.static(path.join(process.cwd(), "src/uploads"))
+);
 
 const indexRoutes = require("./routes/indexRoutes");
 

@@ -41,7 +41,7 @@ router.get("/:id",
   validateInput, 
   getInfoExpediente);
 
-//Ruta para cambiar el estado de un expediente
+//Ruta para cambiar el estado de pago de un expediente
 router.put(
   "/estado/:id_expediente",
   verifyToken,

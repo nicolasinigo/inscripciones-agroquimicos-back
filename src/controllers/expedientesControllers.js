@@ -4,26 +4,28 @@ const pool = require("../config/db");
 const getAllExpedientes = async (req, res) => {
   try {
     const consulta = `
-      SELECT 
-        e.id_expediente,
-        e.numero_expediente,
-        emp.nombre_empresa,
-        e.fecha_emision,
-        e.estado_notificacion,
-        JSON_ARRAYAGG(
-          JSON_OBJECT(
-            'id_pago_expediente', pe.id_pago_expediente,
-            'monto', pe.monto_pago_expediente,
-            'estado', pe.estado_de_pago_expediente,
-            'link', pe.link_comprobante_expediente,
-            'fecha_creacion', pe.fecha_creacion_pago_expediente
-          )
-        ) AS pagos
-      FROM expedientes e
-      JOIN empresas emp ON e.id_empresa = emp.id_empresa
-      JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
-      WHERE pe.estado_pago_expediente = 1
-      GROUP BY e.id_expediente
+    SELECT 
+      e.id_expediente,
+      e.id_empresa,
+      e.numero_expediente,
+      emp.nombre_empresa,
+      e.fecha_emision,
+      e.estado_notificacion,
+      e.notificar,
+      JSON_ARRAYAGG(
+    JSON_OBJECT(
+      'id_pago_expediente', pe.id_pago_expediente,
+      'monto', pe.monto_pago_expediente,
+      'estado', pe.estado_de_pago_expediente,
+      'link', pe.link_comprobante_expediente,
+      'fecha_creacion', pe.fecha_creacion_pago_expediente
+    )
+    ) AS pagos
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    GROUP BY e.id_expediente
+    ORDER BY e.fecha_emision DESC;
     `;
 
     const [respuesta] = await pool.query(consulta);
@@ -42,7 +44,6 @@ const getAllExpedientes = async (req, res) => {
     });
   }
 };
-
 
 //traer todos los expedientes en estado 'impagos'
 const getExpedientesImpagos = async (req, res) => {
@@ -127,7 +128,7 @@ WHERE e.id_expediente = ?
   }
 };
 
-//cambiar estado de expediente
+//cambiar estado de pago de un expediente
 const estadoExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
@@ -139,7 +140,7 @@ const estadoExpediente = async (req, res) => {
       consulta = `UPDATE pagos_expedientes 
     SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
     WHERE id_expediente = ?`;
-    } 
+    }
     if (estado === "rechazado") {
       consulta = `UPDATE pagos_expedientes 
     SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
