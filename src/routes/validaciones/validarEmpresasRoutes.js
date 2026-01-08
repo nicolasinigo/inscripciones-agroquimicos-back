@@ -7,6 +7,7 @@ const {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
+  getDocumentosYComprobantesBuscar,
 } = require("../../controllers/validarEmpresasControllers");
 
 const {
@@ -16,19 +17,23 @@ const {
 
 const { validateInput } = require("../../middleware/validationMiddleware");
 
-const  verifyToken  = require("../../middleware/verifyToken");
+const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer las empresas con documentos en estado de revision
-router.get(
-  "/documentos-revision",
-  verifyToken, 
-  getEmpresasDocumentosRevision
-);
+router.get("/documentos-revision", verifyToken, getEmpresasDocumentosRevision);
+
 //Ruta para traer las empresas con comprobantes en estado de en revision
 router.get(
   "/comprobantes_revision",
   verifyToken,
   getEmpresasComprobantesRevision
+);
+
+//Ruta para traer documentos y comprobantes de una entidad al buscar
+router.post(
+  "/documentos-comprobantes-buscar",
+  verifyToken,
+  getDocumentosYComprobantesBuscar
 );
 
 //Ruta para traer todos los documentos de una empresa
@@ -41,11 +46,7 @@ router.post(
 );
 
 //Ruta para traer los comprobantes de una empresa
-router.post(
-  "/comprobantes/:id_empresa",
-  verifyToken,
-  getComprobantesEmpresa
-);
+router.post("/comprobantes/:id_empresa", verifyToken, getComprobantesEmpresa);
 
 //Ruta para actualizar el estado de los documentos y comprobantes
 router.put(

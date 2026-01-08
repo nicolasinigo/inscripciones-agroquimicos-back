@@ -9,13 +9,12 @@ SELECT
     e.id_empresa AS id_entidad,
     e.nombre_empresa AS nombre_entidad,
     'empresa' AS tipo,
-    COUNT(d.id_documento) AS documentos_en_revision,
     MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
 FROM empresas e
 JOIN autorizaciones a ON a.id_empresa = e.id_empresa
 JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-WHERE d.estado_revision_documento = 'en revision'
-  AND d.tipo_documento != 'comprobante_de_pago'
+LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+WHERE p.id_usuario IS NULL
 GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
 
 UNION ALL
@@ -26,13 +25,12 @@ SELECT
     s.id_asesor AS id_entidad,
     s.nombre_y_apellido_asesor AS nombre_entidad,
     'asesor' AS tipo,
-    COUNT(d.id_documento) AS documentos_en_revision,
     MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
 FROM asesores s
 JOIN autorizaciones a ON a.id_asesor = s.id_asesor
 JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-WHERE d.estado_revision_documento = 'en revision'
-  AND d.tipo_documento != 'comprobante_de_pago'
+LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
+WHERE p.id_usuario IS NULL
 GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
 
 ORDER BY nombre_entidad;`;
@@ -90,8 +88,7 @@ WHERE d.estado_revision_documento = 'en revision'
   AND d.tipo_documento = 'comprobante_de_pago'
 GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
 
-ORDER BY nombre_entidad;
-`;
+ORDER BY nombre_entidad`;
 
     const [respuesta] = await pool.query(consulta);
 
@@ -111,16 +108,123 @@ ORDER BY nombre_entidad;
   }
 };
 
+const getDocumentosYComprobantesBuscar = async (req, res) => {
+  try {
+    const { nombre } = req.body;
+    console.log(nombre);
+    let data = {};
+
+    if (!nombre) {
+      return res
+        .status(400)
+        .json({ message: "Es obligatorio poner un nombre" });
+    }
+
+    const consultaDocumentos = `
+-- Documentos de empresas
+SELECT
+    e.id_usuario,
+    e.id_empresa AS id_entidad,
+    e.nombre_empresa AS nombre_entidad,
+    'empresa' AS tipo,
+    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+FROM empresas e
+JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+WHERE p.id_usuario IS NULL
+AND e.nombre_empresa LIKE ?
+GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+
+UNION ALL
+
+-- Documentos de asesores
+SELECT
+    s.id_usuario,
+    s.id_asesor AS id_entidad,
+    s.nombre_y_apellido_asesor AS nombre_entidad,
+    'asesor' AS tipo,
+    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+FROM asesores s
+JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
+WHERE p.id_usuario IS NULL
+AND s.nombre_y_apellido_asesor LIKE ?
+GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+
+ORDER BY nombre_entidad;`;
+
+    const [resDocumentos] = await pool.query(consultaDocumentos, [
+      `%${nombre}%`,
+      `%${nombre}%`,
+    ]);
+
+    data = { resDocumentos };
+
+    const consultaComprobantes = `
+          -- Documentos de empresas (comprobante_de_pago)
+SELECT
+    e.id_usuario,
+    e.id_empresa AS id_entidad,
+    e.nombre_empresa AS nombre_entidad,
+    'empresa' AS tipo,
+    COUNT(d.id_documento) AS documentos_en_revision,
+    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+FROM empresas e
+JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+WHERE d.estado_revision_documento = 'en revision'
+  AND d.tipo_documento = 'comprobante_de_pago'
+  AND e.nombre_empresa LIKE ? 
+GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+
+UNION ALL
+
+-- Documentos de asesores (comprobante_de_pago)
+SELECT
+    s.id_usuario,
+    s.id_asesor AS id_entidad,
+    s.nombre_y_apellido_asesor AS nombre_entidad,
+    'asesor' AS tipo,
+    COUNT(d.id_documento) AS documentos_en_revision,
+    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+FROM asesores s
+JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+WHERE d.estado_revision_documento = 'en revision'
+  AND d.tipo_documento = 'comprobante_de_pago'
+  AND s.nombre_y_apellido_asesor LIKE ?
+GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+
+ORDER BY nombre_entidad`;
+
+    const [resComprobantes] = await pool.query(consultaComprobantes, [
+      `%${nombre}%`,
+      `%${nombre}%`,
+    ]);
+
+    data = { ...data, resComprobantes };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      message:
+        "Ocurrio un error al buscar docuemntos y comprobantes de dicha entidad",
+    });
+  }
+};
+
 const getDocumentosEmpresa = async (req, res) => {
   console.log("Entre en get documentos empresa");
-  
+
   try {
     const { id } = req.params;
     const { tipo } = req.body;
     console.log(id);
     console.log(tipo);
-    
-    
+
     let consulta;
 
     if (tipo === "empresa") {
@@ -182,11 +286,10 @@ const getComprobantesEmpresa = async (req, res) => {
     const { id_empresa } = req.params;
 
     const { tipo } = req.body;
-    
+
     let consulta;
 
     console.log(tipo);
-    
 
     if (tipo === "empresa") {
       consulta = `
@@ -257,7 +360,7 @@ const getComprobantesEmpresa = async (req, res) => {
       comprobantes: respuesta,
       pago: respuestaPago[0],
     };
-    
+
     return res.status(200).json(datos);
   } catch (error) {
     console.log("Error: " + error);
@@ -308,7 +411,6 @@ const updateEstadoDocumento = async (req, res) => {
     const [respuestaPago] = await connection.query(consultaPago, [id_usuario]);
 
     console.log(respuestaPago);
-    
 
     let cambiarEstado;
 
@@ -371,6 +473,7 @@ const updateEstadoDocumento = async (req, res) => {
 module.exports = {
   getEmpresasDocumentosRevision,
   getEmpresasComprobantesRevision,
+  getDocumentosYComprobantesBuscar,
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
