@@ -8,14 +8,14 @@ const router = express.Router();
 const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer las empresas comercializadoras inscriptas
-router.get(
+router.post(
   "/comercializadorasInscriptas",
   verifyToken,
   getComercializadorasAutorizadasEsteAnio
 );
 
 //Ruta para traer las empresas comercializadoras no inscriptas
-router.get(
+router.post(
   "/comercializadorasNoInscriptas",
   verifyToken,
   getComercializadorasAutorizadasaniosanteriores
