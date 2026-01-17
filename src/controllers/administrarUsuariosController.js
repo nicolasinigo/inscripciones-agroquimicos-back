@@ -1,9 +1,35 @@
 const pool = require("../config/db");
 const { generarHash } = require("../utils/hashUtils");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 // Obtener usuarios empresa
 const getUsuariosEmpresa = async (req, res) => {
+  let { pagina } = req?.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
+    const consultaPaginas = `
+    SELECT 
+      CEIL(COUNT(*) / 10) AS total_paginas
+    FROM usuarios u
+    JOIN empresas e ON u.id_usuario = e.id_usuario
+    `;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
     const consulta = `SELECT 
           u.id_usuario, 
           u.nombre_usuario,
@@ -12,9 +38,11 @@ const getUsuariosEmpresa = async (req, res) => {
           e.tipo_empresa,
           u.email_usuario
           FROM usuarios u
-          JOIN empresas e ON u.id_usuario = e.id_usuario;`;
+          JOIN empresas e ON u.id_usuario = e.id_usuario
+          ORDER BY u.id_usuario
+          LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res
@@ -22,9 +50,15 @@ const getUsuariosEmpresa = async (req, res) => {
         .json({ message: "No se encontraron usuarios con empresas" });
     }
 
-    return res.status(200).json(respuesta);
+    let data = {
+      usuarios: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error traer usuarios con empresa: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer todos los usuarios con empresas, intentelo de nuevo mas tarde",
@@ -34,7 +68,32 @@ const getUsuariosEmpresa = async (req, res) => {
 
 // Obtener usuarios asesores
 const getUsuariosAsesores = async (req, res) => {
+  let { pagina } = req?.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
+    const consultaPaginas = `
+    SELECT 
+      CEIL(COUNT(*) / 10) AS total_paginas
+    FROM usuarios u
+    JOIN asesores a ON u.id_usuario = a.id_usuario;
+    `;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
     const consulta = `SELECT 
           u.id_usuario, 
           u.nombre_usuario,
@@ -42,9 +101,11 @@ const getUsuariosAsesores = async (req, res) => {
           a.nombre_y_apellido_asesor, 
           a.email_asesor
           FROM usuarios u
-          JOIN asesores a ON u.id_usuario = a.id_usuario;`;
+          JOIN asesores a ON u.id_usuario = a.id_usuario
+          ORDER BY u.id_usuario
+          LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res
@@ -52,9 +113,15 @@ const getUsuariosAsesores = async (req, res) => {
         .json({ message: "No se encontrar usuarios con asesores" });
     }
 
-    return res.status(200).json(respuesta);
+    let data = {
+      usuarios: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer usuarios con asesores: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un errro al traer todos los usuarios con asesores, intentelo de nuevo mas tarde",
@@ -64,15 +131,41 @@ const getUsuariosAsesores = async (req, res) => {
 
 // Obtener usuarios empleados
 const getUsuariosEmpleados = async (req, res) => {
+  let { pagina } = req?.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
+    const consultaPaginas = `
+    SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+    FROM usuarios
+    WHERE rol_usuario = 'empleados' AND estado_usuario=1`;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
     const consulta = `SELECT
       id_usuario,
       nombre_usuario,
       email_usuario
       FROM usuarios
-      WHERE rol_usuario = 'empleados' AND estado_usuario=1;`;
+      WHERE rol_usuario = "empleados" AND estado_usuario = 1
+      ORDER BY id_usuario
+      LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res
@@ -80,9 +173,15 @@ const getUsuariosEmpleados = async (req, res) => {
         .json({ message: "No se encontraron usuarios como empleados" });
     }
 
-    return res.status(200).json(respuesta);
+    let data = {
+      usuarios: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer empleados: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los usuarios como empleados, intenelo de nuevo mas tarde",
