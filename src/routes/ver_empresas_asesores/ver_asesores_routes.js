@@ -14,12 +14,12 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 const verifyToken  = require("../../middleware/verifyToken");
 
 //Ruta para ver los asesores inscriptos
-router.get("/asesoresIscriptos", 
+router.post("/asesoresIscriptos", 
   verifyToken, 
   verAsesoresInscriptos);
 
 //Ruta para trtaer los asesores inscriptos
-router.get("/asesoresNoInscriptos", 
+router.post("/asesoresNoInscriptos", 
   verifyToken, 
   verAsesoresNoInscriptos);
 
