@@ -1,41 +1,49 @@
 const pool = require("../config/db");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 const getEmpresasDocumentosRevision = async (req, res) => {
+  let { pagina } = req?.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
     const consulta = `
--- Documentos de empresas
-SELECT
-    e.id_usuario,
-    e.id_empresa AS id_entidad,
-    e.nombre_empresa AS nombre_entidad,
-    'empresa' AS tipo,
-    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
-FROM empresas e
-JOIN autorizaciones a ON a.id_empresa = e.id_empresa
-JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-WHERE p.id_usuario IS NULL
-GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+  SELECT *
+    FROM (
+  -- Documentos de empresas
+    SELECT
+        e.id_usuario,
+        e.id_empresa AS id_entidad,
+        e.nombre_empresa AS nombre_entidad,
+        'empresa' AS tipo,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+    FROM empresas e
+    JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE p.id_usuario IS NULL 
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+  
+    UNION ALL
+  
+    -- Documentos de asesores
+    SELECT
+        s.id_usuario,
+        s.id_asesor AS id_entidad,
+        s.nombre_y_apellido_asesor AS nombre_entidad,
+        'asesor' AS tipo,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+    FROM asesores s
+    JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
+    WHERE p.id_usuario IS NULL
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+  ) AS union_result
+  ORDER BY nombre_entidad
+  LIMIT 10 OFFSET ?;`;
 
-UNION ALL
-
--- Documentos de asesores
-SELECT
-    s.id_usuario,
-    s.id_asesor AS id_entidad,
-    s.nombre_y_apellido_asesor AS nombre_entidad,
-    'asesor' AS tipo,
-    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
-FROM asesores s
-JOIN autorizaciones a ON a.id_asesor = s.id_asesor
-JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
-WHERE p.id_usuario IS NULL
-GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
-
-ORDER BY nombre_entidad;`;
-
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res.status(404).json({
@@ -43,9 +51,53 @@ ORDER BY nombre_entidad;`;
       });
     }
 
-    return res.status(200).json(respuesta);
+    const consultaPaginas = `
+    SELECT CEIL(COUNT(*) / 10) AS total_paginas
+    FROM (
+    -- Documentos de empresas
+    SELECT e.id_usuario
+    FROM empresas e
+    JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE p.id_usuario IS NULL
+    GROUP BY e.id_usuario
+
+    UNION ALL
+
+    -- Documentos de asesores
+    SELECT s.id_usuario
+    FROM asesores s
+    JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
+    WHERE p.id_usuario IS NULL
+    GROUP BY s.id_usuario
+    ) AS total_union;`;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      documentos: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error documentos en revision: " + error);
     return res.status(500).json({
       message:
         "Error al traer las empresas con documentos en revision, intenelo de nuevo mas tarde",
@@ -54,43 +106,50 @@ ORDER BY nombre_entidad;`;
 };
 
 const getEmpresasComprobantesRevision = async (req, res) => {
+  let { pagina } = req?.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
     const consulta = `
-          -- Documentos de empresas (comprobante_de_pago)
-SELECT
-    e.id_usuario,
-    e.id_empresa AS id_entidad,
-    e.nombre_empresa AS nombre_entidad,
-    'empresa' AS tipo,
-    COUNT(d.id_documento) AS documentos_en_revision,
-    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
-FROM empresas e
-JOIN autorizaciones a ON a.id_empresa = e.id_empresa
-JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-WHERE d.estado_revision_documento = 'en revision'
-  AND d.tipo_documento = 'comprobante_de_pago'
-GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+  SELECT *
+  FROM (
+    -- Documentos de empresas (comprobante_de_pago)
+    SELECT
+        e.id_usuario,
+        e.id_empresa AS id_entidad,
+        e.nombre_empresa AS nombre_entidad,
+        'empresa' AS tipo,
+        COUNT(d.id_documento) AS documentos_en_revision,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+    FROM empresas e
+    JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    WHERE d.estado_revision_documento = 'en revision'
+      AND d.tipo_documento = 'comprobante_de_pago'
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+  
+    UNION ALL
+  
+    -- Documentos de asesores (comprobante_de_pago)
+    SELECT
+        s.id_usuario,
+        s.id_asesor AS id_entidad,
+        s.nombre_y_apellido_asesor AS nombre_entidad,
+        'asesor' AS tipo,
+        COUNT(d.id_documento) AS documentos_en_revision,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+    FROM asesores s
+    JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    WHERE d.estado_revision_documento = 'en revision'
+      AND d.tipo_documento = 'comprobante_de_pago'
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+  ) AS union_result
+  ORDER BY nombre_entidad
+  LIMIT 10 OFFSET ?`;
 
-UNION ALL
-
--- Documentos de asesores (comprobante_de_pago)
-SELECT
-    s.id_usuario,
-    s.id_asesor AS id_entidad,
-    s.nombre_y_apellido_asesor AS nombre_entidad,
-    'asesor' AS tipo,
-    COUNT(d.id_documento) AS documentos_en_revision,
-    MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
-FROM asesores s
-JOIN autorizaciones a ON a.id_asesor = s.id_asesor
-JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-WHERE d.estado_revision_documento = 'en revision'
-  AND d.tipo_documento = 'comprobante_de_pago'
-GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
-
-ORDER BY nombre_entidad`;
-
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res.status(404).json({
@@ -98,7 +157,53 @@ ORDER BY nombre_entidad`;
       });
     }
 
-    return res.status(200).json(respuesta);
+    const consultaPaginas = `
+    SELECT CEIL(COUNT(*) / 10) AS total_paginas
+    FROM (
+    -- Documentos de empresas (comprobante_de_pago)
+    SELECT
+        e.id_usuario
+    FROM empresas e
+    JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    WHERE d.estado_revision_documento = 'en revision'
+      AND d.tipo_documento = 'comprobante_de_pago'
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+
+    UNION ALL
+
+    -- Documentos de asesores (comprobante_de_pago)
+    SELECT
+        s.id_usuario
+    FROM asesores s
+    JOIN autorizaciones a ON a.id_asesor = s.id_asesor
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    WHERE d.estado_revision_documento = 'en revision'
+      AND d.tipo_documento = 'comprobante_de_pago'
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+    ) AS total_union`;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas?.length === 0) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      comprobantes: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
     console.log("Error: " + error);
     return res.status(500).json({
