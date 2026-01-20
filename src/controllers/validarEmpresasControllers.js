@@ -216,14 +216,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 const getDocumentosYComprobantesBuscar = async (req, res) => {
   try {
     const { nombre } = req.body;
-    console.log(nombre);
     let data = {};
-
-    if (!nombre) {
-      return res
-        .status(400)
-        .json({ message: "Es obligatorio poner un nombre" });
-    }
 
     const consultaDocumentos = `
 -- Documentos de empresas
