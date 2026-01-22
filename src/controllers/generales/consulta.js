@@ -2,8 +2,9 @@
 const { sendMail } = require("../../service/emailService");
 
 const enviarConsulta = async (req, res) => {
+
   try {
-    const { nombre, email, asunto, mensaje } = req.body;
+    const { nombre, email, asunto, mensaje } = req.body.formData;
 
     // Destinatario: tu propio correo
     const to = process.env.SMTP_USER || process.env.sMTP_USER;
