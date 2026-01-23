@@ -1,4 +1,9 @@
 const pool = require("../../../config/db");
+const {
+  quitarAcentos,
+  quitarEspacios,
+  quitarSimbolos,
+} = require("../../../utils/limpiar/limpiarValores");
 
 //Llenar informacion sobre la empresa
 const inforEmpresa = async (req, res) => {
@@ -13,7 +18,7 @@ const inforEmpresa = async (req, res) => {
       });
     }
 
-    const {
+    let {
       tipo_maquinaria,
       tipo_empresa,
       subtipo_empresa,
@@ -35,6 +40,23 @@ const inforEmpresa = async (req, res) => {
       telefono_titular,
       email_titular,
     } = req.body;
+
+    nombre_empresa = quitarAcentos(
+      quitarEspacios(quitarSimbolos(nombre_empresa))
+    );
+    domicilio_legal_empresa = quitarAcentos(domicilio_legal_empresa);
+    domicilio_real_empresa = quitarAcentos(domicilio_real_empresa);
+    localidad_empresa = quitarAcentos(localidad_empresa);
+    departamento_empresa = quitarAcentos(departamento_empresa);
+    provincia_empresa = quitarAcentos(provincia_empresa);
+    cuit_empresa = quitarEspacios(quitarSimbolos(cuit_empresa));
+    telefono_empresa = quitarEspacios(quitarSimbolos(telefono_empresa));
+    dni_titular = quitarEspacios(quitarSimbolos(dni_titular));
+    domicilio_titular = quitarAcentos(domicilio_titular);
+    localidad_titular = quitarAcentos(localidad_titular);
+    departamento_titular = quitarAcentos(localidad_titular);
+    provincia_titular = quitarAcentos(provincia_titular);
+    telefono_titular = quitarEspacios(quitarSimbolos(telefono_titular));
 
     // Consulta para saber si la empresa que intenta cargar ya existe
     const consulta = `SELECT EXISTS(

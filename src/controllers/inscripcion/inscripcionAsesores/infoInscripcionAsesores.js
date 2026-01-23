@@ -1,4 +1,9 @@
 const pool = require("../../../config/db");
+const {
+  quitarAcentos,
+  quitarEspacios,
+  quitarSimbolos,
+} = require("../../../utils/limpiar/limpiarValores");
 
 const inforAsesores = async (req, res) => {
   let connection;
@@ -19,6 +24,16 @@ const inforAsesores = async (req, res) => {
       // Datos empresas
       empresas,
     } = req.body;
+
+    nombre_y_apellido_asesor = quitarAcentos(nombre_y_apellido_asesor);
+    dni_asesor = quitarEspacios(quitarSimbolos(dni_asesor));
+    telefono_asesor = quitarEspacios(quitarSimbolos(telefono_asesor));
+    domicilio_asesor = quitarAcentos(domicilio_asesor);
+    titulo_asesor = quitarAcentos(titulo_asesor);
+    numero_matricula_asesor = quitarEspacios(
+      quitarSimbolos(numero_matricula_asesor)
+    );
+    titulo_otorgado_asesor = quitarAcentos(titulo_otorgado_asesor);
 
     const consultaExiste = `SELECT nombre_y_apellido_asesor, id_asesor FROM asesores
       WHERE id_usuario = ?`;

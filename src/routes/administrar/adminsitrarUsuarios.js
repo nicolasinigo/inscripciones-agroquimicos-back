@@ -19,17 +19,17 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los usuarios que tengan una empresa
-router.get("/empresa", 
+router.post("/empresa", 
   verifyToken, 
   getUsuariosEmpresa);
 
 //Ruta para traer todos los usuarios que tengan un usuario
-router.get("/asesores", 
+router.post("/asesores", 
   verifyToken, 
   getUsuariosAsesores);
 
 //Ruta para traer todos los usuarios de tipo empleado
-router.get("/empleados", 
+router.post("/empleados", 
   verifyToken, 
   getUsuariosEmpleados);
 

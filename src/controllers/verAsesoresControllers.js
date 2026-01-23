@@ -1,31 +1,70 @@
 const pool = require("../config/db");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 //Consulta para traer los asesores inscriptos
 const verAsesoresInscriptos = async (req, res) => {
-  try {
-    const consulta = `
-           WITH asesores_ordenados AS (
-  SELECT
-    a.*,
-    ROW_NUMBER() OVER (PARTITION BY a.id_usuario ORDER BY a.fecha_creacion_asesor DESC) AS rn
-  FROM asesores a
-)
-SELECT
-  ao.id_asesor,
-  ao.nombre_y_apellido_asesor AS nombre,
-  ao.numero_matricula_asesor AS matricula,
-  ao.telefono_asesor AS telefono,
-  ao.email_asesor AS email,
-  ao.titulo_asesor AS titulo,
-  ao.fecha_creacion_asesor
-FROM asesores_ordenados ao
-JOIN pagos p ON ao.id_usuario = p.id_usuario
-WHERE p.estado_de_pago = 'aprobado'
-  AND ao.rn = 1
-ORDER BY ao.nombre_y_apellido_asesor;
-   `;
+  let { pagina } = req?.body;
 
-    const [respuesta] = await pool.query(consulta);
+  let offset = (pagina - 1) * 10;
+
+  try {
+    const consultaPaginas = `
+    WITH asesores_ordenados AS (
+    SELECT a.*,
+    ROW_NUMBER() OVER (
+    PARTITION BY a.id_usuario 
+    ORDER BY a.fecha_creacion_asesor DESC
+    ) AS rn
+    FROM asesores a
+    ),
+    asesores_validos AS (
+    SELECT ao.id_asesor
+    FROM asesores_ordenados ao
+    JOIN pagos p ON ao.id_usuario = p.id_usuario
+    WHERE p.estado_de_pago = 'aprobado'
+    AND ao.rn = 1
+    )
+    SELECT 
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM asesores_validos`;
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    const consulta = `WITH asesores_ordenados AS (
+    SELECT a.*,
+    ROW_NUMBER() OVER (
+    PARTITION BY a.id_usuario
+    ORDER BY a.fecha_creacion_asesor DESC
+    ) AS rn
+    FROM asesores a)
+    SELECT
+      ao.id_asesor,
+      ao.nombre_y_apellido_asesor AS nombre,
+      ao.numero_matricula_asesor AS matricula,
+      ao.telefono_asesor AS telefono,
+      ao.email_asesor AS email,
+      ao.titulo_asesor AS titulo,
+      ao.fecha_creacion_asesor
+    FROM asesores_ordenados ao
+    JOIN pagos p ON ao.id_usuario = p.id_usuario
+    WHERE p.estado_de_pago = 'aprobado'
+    AND ao.rn = 1
+    ORDER BY ao.nombre_y_apellido_asesor
+    LIMIT 10 OFFSET ?`;
+
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res
@@ -33,9 +72,15 @@ ORDER BY ao.nombre_y_apellido_asesor;
         .json({ message: "No se encontraron asesores inscriptos" });
     }
 
-    return res.status(200).json(respuesta);
+    let data = {
+      empresas: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error asesores inscriptos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los asesores inscriptos, intentelo de nuevo mas tarde",
@@ -45,35 +90,70 @@ ORDER BY ao.nombre_y_apellido_asesor;
 
 //Consulta para traer los asesores no inscriptos
 const verAsesoresNoInscriptos = async (req, res) => {
+  let { pagina } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
-    const consulta = `
-          WITH asesores_ordenados AS (
-  SELECT
-    a.*,
+    const consultaPaginas = `
+    WITH asesores_ordenados AS (
+    SELECT a.*,
     ROW_NUMBER() OVER (
       PARTITION BY a.id_usuario
       ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
     ) AS rn
-  FROM asesores a
-)
-SELECT
-  ao.id_asesor,
-  ao.nombre_y_apellido_asesor AS nombre,
-  ao.numero_matricula_asesor AS matricula,
-  ao.telefono_asesor AS telefono,
-  ao.email_asesor AS email,
-  ao.titulo_asesor AS titulo,
-  ao.fecha_creacion_asesor
-FROM asesores_ordenados ao
-WHERE ao.rn = 1
-  AND NOT EXISTS (
-    SELECT 1
-    FROM pagos p
-    WHERE p.id_usuario = ao.id_usuario
-  )
-ORDER BY ao.nombre_y_apellido_asesor;`;
+  FROM asesores a),
+  asesores_invalidos AS (
+  SELECT ao.id_asesor
+  FROM asesores_ordenados ao
+  LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+  WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
+  AND ao.rn = 1)
+  SELECT
+  CEIL(COUNT(*) / 10) AS total_paginas
+  FROM asesores_invalidos`;
 
-    const [respuesta] = await pool.query(consulta);
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    console.log(posterior);
+    
+
+    const consulta = `
+    WITH asesores_ordenados AS (
+    SELECT a.*,
+    ROW_NUMBER() OVER (
+      PARTITION BY a.id_usuario
+      ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
+    ) AS rn
+    FROM asesores a)
+    SELECT
+      ao.id_asesor,
+      ao.nombre_y_apellido_asesor AS nombre,
+      ao.numero_matricula_asesor AS matricula,
+      ao.telefono_asesor AS telefono,
+      ao.email_asesor AS email,
+      ao.titulo_asesor AS titulo,
+      ao.fecha_creacion_asesor
+FROM asesores_ordenados ao
+LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
+AND ao.rn = 1
+ORDER BY ao.id_asesor
+LIMIT 10 OFFSET ?`;
+
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
 
     if (respuesta.length === 0) {
       return res
@@ -81,9 +161,15 @@ ORDER BY ao.nombre_y_apellido_asesor;`;
         .json({ message: "No se encontraron asesores no inscriptos" });
     }
 
-    return res.status(200).json(respuesta);
+    let data = {
+      empresas: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error asesores no inscriptos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los asesores no inscriptos intentelo de nuevo mas tarde",
@@ -156,11 +242,9 @@ const infoAsesor = async (req, res) => {
     const [respuestaEmpresas] = await pool.query(consultaEmpresa, [id_asesor]);
 
     if (respuestaEmpresas.length === 0) {
-      return res
-        .status(404)
-        .json({
-          message: "No se encontraron empresas asociadas a este asesor",
-        });
+      return res.status(404).json({
+        message: "No se encontraron empresas asociadas a este asesor",
+      });
     }
 
     return res.status(200).json({
@@ -168,7 +252,7 @@ const infoAsesor = async (req, res) => {
       empresas: respuestaEmpresas,
     });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error info asesor: " + error);
     return res.status(500).json({
       message:
         "Error al traer la info de un asesor intentelo de nuevo mas tarde",

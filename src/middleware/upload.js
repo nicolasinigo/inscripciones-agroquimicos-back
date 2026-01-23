@@ -1,13 +1,19 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const pool = require("../config/db");
 
-const ruta = path.join(__dirname, "../uploads");
+let ruta = path.join(__dirname, "../uploads");
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    let tipo = req.headers["x-tipo"] || req.query.tipo || req.body?.tipo;
+  destination: async (req, file, cb) => {
+    const id_documento = req.headers["x-id_documento"];
+
+    console.log(id_documento);
+
     let destination;
+
+    let tipo = req.headers["x-tipo"] || req.query.tipo || req.body?.tipo;
 
     if (tipo === "asesor_tecnico") {
       tipo = "asesores";
@@ -37,15 +43,59 @@ const storage = multer.diskStorage({
       destination = path.join(ruta, "comprobantes");
     }
 
-    // ✅ crear carpeta si no existe
-    if (!fs.existsSync(destination)) {
-      fs.mkdirSync(destination, { recursive: true });
+    console.log("destinatio: " + destination);
+
+    console.log("ruta: " + ruta);
+
+    if (id_documento) {
+      const consulta = `SELECT
+      link_documento
+      FROM documentos
+      WHERE id_documento = ?`;
+
+      const [res] = await pool.query(consulta, [id_documento]);
+
+      if (!res.length) {
+        return cb(new Error("Documento no encontrado"));
+      }
+
+      const fullPath = res[0].link_documento;
+      
+      console.log("fullpath: " + fullPath);
+
+      req._filename = path.basename(fullPath);
+
+      // sacar "CIAZT" del fullPath (/uploads/CIAZT/archivo.pdf)
+      const carpeta = fullPath.replace(/^\/+/, "").split("/")[1];
+
+      console.log("carpeta: " + carpeta);
+
+      // unirlo a la ruta base
+      const rutaFinal = path.join(ruta, carpeta);
+
+      destination = rutaFinal
+
+      console.log("ruta final: " + rutaFinal);
+
+      // validar y crear si no existe
+      if (!fs.existsSync(rutaFinal)) {
+        fs.mkdirSync(rutaFinal, { recursive: true });
+      }
     }
 
+    if (!destination) {
+      return cb(new Error("Destino no definido"));
+    }
+
+    console.log("destination: " + destination);
     cb(null, destination);
   },
 
   filename: (req, file, cb) => {
+    if (req._filename) {
+      return cb(null, req._filename); // 👈 MISMO nombre → REEMPLAZA
+    }
+
     const ext = path.extname(file.originalname); // ".pdf"
     const nombreBase = path.basename(file.originalname, ext); // nombre sin extensión
 

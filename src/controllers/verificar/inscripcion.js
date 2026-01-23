@@ -39,9 +39,11 @@ const estadoInscripcion = async (req, res) => {
 
       // Obtener todos los documentos con tipo y estado
       const [resDocumentos] = await pool.query(
-        `SELECT 
+        `SELECT
+          d.id_documento, 
           d.tipo_documento,
-          d.estado_revision_documento
+          d.estado_revision_documento,
+          d.comentario_documento
         FROM documentos d
         JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
         WHERE a.id_empresa = ?`,
@@ -119,8 +121,10 @@ const estadoInscripcion = async (req, res) => {
       // Obtener todos los documentos con tipo y estado
       const [resDocumentos] = await pool.query(
         `SELECT 
+          d.id_documento, 
           d.tipo_documento,
-          d.estado_revision_documento
+          d.estado_revision_documento,
+          d.comentario_documento
         FROM documentos d
         JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
         WHERE a.id_asesor = ?`,

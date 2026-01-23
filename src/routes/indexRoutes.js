@@ -13,6 +13,7 @@ const inscripcion = require("./inscripciones/index");
 const certificados = require("./descargarCertificadoRoutes");
 const CrearPagoRouter = require("./CrearPagoRouter");
 const general = require("./generales/index")
+const buscar = require("./buscar/buscarEntidades")
 
 router.use("/ver", ver_empresas_asesores);
 router.use("/expedientes", expedientes);
@@ -25,5 +26,6 @@ router.use("/inscripcion", inscripcion);
 router.use("/certificados", certificados);
 router.use("/pagar", CrearPagoRouter);
 router.use("/general",general)
+router.use("/buscar",buscar)
 
 module.exports = router;
