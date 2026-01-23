@@ -6,11 +6,15 @@ const buscarComercializadoras = require("../../controllers/buscadores/buscarCome
 const buscarAplicadoras = require("../../controllers/buscadores/buscarAplicadoras");
 
 const verifyToken = require("../../middleware/verifyToken");
+const buscarAsesores = require("../../controllers/buscadores/buscarAsesores");
 
 //Ruta para buscar empresas comercializadoras por nombre
 router.post("/comercializadoras", verifyToken, buscarComercializadoras);
 
 //Ruta para buscar empresas aplicadoras por nombre
 router.post("/aplicadoras", verifyToken, buscarAplicadoras);
+
+//Ruta para buscar asesores técnicos por nombre
+router.post("/asesores", verifyToken, buscarAsesores);
 
 module.exports = router;
