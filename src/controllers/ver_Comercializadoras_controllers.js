@@ -151,8 +151,8 @@ SELECT
   eo.tipo_empresa AS tipo,
   eo.subtipo_empresa AS categoria
 FROM empresas_ordenadas eo
-JOIN pagos p ON eo.id_usuario = p.id_usuario
-WHERE p.estado_de_pago != "aprobado" 
+LEFT JOIN pagos p ON eo.id_usuario = p.id_usuario
+WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
 AND eo.rn = 1
 ORDER BY eo.nombre_empresa
 LIMIT 10 OFFSET ?`;
