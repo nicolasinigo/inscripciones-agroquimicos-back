@@ -7,15 +7,15 @@ const {
   estadoExpediente,
   getExpedientesImpagos,
   estadoNotoficacionExpediente,
-  trayectoExpediente,
+  cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,
-  createExpediente
+  createExpediente,
+  notificarExpediente
 } = require("../../controllers/expedientesControllers");
 
 const {
   estadoExpedienteValidator,
   estadoNotificacionExpedienteValidator,
-  trayectoExpedienteValidator,
   idValidator,
   id_empresaValidator
 } = require("../../validators/expedienteValidator");
@@ -41,7 +41,7 @@ router.get("/:id",
   validateInput, 
   getInfoExpediente);
 
-//Ruta para cambiar el estado de un expediente
+//Ruta para cambiar el estado de pago de un expediente
 router.put(
   "/estado/:id_expediente",
   verifyToken,
@@ -50,6 +50,7 @@ router.put(
   estadoExpediente
 );
 
+//ruta para cambiar el estado de notificacion de un expediente
 router.put(
   "/estadoNotificacion/:id_expediente",
   verifyToken,
@@ -58,14 +59,21 @@ router.put(
   estadoNotoficacionExpediente
 );
 
+//ruta para cambiar el monto de pago de un expediente
 router.put(
-  "/trayecto/:id_expediente",
+  "/monto/:id_expediente",
   verifyToken,
-  trayectoExpedienteValidator,
-  validateInput,
-  trayectoExpediente
+  cambiarMontoPagoExpediente
 );
 
+//ruta para notificar un expediente
+router.put(
+  "/notificar/:id_expediente",
+  verifyToken,
+  notificarExpediente
+);
+
+//ruta para traer todos los expedientes de una empresa
 router.get(
   "/todos/:id_empresa",
   verifyToken,
@@ -74,6 +82,7 @@ router.get(
   traerTodosExpedientesEmpresa
 );
 
+//ruta para crear un expediente
 router.post(
   "/create/:id_empresa",
   verifyToken,

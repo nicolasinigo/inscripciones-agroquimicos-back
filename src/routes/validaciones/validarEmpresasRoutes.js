@@ -12,6 +12,7 @@ const {
 
 const {
   idValidator,
+  idocumentoValidator,
   nuevoEstadoValidator,
 } = require("../../validators/validarEmpresasValidator");
 

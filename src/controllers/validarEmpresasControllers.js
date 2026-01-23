@@ -361,7 +361,7 @@ const getDocumentosEmpresa = async (req, res) => {
   `;
     }
 
-    const [rows] = await pool.query(consulta, [id]);
+    const [rows] = await pool.query(consulta, [id_empresa]);
 
     if (rows.length === 0) {
       return res

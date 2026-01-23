@@ -1,6 +1,7 @@
 // mail/service.js
 const nodemailer = require("nodemailer");
 
+// Configurar el transporter de nodemailer con los datos del entorno
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT) || 587,
@@ -12,6 +13,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Función para enviar un correo electrónico
 async function sendMail({
   to,
   subject,
@@ -20,6 +22,7 @@ async function sendMail({
   from = `"Oficina Agroquímicos" <${process.env.SMTP_USER}>`,
 }) {
   try {
+    // Enviar el correo
     const info = await transporter.sendMail({ from, to, subject, html, text });
     return info;
   } catch (err) {
