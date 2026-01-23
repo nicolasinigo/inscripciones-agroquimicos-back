@@ -3,7 +3,7 @@ const pool = require("../../config/db");
 const getDocumentos = async (req, res) => {
   const { id_entidad, tipo, anio } = req.body;
 
-  console.log("entre a get documentos");
+  console.log(tipo);
 
   try {
     let consulta;
@@ -25,13 +25,13 @@ const getDocumentos = async (req, res) => {
     if (tipo === "asesor") {
       consulta = `
     SELECT
-        d.id_docuemnto,
+        d.id_documento,
         d.tipo_documento,
         d.nombre_documento,
         d.comentario_documento
     FROM documentos d
-    JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-    JOIN asesores a ON a.id_asesor = a.id_asesor
+    JOIN autorizaciones au ON d.id_autorizacion = au.id_autorizacion
+    JOIN asesores a ON a.id_asesor = au.id_asesor
     WHERE a.id_asesor = ?
     AND YEAR(d.fecha_creacion_documento) = ?`;
     }

@@ -106,8 +106,8 @@ const verAsesoresNoInscriptos = async (req, res) => {
   asesores_invalidos AS (
   SELECT ao.id_asesor
   FROM asesores_ordenados ao
-  JOIN pagos p ON ao.id_usuario = p.id_usuario
-  WHERE p.estado_de_pago != 'aprobado'
+  LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+  WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
   AND ao.rn = 1)
   SELECT
   CEIL(COUNT(*) / 10) AS total_paginas
@@ -127,6 +127,9 @@ const verAsesoresNoInscriptos = async (req, res) => {
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    console.log(posterior);
+    
+
     const consulta = `
     WITH asesores_ordenados AS (
     SELECT a.*,
@@ -144,10 +147,10 @@ const verAsesoresNoInscriptos = async (req, res) => {
       ao.titulo_asesor AS titulo,
       ao.fecha_creacion_asesor
 FROM asesores_ordenados ao
-JOIN pagos p ON ao.id_usuario = p.id_usuario
-WHERE p.estado_de_pago != "aprobado"
+LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
 AND ao.rn = 1
-ORDER BY ao.nombre_y_apellido_asesor
+ORDER BY ao.id_asesor
 LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);

@@ -9,7 +9,7 @@ const getHistorial = async (req, res) => {
       YEAR(p.fecha_creacion_pago) AS anio
     FROM pagos p 
     JOIN usuarios u ON p.id_usuario = u.id_usuario
-    WHERE u.id_usuario = 3
+    WHERE u.id_usuario = ?
     AND p.estado_de_pago = 'aprobado'
     ORDER BY p.fecha_creacion_pago DESC;`;
 
