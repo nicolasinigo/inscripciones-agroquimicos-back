@@ -4,8 +4,9 @@ const db = require("../../config/db");
 
 // Controlador para manejar el envío de consultas desde el formulario de contacto
 const enviarConsulta = async (req, res) => {
+
   try {
-    const { nombre, email, asunto, mensaje } = req.body;
+    const { nombre, email, asunto, mensaje } = req.body.formData;
 
     // Destinatario: tu propio correo
     const to = process.env.SMTP_USER || process.env.sMTP_USER;
