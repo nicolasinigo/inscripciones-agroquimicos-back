@@ -11,7 +11,7 @@ const inforAsesores = async (req, res) => {
   try {
     const { id_usuario } = req.params;
 
-    const {
+    let {
       // Datos Asesor
       nombre_y_apellido_asesor,
       dni_asesor,

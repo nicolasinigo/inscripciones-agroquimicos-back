@@ -224,7 +224,7 @@ const infoAsesores = async (req, res) => {
 
       //Si no existe se lo crea
       else {
-        const {
+        let {
           nombre_y_apellido_asesor,
           dni_asesor,
           telefono_asesor,
@@ -234,6 +234,16 @@ const infoAsesores = async (req, res) => {
           numero_matricula_asesor,
           titulo_otorgado_asesor,
         } = asesor;
+
+        nombre_y_apellido_asesor = quitarAcentos(nombre_y_apellido_asesor);
+        dni_asesor = quitarEspacios(quitarSimbolos(dni_asesor));
+        telefono_asesor = quitarEspacios(quitarSimbolos(telefono_asesor));
+        domicilio_asesor = quitarAcentos(domicilio_asesor);
+        titulo_asesor = quitarAcentos(titulo_asesor);
+        numero_matricula_asesor = quitarEspacios(
+          quitarSimbolos(numero_matricula_asesor)
+        );
+        titulo_otorgado_asesor = quitarAcentos(titulo_otorgado_asesor);
 
         //Consulta para crear el asesor
         const consultaCrearAsesor = `INSERT INTO asesores (
