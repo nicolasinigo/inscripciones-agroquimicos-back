@@ -155,7 +155,7 @@ const login = async (req, res) => {
     }
 
     //Llamo la funcion que ya genera el token
-    const token = generarToken(payload, "1m");
+    const token = generarToken(payload, "24h");
 
     return res.status(200).json({ message: `Login exitoso`, token });
   } catch (error) {
