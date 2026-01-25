@@ -57,7 +57,7 @@ const inforEmpresa = async (req, res) => {
     departamento_titular = quitarAcentos(localidad_titular);
     provincia_titular = quitarAcentos(provincia_titular);
     telefono_titular = quitarEspacios(quitarSimbolos(telefono_titular));
-
+    titular_empresa = quitarAcentos(titular_empresa);
     // Consulta para saber si la empresa que intenta cargar ya existe
     const consulta = `SELECT EXISTS(
     SELECT 1 FROM empresas WHERE cuit_empresa = ?
