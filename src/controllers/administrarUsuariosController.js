@@ -16,20 +16,6 @@ const getUsuariosEmpresa = async (req, res) => {
     JOIN empresas e ON u.id_usuario = e.id_usuario
     `;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
-
-    const total_paginas = resPaginas[0].total_paginas;
-
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
-
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
-
-    const { anterior, posterior } = paginacion(offset, total_paginas);
-
     const consulta = `SELECT 
           u.id_usuario, 
           u.nombre_usuario,
@@ -49,6 +35,20 @@ const getUsuariosEmpresa = async (req, res) => {
         .status(404)
         .json({ message: "No se encontraron usuarios con empresas" });
     }
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
       usuarios: respuesta,
@@ -80,20 +80,6 @@ const getUsuariosAsesores = async (req, res) => {
     JOIN asesores a ON u.id_usuario = a.id_usuario;
     `;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
-
-    const total_paginas = resPaginas[0].total_paginas;
-
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
-
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
-
-    const { anterior, posterior } = paginacion(offset, total_paginas);
-
     const consulta = `SELECT 
           u.id_usuario, 
           u.nombre_usuario,
@@ -112,6 +98,20 @@ const getUsuariosAsesores = async (req, res) => {
         .status(404)
         .json({ message: "No se encontrar usuarios con asesores" });
     }
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
       usuarios: respuesta,
@@ -142,6 +142,23 @@ const getUsuariosEmpleados = async (req, res) => {
     FROM usuarios
     WHERE rol_usuario = 'empleados' AND estado_usuario=1`;
 
+    const consulta = `SELECT
+    id_usuario,
+    nombre_usuario,
+    email_usuario
+    FROM usuarios
+    WHERE rol_usuario = "empleados" AND estado_usuario = 1
+    ORDER BY id_usuario
+    LIMIT 10 OFFSET ?`;
+
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron usuarios como empleados" });
+    }
+
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
@@ -155,23 +172,6 @@ const getUsuariosEmpleados = async (req, res) => {
     }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
-
-    const consulta = `SELECT
-      id_usuario,
-      nombre_usuario,
-      email_usuario
-      FROM usuarios
-      WHERE rol_usuario = "empleados" AND estado_usuario = 1
-      ORDER BY id_usuario
-      LIMIT 10 OFFSET ?`;
-
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
-
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encontraron usuarios como empleados" });
-    }
 
     let data = {
       usuarios: respuesta,

@@ -29,24 +29,6 @@ SELECT
   CEIL(COUNT(*) / 10) AS total_paginas
 FROM empresas_validas;`;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
-
-    const total_paginas = resPaginas[0].total_paginas;
-
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
-
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
-
-    console.log("offset: " + offset);
-
-    console.log("total_paginas: " + total_paginas);
-
-    const { anterior, posterior } = paginacion(offset, total_paginas);
-
     const consulta = `WITH empresas_ordenadas AS (
   SELECT e.*,
   ROW_NUMBER() OVER (PARTITION BY e.id_usuario ORDER BY e.fecha_creacion_empresa DESC) AS rn
@@ -72,6 +54,24 @@ FROM empresas_validas;`;
         .status(404)
         .json({ message: "No se encontraron empresas inscriptas este año" });
     }
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    console.log("offset: " + offset);
+
+    console.log("total_paginas: " + total_paginas);
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
       empresas: respuesta,
@@ -117,6 +117,37 @@ const getComercializadorasAutorizadasaniosanteriores = async (req, res) => {
     CEIL(COUNT(*) / 10) AS total_paginas
     FROM empresas_invalidas`;
 
+    const consulta = `WITH empresas_ordenadas AS (
+      SELECT
+      e.*,
+      ROW_NUMBER() OVER (
+      PARTITION BY e.id_usuario
+      ORDER BY e.fecha_creacion_empresa DESC, e.id_empresa DESC
+    ) AS rn
+  FROM empresas e
+  WHERE e.tipo_empresa = 'comercializadora'
+)
+SELECT
+  eo.id_empresa,
+  eo.nombre_empresa AS nombre,
+  eo.tipo_empresa AS tipo,
+  eo.subtipo_empresa AS categoria
+  FROM empresas_ordenadas eo
+  LEFT JOIN pagos p ON eo.id_usuario = p.id_usuario
+  WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
+  AND eo.rn = 1
+  ORDER BY eo.nombre_empresa
+  LIMIT 10 OFFSET ?`;
+
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message:
+          "No se encontraron empresas comercializadoras no inscriptas este año",
+      });
+    }
+
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
@@ -134,37 +165,6 @@ const getComercializadorasAutorizadasaniosanteriores = async (req, res) => {
     console.log("total_paginas: " + total_paginas);
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
-
-    const consulta = `WITH empresas_ordenadas AS (
-  SELECT
-    e.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY e.id_usuario
-      ORDER BY e.fecha_creacion_empresa DESC, e.id_empresa DESC
-    ) AS rn
-  FROM empresas e
-  WHERE e.tipo_empresa = 'comercializadora'
-)
-SELECT
-  eo.id_empresa,
-  eo.nombre_empresa AS nombre,
-  eo.tipo_empresa AS tipo,
-  eo.subtipo_empresa AS categoria
-FROM empresas_ordenadas eo
-LEFT JOIN pagos p ON eo.id_usuario = p.id_usuario
-WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
-AND eo.rn = 1
-ORDER BY eo.nombre_empresa
-LIMIT 10 OFFSET ?`;
-
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
-
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message:
-          "No se encontraron empresas comercializadoras no inscriptas este año",
-      });
-    }
 
     let data = {
       empresas: respuesta,

@@ -28,20 +28,6 @@ const verAsesoresInscriptos = async (req, res) => {
     CEIL(COUNT(*) / 10) AS total_paginas
     FROM asesores_validos`;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
-
-    const total_paginas = resPaginas[0].total_paginas;
-
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
-
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
-
-    const { anterior, posterior } = paginacion(offset, total_paginas);
-
     const consulta = `WITH asesores_ordenados AS (
     SELECT a.*,
     ROW_NUMBER() OVER (
@@ -57,10 +43,10 @@ const verAsesoresInscriptos = async (req, res) => {
       ao.email_asesor AS email,
       ao.titulo_asesor AS titulo,
       ao.fecha_creacion_asesor
-    FROM asesores_ordenados ao
-    JOIN pagos p ON ao.id_usuario = p.id_usuario
-    WHERE p.estado_de_pago = 'aprobado'
-    AND ao.rn = 1
+      FROM asesores_ordenados ao
+      JOIN pagos p ON ao.id_usuario = p.id_usuario
+      WHERE p.estado_de_pago = 'aprobado'
+      AND ao.rn = 1
     ORDER BY ao.nombre_y_apellido_asesor
     LIMIT 10 OFFSET ?`;
 
@@ -71,6 +57,20 @@ const verAsesoresInscriptos = async (req, res) => {
         .status(404)
         .json({ message: "No se encontraron asesores inscriptos" });
     }
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    if (resPaginas.length === 0) {
+      return res.status(400).json({ message: "Error al traer las paginas" });
+    }
+
+    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+      return res.status(400).json({ message: "Pagina inexistente" });
+    }
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
       empresas: respuesta,
@@ -113,6 +113,37 @@ const verAsesoresNoInscriptos = async (req, res) => {
   CEIL(COUNT(*) / 10) AS total_paginas
   FROM asesores_invalidos`;
 
+    const consulta = `
+  WITH asesores_ordenados AS (
+    SELECT a.*,
+    ROW_NUMBER() OVER (
+      PARTITION BY a.id_usuario
+      ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
+      ) AS rn
+      FROM asesores a)
+      SELECT
+      ao.id_asesor,
+      ao.nombre_y_apellido_asesor AS nombre,
+      ao.numero_matricula_asesor AS matricula,
+      ao.telefono_asesor AS telefono,
+      ao.email_asesor AS email,
+      ao.titulo_asesor AS titulo,
+      ao.fecha_creacion_asesor
+      FROM asesores_ordenados ao
+LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
+AND ao.rn = 1
+ORDER BY ao.id_asesor
+LIMIT 10 OFFSET ?`;
+
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    if (respuesta.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron asesores no inscriptos" });
+    }
+
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
@@ -128,38 +159,6 @@ const verAsesoresNoInscriptos = async (req, res) => {
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
     console.log(posterior);
-    
-
-    const consulta = `
-    WITH asesores_ordenados AS (
-    SELECT a.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
-    ) AS rn
-    FROM asesores a)
-    SELECT
-      ao.id_asesor,
-      ao.nombre_y_apellido_asesor AS nombre,
-      ao.numero_matricula_asesor AS matricula,
-      ao.telefono_asesor AS telefono,
-      ao.email_asesor AS email,
-      ao.titulo_asesor AS titulo,
-      ao.fecha_creacion_asesor
-FROM asesores_ordenados ao
-LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
-WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
-AND ao.rn = 1
-ORDER BY ao.id_asesor
-LIMIT 10 OFFSET ?`;
-
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
-
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encontraron asesores no inscriptos" });
-    }
 
     let data = {
       empresas: respuesta,

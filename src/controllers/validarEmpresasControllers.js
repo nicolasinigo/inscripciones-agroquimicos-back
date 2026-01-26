@@ -108,6 +108,9 @@ const getEmpresasDocumentosRevision = async (req, res) => {
 const getEmpresasComprobantesRevision = async (req, res) => {
   let { pagina } = req?.body;
 
+  console.log("Entre a traer los comprobantes");
+  
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -125,7 +128,8 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    WHERE d.estado_revision_documento = 'en revision'
+    WHERE (d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
     GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
   
@@ -142,7 +146,8 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    WHERE d.estado_revision_documento = 'en revision'
+    WHERE (d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
     GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
   ) AS union_result
@@ -150,6 +155,11 @@ const getEmpresasComprobantesRevision = async (req, res) => {
   LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    console.log("respuesta: ");
+    console.log(respuesta);
+    
+    
 
     if (respuesta.length === 0) {
       return res.status(404).json({
@@ -167,6 +177,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado"
       AND d.tipo_documento = 'comprobante_de_pago'
     GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
 
@@ -179,6 +190,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado"
       AND d.tipo_documento = 'comprobante_de_pago'
     GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
     ) AS total_union`;
@@ -202,6 +214,9 @@ const getEmpresasComprobantesRevision = async (req, res) => {
       anterior,
       posterior,
     };
+
+    console.log(data);
+    
 
     return res.status(200).json(data);
   } catch (error) {
@@ -361,7 +376,7 @@ const getDocumentosEmpresa = async (req, res) => {
   `;
     }
 
-    const [rows] = await pool.query(consulta, [id_empresa]);
+    const [rows] = await pool.query(consulta, [id]);
 
     if (rows.length === 0) {
       return res
@@ -371,7 +386,7 @@ const getDocumentosEmpresa = async (req, res) => {
 
     return res.status(200).json(rows);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los documentos de una empresa : " + error);
     return res.status(500).json({
       message:
         "Error al traer los documentos de la empresa, intentelo de nuevo mas tarde",
