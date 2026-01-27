@@ -43,7 +43,12 @@ const estadoInscripcion = async (req, res) => {
           d.id_documento, 
           d.tipo_documento,
           d.estado_revision_documento,
-          d.comentario_documento
+          d.comentario_documento,
+          SUBSTRING_INDEX(
+            SUBSTRING_INDEX(d.nombre_documento, '-tecnico-', -1),
+            '_',
+            1
+          ) AS nombre_asesor
         FROM documentos d
         JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
         WHERE a.id_empresa = ?`,
