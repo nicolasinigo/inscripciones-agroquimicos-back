@@ -44,9 +44,8 @@ const buscarAsesores = async (req, res) => {
       ao.titulo_asesor AS titulo,
       ao.fecha_creacion_asesor
     FROM asesores_ordenados ao
-    JOIN pagos p ON ao.id_usuario = p.id_usuario
-    WHERE p.estado_de_pago != "aprobado"
-    AND ao.rn = 1
+    LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
+    WHERE (p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado")
     AND ao.nombre_y_apellido_asesor LIKE ? 
     ORDER BY ao.nombre_y_apellido_asesor`;
 
