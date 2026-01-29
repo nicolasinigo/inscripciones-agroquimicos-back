@@ -10,7 +10,8 @@ const {
   cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente,
-  notificarExpediente
+  notificarExpediente,
+  getBuscadorExpedientes
 } = require("../../controllers/expedientesControllers");
 
 const {
@@ -25,20 +26,27 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los expedientes en estado de revision
-router.get("/en_revision", 
-  verifyToken, 
+router.get("/en_revision",
+  verifyToken,
   getAllExpedientes);
 
 //Ruta para traer todos los expedientes impagos
-router.get("/impagos", 
-  verifyToken, 
+router.get("/impagos",
+  verifyToken,
   getExpedientesImpagos);
 
+//ruta para el buscador de expedientes por nombre de empresa
+router.get(
+  "/buscadorNombre",
+  verifyToken,
+  getBuscadorExpedientes
+);
+
 //Ruta para traer la info de un expediente
-router.get("/:id", 
-  verifyToken, 
-  idValidator, 
-  validateInput, 
+router.get("/:id",
+  verifyToken,
+  idValidator,
+  validateInput,
   getInfoExpediente);
 
 //Ruta para cambiar el estado de pago de un expediente
