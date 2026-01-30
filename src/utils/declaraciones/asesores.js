@@ -65,65 +65,65 @@ const declaracionAsesores = async (req, res) => {
   const page = pdfDoc.getPages()[0];
   //✅ Nombre y Apellido: Nombre y apellido del asesor
   page.drawText(nombre_y_apellido_asesor || "", {
-    x: 195,
+    x: 198,
     y: 580,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ DNI: DNI del asesor
   page.drawText(dni_asesor || "", {
-    x: 110,
+    x: 113,
     y: 562,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ Tel: Telefono del asesor
   page.drawText(telefono_asesor || "", {
-    x: 262,
+    x: 265,
     y: 562,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ Email: Email del asesor
   page.drawText(email_asesor || "", {
-    x: 395,
+    x: 398,
     y: 562,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio: Domicilio del asesor
   page.drawText(domicilio_asesor || "", {
-    x: 144,
+    x: 147,
     y: 545,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ Titulo: titulo del asesor
   page.drawText(titulo_asesor || "", {
-    x: 122,
+    x: 125,
     y: 528,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ N* Matricula: Numero de matricula del asesor
   page.drawText(numero_matricula_asesor || "", {
-    x: 405,
+    x: 408,
     y: 528,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
   //✅ Otorgada: Titulo otorgado del asesor
   page.drawText(titulo_otorgado_asesor || "", {
-    x: 146,
+    x: 149,
     y: 511,
-    size: 14,
+    size: 12,
     color: rgb(0, 0, 0),
   });
 
@@ -167,33 +167,33 @@ const declaracionAsesores = async (req, res) => {
     if (index === 0) {
       //✅ Nombre: Nombre de la empresa
       page.drawText(nombre_empresa || "", {
-        x: 145,
+        x: 148,
         y: 442,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Direccion: Direccion de la empresa
       page.drawText(direccion || "", {
-        x: 155,
+        x: 158,
         y: 425,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Cuit: Cuit de la empresa
       page.drawText(cuit_empresa || "", {
-        x: 125,
+        x: 128,
         y: 408,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Dias y Horarios: Dias y horarios del asesor en esa empresa
       page.drawText(diasHorarios || "", {
-        x: 190,
+        x: 193,
         y: 391,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
     }
@@ -201,65 +201,65 @@ const declaracionAsesores = async (req, res) => {
     if (index === 1) {
       //✅ Nombre: Nombre de la empresa
       page.drawText(nombre_empresa || "", {
-        x: 145,
+        x: 148,
         y: 375,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Direccion: Direccion de la empresa
       page.drawText(direccion || "", {
-        x: 155,
+        x: 158,
         y: 358,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Cuit: Cuit de la empresa
       page.drawText(cuit_empresa || "", {
-        x: 125,
+        x: 128,
         y: 340,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Dias y Horarios: Dias y horarios del asesor en esa empresa
       page.drawText(diasHorarios || "", {
-        x: 190,
+        x: 193,
         y: 324,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
     } else if (index === 2) {
       //✅ Nombre: Nombre de la empresa
       page.drawText(nombre_empresa || "", {
-        x: 145,
+        x: 147,
         y: 307,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Direccion: Direccion de la empresa
       page.drawText(direccion || "", {
-        x: 155,
+        x: 158,
         y: 289,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Cuit: Cuit de la empresa
       page.drawText(cuit_empresa || "", {
-        x: 125,
+        x: 128,
         y: 271,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
 
       //✅ Dias y Horarios: Dias y horarios del asesor en esa empresa
       page.drawText(diasHorarios || "", {
-        x: 190,
+        x: 193,
         y: 255,
-        size: 14,
+        size: 12,
         color: rgb(0, 0, 0),
       });
     }

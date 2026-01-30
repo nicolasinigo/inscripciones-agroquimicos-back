@@ -109,207 +109,207 @@ const declaracionComercializadoras = async (req, res) => {
   // Definir coordenadas X e Y aproximada a su posicion
   if (tipo_autorizacion === "inscripcion") {
     //✅ Tipo de tramite: Inscripcion
-    page.drawText("X", { x: 250, y: 632, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 250, y: 632, size: 10, color: rgb(0, 0, 0) });
   } else if (tipo_empresa === "reeinscripcion") {
     //✅ Tipo de tramite: Reinscripcion
-    page.drawText("X", { x: 360, y: 632, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 360, y: 632, size: 10, color: rgb(0, 0, 0) });
   }
 
   if (subtipo_empresa === "distribuidor") {
     //✅ Tipo comercializador: Distribuidor
-    page.drawText("X", { x: 255, y: 605, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 255, y: 605, size: 10, color: rgb(0, 0, 0) });
   } else if (subtipo_empresa === "expendedor") {
     //✅ Tipo comercializador: Expendedor
-    page.drawText("X", { x: 370, y: 605, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 370, y: 605, size: 10, color: rgb(0, 0, 0) });
   } else if (subtipo_empresa === "formulador") {
     //✅ Tipo comercializador: Formulador
-    page.drawText("X", { x: 252, y: 580, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 252, y: 580, size: 10, color: rgb(0, 0, 0) });
   } else if (subtipo_empresa === "deposito") {
     //✅ Tipo comercializador: Depósito
-    page.drawText("X", { x: 360, y: 580, size: 14, color: rgb(0, 0, 0) });
+    page.drawText("X", { x: 360, y: 580, size: 10, color: rgb(0, 0, 0) });
   }
 
   //✅ Empresa: Nombre de la empresa
   page.drawText(nombre_empresa || "", {
-    x: 122,
+    x: 125,
     y: 540,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ CUIT: CUIT de la empresa
   page.drawText(cuit_empresa || "", {
-    x: 409,
+    x: 410,
     y: 540,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio legal: Domicilio legal de la empresa
   page.drawText(domicilio_legal_empresa || "", {
-    x: 152,
+    x: 155,
     y: 515,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio real: Domicilio real de la empresa
   page.drawText(domicilio_real_empresa || "", {
-    x: 375,
+    x: 378,
     y: 515,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Localidad: Localidad de la empresa
   page.drawText(localidad_empresa || "", {
-    x: 128,
+    x: 131,
     y: 490,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Dpto: Departamento de la empresa
   page.drawText(departamento_empresa || "", {
-    x: 257,
+    x: 260,
     y: 490,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Provincia: Provincia de la empresa
   page.drawText(provincia_empresa || "", {
-    x: 420,
+    x: 423,
     y: 490,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Telefono: Telefono de la empresa
   page.drawText(telefono_empresa || "", {
-    x: 127,
+    x: 130,
     y: 464,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Email: Email de la empresa
   page.drawText(email_empresa || "", {
-    x: 292,
+    x: 295,
     y: 464,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Titular/Apoderado: Titular de la empresa
   page.drawText(titular_empresa || "", {
-    x: 170,
+    x: 173,
     y: 438,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ DNI: DNI del titular de la empresa
   page.drawText(dni_titular || "", {
-    x: 410,
+    x: 413,
     y: 438,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Domicilio: Domicilio del titular
   page.drawText(domicilio_titular || "", {
-    x: 129,
+    x: 132,
     y: 412,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Localidad: Localidad del titular
   page.drawText(localidad_titular || "", {
-    x: 128,
+    x: 131,
     y: 386,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Dpto: Departamento del titular
   page.drawText(departamento_titular || "", {
-    x: 259,
+    x: 261,
     y: 386,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Provincia: Provincia del titular
   page.drawText(provincia_titular || "", {
-    x: 420,
+    x: 423,
     y: 386,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Telefono: Telefono del titular
   page.drawText(telefono_titular || "", {
-    x: 127,
+    x: 130,
     y: 362,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   //✅ Email: Email del titular
   page.drawText(email_titular || "", {
-    x: 294,
+    x: 297,
     y: 362,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   // Asesor Técnico: Nombre y apellido del asesor tecnico
   page.drawText(nombre_y_apellido_asesor || "", {
-    x: 154,
+    x: 157,
     y: 336,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   // Matricula: Numero de matricula del asesor
   page.drawText(numero_matricula_asesor || "", {
-    x: 393,
+    x: 396,
     y: 336,
-    size: 14,
+    size: 8,
     color: rgb(0, 0, 0),
   });
 
   // Domicilio: Domicilio del asesor
   page.drawText(domicilio_asesor || "", {
-    x: 129,
+    x: 132,
     y: 311,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   // DNI: DNI del asesor
   page.drawText(dni_asesor || "", {
-    x: 411,
+    x: 414,
     y: 311,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   // Teléfono: Telefono del asesor
   page.drawText(telefono_asesor || "", {
-    x: 127,
+    x: 130,
     y: 285,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
   // Email: Email del asesor
   page.drawText(email_asesor || "", {
-    x: 294,
+    x: 297,
     y: 285,
-    size: 14,
+    size: 10,
     color: rgb(0, 0, 0),
   });
 
