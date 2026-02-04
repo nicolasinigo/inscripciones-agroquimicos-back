@@ -3,6 +3,6 @@ const router = express.Router()
 
 const cursos = require("./backCursosRoutes")
 
-router.use("/traer", cursos)
+router.use("/", cursos)
 
 module.exports = router

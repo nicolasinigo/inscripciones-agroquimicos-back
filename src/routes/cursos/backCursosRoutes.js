@@ -1,8 +1,27 @@
 const express = require("express");
-const Router = express.Router();
-const { getCursos } = require("../../controllers/backCursosControllers");
+const router = express.Router();
+const {
+  getCursos,
+  getOneCurso,
+  createCursos,
+  updateCursos,
+  deleteCursos,
+} = require("../../controllers/cursos/backCursosControllers");
 const verifyToken = require("../../middleware/verifyToken");
 
-Router.get("/", verifyToken, getCursos);
+//Ruta para traer todos los cursos
+router.get("/traer", verifyToken, getCursos);
 
-module.exports = Router;
+//Ruta para traer un curso
+router.get("/traer/:id", verifyToken, getOneCurso);
+
+//Ruta para crear un curso
+router.post("/create", verifyToken, createCursos);
+
+//Ruta para editar un curso
+router.put("/update/:id", verifyToken, updateCursos);
+
+//Ruta para eliminar un curso
+router.put("/delete/:id", verifyToken, deleteCursos);
+
+module.exports = router;
