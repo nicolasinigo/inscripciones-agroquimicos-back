@@ -14,7 +14,7 @@ const descargarCertificado = async (req, res) => {
                 e.cuit_empresa as cuit,
                 e.domicilio_legal_empresa as direccion,
                 e.localidad_empresa as localidad,
-                e.tipo_empresa as categoria,
+                e.subtipo_empresa as categoria,
                 e.id_empresa as registro_empresa,
                 a.nombre_y_apellido_asesor as asesor_tecnico,
                 a.id_asesor as registro_asesor,
@@ -54,7 +54,7 @@ const descargarCertificado = async (req, res) => {
 
     //Formateo de fechas
     const fechaPeriodo = new Date(datos.periodo_habilitacion);
-    const periodoFormateado = fechaPeriodo.toISOString().split("T")[0];
+    const anio = (fechaPeriodo.getFullYear()).toString();
 
     const anioActual = new Date().getFullYear();
     const validoHasta = (anioActual + 1).toString();
@@ -92,8 +92,8 @@ const descargarCertificado = async (req, res) => {
       font: fontBold,
     }); //N° REGISTRO
     page.drawText(`Ing. Agr. ${datos.asesor_tecnico}`, {
-      x: 250,
-      y: 163,
+      x: 245,
+      y: 165,
       size: 20,
       font: fontBold,
     }); //ASESOR TECNICO
@@ -103,7 +103,7 @@ const descargarCertificado = async (req, res) => {
       size: 20,
       font: fontBold,
     }); //N° REGISTRO ASESOR
-    page.drawText(periodoFormateado, {
+    page.drawText(anio, {
       x: 318,
       y: 95,
       size: 20,

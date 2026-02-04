@@ -66,7 +66,7 @@ const getExpedientesImpagos = async (req, res) => {
       return res
         .status(404)
         .json({ message: "No se encontraron expedientes impagos" });
-    }
+      }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -161,7 +161,7 @@ const estadoExpediente = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Error al actualizar el estado del expediente" });
-    }
+      }
 
     return res
       .status(200)
@@ -194,7 +194,7 @@ const estadoNotoficacionExpediente = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Error al actualizar el estado del expediente" });
-    }
+      }
 
     return res
       .status(200)
@@ -224,7 +224,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Error al actualizar el monto del expediente" });
-    }
+      }
     return res
       .status(200)
       .json({ message: "Monto del expediente actualizado" });
@@ -234,7 +234,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
     return res.status(500).json({
       message:
         "Error al cambiar el monto del expediente, intenelo de nuevo mas tarde",
-    });
+      });
   }
 };
 
@@ -243,7 +243,7 @@ const notificarExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
     const { notificar } = req.body;
-
+    
     const consulta = `UPDATE expedientes 
     SET notificar = ?
     WHERE id_expediente = ?`;
@@ -281,7 +281,7 @@ const notificarExpediente = async (req, res) => {
 const traerTodosExpedientesEmpresa = async (req, res) => {
   try {
     const { id_empresa } = req.params;
-
+    
     const consulta = `SELECT
         e.id_expediente,
         e.numero_expediente,
@@ -305,7 +305,7 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes de la empresa, intentelo nuevamente mas tarde",
-    });
+      });
   }
 };
 
@@ -331,7 +331,7 @@ const createExpediente = async (req, res) => {
     fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 1);
 
     const fechaVencimientoMySQL = fechaVencimiento.toISOString().slice(0, 10);
-
+    
     // Insertar el nuevo expediente en la base de datos
     const consulta = `INSERT INTO expedientes (
       id_empleado, 
@@ -371,24 +371,24 @@ const createExpediente = async (req, res) => {
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
       comentario_pago_expediente
-    ) VALUES (?,?,?,?,?,?)`;
-
-    const [respuestaPago] = await pool.query(pagoConsulta, [
-      id_expediente,
-      monto,
-      "inicio",
-      fechaVencimientoMySQL,
-      null,
-      "sin comentario",
-    ]);
-
-    if (respuestaPago.affectedRows === 0) {
-      return res
+      ) VALUES (?,?,?,?,?,?)`;
+      
+      const [respuestaPago] = await pool.query(pagoConsulta, [
+        id_expediente,
+        monto,
+        "inicio",
+        fechaVencimientoMySQL,
+        null,
+        "sin comentario",
+      ]);
+      
+      if (respuestaPago.affectedRows === 0) {
+        return res
         .status(400)
         .json({ message: "Error al crear el pago del expediente" });
-    }
-
-    const movimientoConsulta = `INSERT INTO movimientos_empleados (
+      }
+      
+      const movimientoConsulta = `INSERT INTO movimientos_empleados (
       id_empleado,
       tabla_afectada,
       accion_realizada
@@ -411,6 +411,54 @@ const createExpediente = async (req, res) => {
   }
 };
 
+//buscador de expedientes por nombre de empresa
+const getBuscadorExpedientes = async (req, res) => {
+  try {
+    const { empresa } = req.query;
+
+    if (!empresa) {
+      return res.status(400).json({
+        message: "Debe enviar el nombre de la empresa",
+      });
+    }
+
+    const consulta = `
+      SELECT 
+        e.id_expediente,
+        e.id_empresa,
+        e.numero_expediente,
+        emp.nombre_empresa,
+        e.fecha_emision,
+        e.estado_notificacion,
+        e.notificar,
+        JSON_ARRAYAGG(
+          JSON_OBJECT(
+            'id_pago_expediente', pe.id_pago_expediente,
+            'monto', pe.monto_pago_expediente,
+            'estado', pe.estado_de_pago_expediente,
+            'link', pe.link_comprobante_expediente,
+            'fecha_creacion', pe.fecha_creacion_pago_expediente
+          )
+        ) AS pagos
+      FROM expedientes e
+      JOIN empresas emp ON e.id_empresa = emp.id_empresa
+      LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+      WHERE emp.nombre_empresa LIKE ?
+      GROUP BY e.id_expediente
+      ORDER BY e.fecha_emision DESC
+    `;
+
+    const [rows] = await pool.query(consulta, [`%${empresa}%`]);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Error al buscar expedientes por empresa",
+    });
+  }
+};
+
 module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
@@ -420,5 +468,6 @@ module.exports = {
   cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente,
-  notificarExpediente
+  notificarExpediente,
+  getBuscadorExpedientes,
 };
