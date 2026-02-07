@@ -45,11 +45,11 @@ const getEmpresasDocumentosRevision = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron empresas con documentos a validar",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron empresas con documentos a validar",
+    //   });
+    // }
 
     const consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
@@ -83,9 +83,9 @@ const getEmpresasDocumentosRevision = async (req, res) => {
       return res.status(400).json({ message: "Error al traer las paginas" });
     }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -161,11 +161,11 @@ const getEmpresasComprobantesRevision = async (req, res) => {
     
     
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron empresas con comprobantes en revision",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron empresas con comprobantes en revision",
+    //   });
+    // }
 
     const consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
@@ -199,13 +199,13 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas?.length === 0) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (resPaginas?.length === 0) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 

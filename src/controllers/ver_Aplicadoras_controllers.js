@@ -51,23 +51,23 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron empresas aplicadoras inscriptas este año",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron empresas aplicadoras inscriptas este año",
+    //   });
+    // }
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
+    // if (resPaginas.length === 0) {
+    //   return res.status(400).json({ message: "Error al traer las paginas" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -135,24 +135,24 @@ const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message:
-          "No se encontraron empresas aplicadoras no inscriptas este año",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message:
+    //       "No se encontraron empresas aplicadoras no inscriptas este año",
+    //   });
+    // }
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
+    // if (resPaginas.length === 0) {
+    //   return res.status(400).json({ message: "Error al traer las paginas" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 

@@ -15,11 +15,11 @@ DATE_FORMAT(fecha_inicio_curso, '%d/%m/%Y') AS fecha_inicio_curso
 
     const [respuesta] = await pool.query(consulta);
 
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encuentran cursos disponibles" });
-    }
+    // if (respuesta.length === 0) {
+    //   return res
+    //     .status(404)
+    //     .json({ message: "No se encuentran cursos disponibles" });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {

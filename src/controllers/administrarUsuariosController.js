@@ -30,23 +30,23 @@ const getUsuariosEmpresa = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encontraron usuarios con empresas" });
-    }
+    // if (respuesta.length === 0) {
+    //   return res
+    //     .status(404)
+    //     .json({ message: "No se encontraron usuarios con empresas" });
+    // }
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
+    // if (resPaginas.length === 0) {
+    //   return res.status(400).json({ message: "Error al traer las paginas" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -93,23 +93,23 @@ const getUsuariosAsesores = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encontrar usuarios con asesores" });
-    }
+    // if (respuesta.length === 0) {
+    //   return res
+    //     .status(404)
+    //     .json({ message: "No se encontrar usuarios con asesores" });
+    // }
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
+    // if (resPaginas.length === 0) {
+    //   return res.status(400).json({ message: "Error al traer las paginas" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -153,23 +153,23 @@ const getUsuariosEmpleados = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    if (respuesta.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No se encontraron usuarios como empleados" });
-    }
+    // if (respuesta.length === 0) {
+    //   return res
+    //     .status(404)
+    //     .json({ message: "No se encontraron usuarios como empleados" });
+    // }
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
 
-    if (resPaginas.length === 0) {
-      return res.status(400).json({ message: "Error al traer las paginas" });
-    }
+    // if (resPaginas.length === 0) {
+    //   return res.status(400).json({ message: "Error al traer las paginas" });
+    // }
 
-    if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-      return res.status(400).json({ message: "Pagina inexistente" });
-    }
+    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
+    //   return res.status(400).json({ message: "Pagina inexistente" });
+    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -223,7 +223,7 @@ const updateUsuario = (req, res) => {
           return res.status(500).json({ message: "Error en el servidor" });
         }
         res.status(200).json({ message: "Usuario actualizado correctamente" });
-      }
+      },
     );
   });
 };
@@ -255,14 +255,14 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
 
     const [respuestaUpdate] = await connection.query(
       consultaUpdate,
-      paramsUpdate
+      paramsUpdate,
     );
     console.log(respuestaUpdate);
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(
         new Error("Ocurrió un error al actualizar el usuario o no existe"),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -284,7 +284,7 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     if (!respuestaMovimientos || respuestaMovimientos.affectedRows === 0) {
       throw Object.assign(
         new Error("Ocurrió un error al crear el movimiento del usuario"),
-        { status: 500 }
+        { status: 500 },
       );
     }
 

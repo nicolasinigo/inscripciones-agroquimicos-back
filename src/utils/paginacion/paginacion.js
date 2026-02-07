@@ -1,4 +1,4 @@
-export const paginacion = (offset, total_paginas) => {
+ const paginacion = (offset, total_paginas) => {
   let anterior;
   let posterior;
 
@@ -19,3 +19,7 @@ export const paginacion = (offset, total_paginas) => {
 
   return { anterior, posterior };
 };
+
+module.exports = {
+  paginacion
+} 
