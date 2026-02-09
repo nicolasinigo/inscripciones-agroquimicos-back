@@ -1,7 +1,7 @@
 const pool = require("../config/db");
 const path = require("path");
 
-//traer expedientes 
+//traer expedientes
 const traerExpedientes = async (req, res) => {
   try {
     const { id_empresa } = req.params;
@@ -19,11 +19,11 @@ const traerExpedientes = async (req, res) => {
       id_empresa,
     ]);
 
-    if (respuestaExpediente.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron expedientes asociados a esta empresa",
-      });
-    }
+    // if (respuestaExpediente.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron expedientes asociados a esta empresa",
+    //   });
+    // }
     return res.status(200).json(respuestaExpediente);
   } catch (error) {
     console.log("Error: " + error);
@@ -52,11 +52,11 @@ const traerExpedientesImpagos = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [id_empresa, "impago"]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron expedientes impagos para esta empresa",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron expedientes impagos para esta empresa",
+    //   });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -89,17 +89,14 @@ const traerExpedientesPagados = async (req, res) => {
           WHERE e.id_empresa=8 AND pe.estado_de_pago_expediente = "en revision" 
           ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
 
-    const [respuesta] = await pool.query(consulta, [
-      id_empresa,
-      "en revision"
-    ]);
+    const [respuesta] = await pool.query(consulta, [id_empresa, "en revision"]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message:
-          "No se encontraron expedientes pagados o en revision para esta empresa",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message:
+    //       "No se encontraron expedientes pagados o en revision para esta empresa",
+    //   });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -129,11 +126,11 @@ const traerExpedientesRechazados = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [id_empresa, "rechazado"]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron expedientes rechazados para esta empresa",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron expedientes rechazados para esta empresa",
+    //   });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -162,7 +159,7 @@ const registrarPagoExpediente = async (req, res) => {
       `SELECT id_pago_expediente 
              FROM pagos_expedientes 
              WHERE id_expediente = ? AND estado_de_pago_expediente = 'impago'`,
-      [id_expediente]
+      [id_expediente],
     );
 
     if (pago.length === 0) {
@@ -207,7 +204,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
 
     const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
     // Insertar nuevo registro en pagos_expedientes
-    
+
     const nuevoPagoQuery = `
       INSERT INTO pagos_expedientes (
         id_expediente, 
@@ -219,7 +216,10 @@ const registrarNuevoPagoExpediente = async (req, res) => {
       VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?)
     `;
 
-    const [result] = await pool.query(nuevoPagoQuery, [id_expediente, linkComprobante]);
+    const [result] = await pool.query(nuevoPagoQuery, [
+      id_expediente,
+      linkComprobante,
+    ]);
     return res.status(201).json({
       message: "Nuevo pago registrado y puesto en revisión",
       id_pago: result.insertId,

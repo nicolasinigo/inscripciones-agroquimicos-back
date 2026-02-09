@@ -42,7 +42,7 @@ const inforEmpresa = async (req, res) => {
     } = req.body;
 
     nombre_empresa = quitarAcentos(
-      quitarEspacios(quitarSimbolos(nombre_empresa))
+      quitarEspacios(quitarSimbolos(nombre_empresa)),
     );
     domicilio_legal_empresa = quitarAcentos(domicilio_legal_empresa);
     domicilio_real_empresa = quitarAcentos(domicilio_real_empresa);
@@ -215,13 +215,12 @@ const infoAsesores = async (req, res) => {
         if (resultadoAseora3[0].asesoraciones >= 3) {
           throw Object.assign(
             new Error(
-              `El asesor ${resultadoExiste[0].nombre_y_apellido_asesor} actualmente ya asesora ${resultadoAseora3[0].asesoraciones} empresas (límite 3).`
+              `El asesor ${resultadoExiste[0].nombre_y_apellido_asesor} actualmente ya asesora ${resultadoAseora3[0].asesoraciones} empresas (límite 3).`,
             ),
-            { status: 400 }
+            { status: 400 },
           );
         }
       }
-
       //Si no existe se lo crea
       else {
         let {
@@ -241,7 +240,7 @@ const infoAsesores = async (req, res) => {
         domicilio_asesor = quitarAcentos(domicilio_asesor);
         titulo_asesor = quitarAcentos(titulo_asesor);
         numero_matricula_asesor = quitarEspacios(
-          quitarSimbolos(numero_matricula_asesor)
+          quitarSimbolos(numero_matricula_asesor),
         );
         titulo_otorgado_asesor = quitarAcentos(titulo_otorgado_asesor);
 
@@ -270,7 +269,7 @@ const infoAsesores = async (req, res) => {
             titulo_asesor,
             numero_matricula_asesor,
             titulo_otorgado_asesor,
-          ]
+          ],
         );
 
         //Si no se creo nada en la db devuelve error
@@ -283,7 +282,6 @@ const infoAsesores = async (req, res) => {
         //Guardo el id del asesor que se creo
         id_asesor = resultadoCrearAsesor.insertId;
       }
-
       //Recibo los dias y horas que trabaja el asesor
       const { dias, hora_desde, hora_hasta } = asesor;
 
@@ -300,7 +298,7 @@ const infoAsesores = async (req, res) => {
       //Resultado de la consulta
       const [resultadoAsesorEmpresa] = await connection.query(
         consultaAsesorEmpresa,
-        [id_asesor, id_empresa, hora_desde, hora_hasta]
+        [id_asesor, id_empresa, hora_desde, hora_hasta],
       );
 
       //Si no se creo nada devuelve error
@@ -344,9 +342,9 @@ const infoAsesores = async (req, res) => {
     } else {
       throw Object.assign(
         new Error(
-          "Error al cargar los datos del asesor intente nuevamente en unos segundos"
+          "Error al cargar los datos del asesor intente nuevamente en unos segundos",
         ),
-        { status: 500 }
+        { status: 500 },
       );
     }
   } catch (err) {

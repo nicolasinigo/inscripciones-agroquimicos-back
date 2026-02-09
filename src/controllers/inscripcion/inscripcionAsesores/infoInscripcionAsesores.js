@@ -54,6 +54,8 @@ const inforAsesores = async (req, res) => {
       );
     }
 
+    
+
     // === AQUI: obtengo una conexión del pool y comienzo la transacción ===
     connection = await pool.getConnection();
     await connection.beginTransaction(); // <-- BEGIN TRANSACTION

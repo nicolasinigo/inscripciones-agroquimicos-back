@@ -70,8 +70,8 @@ const validateAsesor = [
 
   // cada empresa
   body("empresas.*.id_empresa")
-    .exists().withMessage("id_empresa es obligatorio")
-    .isInt({ min: 1 }).withMessage("id_empresa debe ser número entero positivo"),
+    .exists().withMessage("Falta buscar una empresa")
+    .isInt({ min: 1 }).withMessage("Debe buscar la empresa antes de seguir"),
 
   body("empresas.*.hora_desde")
     .exists().withMessage("hora desde es obligatorio")
