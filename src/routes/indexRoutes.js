@@ -14,6 +14,7 @@ const certificados = require("./descargarCertificadoRoutes");
 const CrearPagoRouter = require("./CrearPagoRouter");
 const general = require("./generales/index")
 const buscar = require("./buscar/buscarEntidades")
+const mailGlobal = require("./mailGlobal/index");
 
 router.use("/ver", ver_empresas_asesores);
 router.use("/expedientes", expedientes);
@@ -27,5 +28,7 @@ router.use("/certificados", certificados);
 router.use("/pagar", CrearPagoRouter);
 router.use("/general",general)
 router.use("/buscar",buscar)
+router.use("/enviar", mailGlobal);
+
 
 module.exports = router;
