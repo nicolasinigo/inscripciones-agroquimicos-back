@@ -7,8 +7,6 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
   let connection;
 
-  console.log(req.body.formData);
-
   try {
     if (!req.file) {
       throw Object.assign(new Error(`No se recibio ningun archivo`), {
@@ -36,9 +34,8 @@ const cargarDeclaracionAplicadora = async (req, res) => {
       }
     }
     {
-      const nombre_archivo = req.file.filename;
-
-      const ruta = `/uploads/aplicadoras/${nombre_archivo}`;
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
           WHERE id_usuario = ?`;
@@ -60,7 +57,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_empresa]
+        [id_empresa],
       );
 
       let tipo_tramite;
@@ -75,7 +72,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
       if (!id_empresa) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -89,7 +86,7 @@ const cargarDeclaracionAplicadora = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, null, tipo_tramite]
+        [id_empresa, null, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

@@ -67,10 +67,6 @@ FROM empresas_validas;`;
     //   return res.status(400).json({ message: "Pagina inexistente" });
     // }
 
-    console.log("offset: " + offset);
-
-    console.log("total_paginas: " + total_paginas);
-
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
@@ -160,9 +156,6 @@ SELECT
     //   return res.status(400).json({ message: "Pagina inexistente" });
     // }
 
-    console.log("offset: " + offset);
-
-    console.log("total_paginas: " + total_paginas);
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 

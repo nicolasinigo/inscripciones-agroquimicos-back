@@ -15,7 +15,6 @@ const cargarDeclaracionCIAZT = async (req, res) => {
     }
 
     if (id_documento) {
-      console.log("Entre en si id documento existe");
 
       const consulta = `UPDATE
       documentos
@@ -36,13 +35,8 @@ const cargarDeclaracionCIAZT = async (req, res) => {
       }
     }
     {
-      console.log("Entre en si id documento no existe");
-
-      const nombre_archivo = req.file.filename;
-
-      const ruta = `/uploads/CIAZT/${nombre_archivo}`;
-
-      console.log(ruta);
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       consultarEmpresa = `SELECT id_empresa FROM empresas
           WHERE id_usuario = ?`;
@@ -74,7 +68,7 @@ const cargarDeclaracionCIAZT = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa]
+        [id_asesor, id_empresa],
       );
 
       let tipo_tramite;
@@ -89,7 +83,7 @@ const cargarDeclaracionCIAZT = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -103,7 +97,7 @@ const cargarDeclaracionCIAZT = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite]
+        [id_empresa, id_asesor, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

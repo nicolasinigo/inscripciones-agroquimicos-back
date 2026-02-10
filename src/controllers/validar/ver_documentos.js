@@ -3,8 +3,6 @@ const pool = require("../../config/db");
 const getDocumentos = async (req, res) => {
   const { id_entidad, tipo, anio } = req.body;
 
-  console.log(tipo);
-
   try {
     let consulta;
 
@@ -37,7 +35,6 @@ const getDocumentos = async (req, res) => {
     }
 
     if (!tipo) {
-      console.log("Tipo de entidad invalido");
 
       return res.status(400).json({
         message: "Error al traer documentos intentelo de nuevo mas tarde",
@@ -52,7 +49,6 @@ const getDocumentos = async (req, res) => {
       });
     }
 
-    console.log(rows);
 
     return res.status(200).json(rows);
   } catch (error) {

@@ -34,10 +34,6 @@ const cargarDeclaracionComercializadora = async (req, res) => {
       }
     }
     {
-      const nombre_archivo = req.file.filename;
-
-      const ruta = `/uploads/comercializadoras/${nombre_archivo}`;
-
       consultarEmpresa = `SELECT id_empresa FROM empresas
           WHERE id_usuario = ?`;
 
@@ -68,7 +64,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa]
+        [id_asesor, id_empresa],
       );
 
       let tipo_tramite;
@@ -83,7 +79,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -97,7 +93,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite]
+        [id_empresa, id_asesor, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {
@@ -107,6 +103,9 @@ const cargarDeclaracionComercializadora = async (req, res) => {
       }
 
       const id_autorizacion = respuestaAutorizacion.insertId;
+
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultaDocumento = `INSERT INTO documentos
       (id_autorizacion, tipo_documento, estado_revision_documento,

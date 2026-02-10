@@ -158,8 +158,6 @@ LIMIT 10 OFFSET ?`;
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
-    console.log(posterior);
-
     let data = {
       empresas: respuesta,
       anterior,

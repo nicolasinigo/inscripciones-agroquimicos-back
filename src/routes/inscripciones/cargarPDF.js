@@ -14,61 +14,77 @@ const {
   cargarDeclaracionCIAZT,
   cargarComprobante,
 } = require("../../controllers/inscripcion/inscripcionEmpresas/cargarDocumentosEmpresas");
+const uploadPdf = require("../../middleware/uploadPDF");
+const manejarErrorMulter = require("../../middleware/erroresMulter");
 
 //Ruta para cargar el pdf de delcaracion de comercializadora
 router.post(
   "/pdf/declaracionComercializadora/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarDeclaracionComercializadora
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarDeclaracionComercializadora,
 );
 
 // ruta: aceptar campo "file"
 router.post(
   "/pdf/declaracionAaplicadora/:id_usuario",
   verifyToken,
-  upload.single("archivo"), // <- antes "archivo"
-  cargarDeclaracionAplicadora
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarDeclaracionAplicadora,
 );
 
 //Ruta para cargar el pdf de la declaracion de asesor
 router.post(
   "/pdf/declaracionAsesor/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarDeclaracionAsesor
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarDeclaracionAsesor,
 );
 
 //Ruta para cargar el pdf de la declaracion de toxicologica roja
 router.post(
   "/pdf/declaracionToxicologicaRoja/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarToxicologicaRoja
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarToxicologicaRoja,
 );
 
 //Ruta pra cargar el pdf de la planilla de stock
 router.post(
   "/pdf/planillaStock/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarPlanillaStock
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarPlanillaStock,
 );
 
 //Ruta para cargar el pdf de la declaracionde CIAZT
 router.post(
   "/pdf/declaracionCIAZT/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarDeclaracionCIAZT
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarDeclaracionCIAZT,
 );
 
 //Ruta para cargar el pdf de comrpobante de pago
 router.post(
   "/pdf/comprobante/:id_usuario",
   verifyToken,
-  upload.single("archivo"),
-  cargarComprobante
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarComprobante,
 );
 
 module.exports = router;

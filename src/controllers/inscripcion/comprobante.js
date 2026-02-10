@@ -33,8 +33,8 @@ const cargarComprobante = async (req, res) => {
       }
     }
     {
-      const nombre_archivo = req.file.filename;
-      const ruta = `/uploads/comprobantes/${nombre_archivo}`;
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       // Buscar si es empresa
       const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ?`;
@@ -65,7 +65,7 @@ const cargarComprobante = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -76,14 +76,14 @@ const cargarComprobante = async (req, res) => {
          WHERE id_usuario = ?
          ORDER BY fecha_creacion_pago DESC
          LIMIT 1`,
-        [id_usuario]
+        [id_usuario],
       );
 
       if (resPago.length === 0) {
         // Decisión: si no existe pago, no permitimos subir comprobante relacionado a un pago inexistente
         throw Object.assign(
           new Error("No se encontró ningún pago asociado al usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -125,7 +125,7 @@ const cargarComprobante = async (req, res) => {
         VALUES (?,?,?)`;
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite]
+        [id_empresa, id_asesor, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

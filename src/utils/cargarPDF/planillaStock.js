@@ -34,9 +34,8 @@ const cargarPlanillaStock = async (req, res) => {
       }
     }
     {
-      const nombre_archivo = req.file.filename;
-
-      const ruta = `/uploads/planillaStock/${nombre_archivo}`;
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
               WHERE id_usuario = ?`;
@@ -68,7 +67,7 @@ const cargarPlanillaStock = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa]
+        [id_asesor, id_empresa],
       );
 
       let tipo_tramite;
@@ -83,7 +82,7 @@ const cargarPlanillaStock = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -97,7 +96,7 @@ const cargarPlanillaStock = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite]
+        [id_empresa, id_asesor, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

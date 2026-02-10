@@ -110,8 +110,6 @@ WHERE e.id_expediente = ?
 ;`;
 
     const [respuesta] = await pool.query(consulta, [id]);
-    console.log("respuesta: " + respuesta);
-    console.log("id: " + id);
 
     if (respuesta.length === 0) {
       return res
@@ -295,7 +293,6 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
         message: "No se encontraron expedientes asociados a esta empresa",
       });
     }
-    console.log("Respuesta expedientes empresa:", respuesta);
 
     return res.status(200).json(respuesta);
   } catch (error) {

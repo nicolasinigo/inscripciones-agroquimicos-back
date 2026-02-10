@@ -133,7 +133,6 @@ const descargarCertificado = async (req, res) => {
 };
 
 const descargarCertificadoAsesor = async (req, res) => {
-  console.log("entre");
   try {
     const { id_asesor } = req.params;
 

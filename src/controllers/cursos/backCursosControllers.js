@@ -102,8 +102,6 @@ const createCursos = async (req, res) => {
 const updateCursos = async (req, res) => {
   const { id } = req.params;
 
-  console.log(id);
-
   const {
     nombre_curso,
     link_imagen_curso,
@@ -123,8 +121,6 @@ const updateCursos = async (req, res) => {
      fecha_inicio_curso = ?
     WHERE id_curso = ?`;
 
-    console.log(nombre_curso);
-
     const [rows] = await pool.query(consulta, [
       nombre_curso,
       link_imagen_curso,
@@ -134,8 +130,6 @@ const updateCursos = async (req, res) => {
       fecha_inicio_curso,
       id,
     ]);
-
-    console.log(rows);
 
     if (rows.affectedRows > 0) {
       return res.status(200).json({ message: "Curso actualizado con exito" });

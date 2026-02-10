@@ -12,11 +12,9 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 
+
 // Carpeta pública para archivos subidos
-app.use(
-  "/uploads",
-  express.static(path.join(process.cwd(), "src/uploads"))
-);
+app.use("/uploads", express.static(path.join(process.cwd(), "src/uploads")));
 
 const indexRoutes = require("./routes/indexRoutes");
 
@@ -41,7 +39,7 @@ async function checkDb() {
     retries++;
 
     console.log(
-      `Error al conectarse a la db (intento: ${retries}), error: ${error}`
+      `Error al conectarse a la db (intento: ${retries}), error: ${error}`,
     );
 
     //Si los intentos no llegan a 5 prueba conectarse otra vez en 5 segundos

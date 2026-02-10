@@ -108,9 +108,6 @@ const getEmpresasDocumentosRevision = async (req, res) => {
 const getEmpresasComprobantesRevision = async (req, res) => {
   let { pagina } = req?.body;
 
-  console.log("Entre a traer los comprobantes");
-  
-
   let offset = (pagina - 1) * 10;
 
   try {
@@ -155,11 +152,6 @@ const getEmpresasComprobantesRevision = async (req, res) => {
   LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
-
-    console.log("respuesta: ");
-    console.log(respuesta);
-    
-    
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -214,9 +206,6 @@ const getEmpresasComprobantesRevision = async (req, res) => {
       anterior,
       posterior,
     };
-
-    console.log(data);
-    
 
     return res.status(200).json(data);
   } catch (error) {
@@ -330,13 +319,10 @@ ORDER BY nombre_entidad`;
 };
 
 const getDocumentosEmpresa = async (req, res) => {
-  console.log("Entre en get documentos empresa");
 
   try {
     const { id } = req.params;
     const { tipo } = req.body;
-    console.log(id);
-    console.log(tipo);
 
     let consulta;
 
@@ -402,8 +388,6 @@ const getComprobantesEmpresa = async (req, res) => {
 
     let consulta;
 
-    console.log(tipo);
-
     if (tipo === "empresa") {
       consulta = `
     SELECT
@@ -462,7 +446,6 @@ const getComprobantesEmpresa = async (req, res) => {
 
     const [respuestaPago] = await pool.query(consultaPago, [id_usuario]);
 
-    console.log(respuestaPago);
     if (respuestaPago.length === 0) {
       return res
         .status(404)
@@ -522,8 +505,6 @@ const updateEstadoDocumento = async (req, res) => {
     WHERE id_usuario = ?`;
 
     const [respuestaPago] = await connection.query(consultaPago, [id_usuario]);
-
-    console.log(respuestaPago);
 
     let cambiarEstado;
 

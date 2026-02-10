@@ -69,7 +69,6 @@ const enviarNotificacionExpediente = async (req, res) => {
       SELECT email_empresa FROM empresas WHERE id_empresa = ?
     `;
     const [rowsEmpresa] = await db.query(consultaEmpresa, [id_empresa]);
-    console.log("Email de la empresa:", rowsEmpresa);
     const emailContacto = rowsEmpresa.length > 0 ? rowsEmpresa[0].email_empresa : null;
 
     if (!emailContacto) {

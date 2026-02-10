@@ -257,7 +257,6 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
       consultaUpdate,
       paramsUpdate,
     );
-    console.log(respuestaUpdate);
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(

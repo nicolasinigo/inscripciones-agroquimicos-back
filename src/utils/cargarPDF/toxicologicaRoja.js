@@ -5,7 +5,6 @@ const cargarToxicologicaRoja = async (req, res) => {
 
   const id_documento = req.headers["x-id_documento"];
 
-  console.log(id_documento)
 
   let connection;
 
@@ -36,9 +35,8 @@ const cargarToxicologicaRoja = async (req, res) => {
       }
     }
     {
-      const nombre_archivo = req.file.filename;
-
-      const ruta = `/uploads/toxicologicaRoja/${nombre_archivo}`;
+      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
           WHERE id_usuario = ?`;
@@ -70,7 +68,7 @@ const cargarToxicologicaRoja = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa]
+        [id_asesor, id_empresa],
       );
 
       let tipo_tramite;
@@ -85,7 +83,7 @@ const cargarToxicologicaRoja = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -99,7 +97,7 @@ const cargarToxicologicaRoja = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite]
+        [id_empresa, id_asesor, tipo_tramite],
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

@@ -1,7 +1,6 @@
 const pool = require("../config/db");
 
 const crearPago = async (req, res) => {
-  console.log(req.body);
   try {
     const { id_usuario, monto_pago, fecha_vencimiento_pago } = req.body;
 
