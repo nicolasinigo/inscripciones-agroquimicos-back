@@ -7,6 +7,7 @@ const {
   getUsuariosEmpleados,
   updateUsuarioEmpleado,
   createUsuarioEmpleado,
+  deleteUsuarioEmpleado
 } = require("../../controllers/administrarUsuariosController");
 
 const {
@@ -49,6 +50,11 @@ router.post(
   createUsuarioEmpleadoValidator,
   validateInput,
   createUsuarioEmpleado
+);
+
+router.put("/deleteEmpleado/:id_usuario",
+  verifyToken,
+  deleteUsuarioEmpleado
 );
 
 module.exports = router;
