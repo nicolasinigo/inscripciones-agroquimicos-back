@@ -177,7 +177,7 @@ const getUsuariosEmpleados = async (req, res) => {
       usuarios: respuesta,
       anterior,
       posterior,
-    };
+    };  
 
     return res.status(200).json(data);
   } catch (error) {
@@ -312,6 +312,7 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
   }
 };
 
+// Crear usuario empleados por administrador o empleado
 const createUsuarioEmpleado = async (req, res) => {
   let connection;
   try {
@@ -382,10 +383,58 @@ const createUsuarioEmpleado = async (req, res) => {
   }
 };
 
+//eliminar usuario empleados por administrador o empleado
+const deleteUsuarioEmpleado = async (req, res) => {
+  let connection;
+  try {
+    const { id_usuario } = req.params;
+    const { rol_usuario } = req.body;
+
+    if(rol_usuario !== "empleados"){
+      return res.status(403).json({
+        message: "No tienes permiso para eliminar usuarios empleados.",
+      });
+    }
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const consultaDelete = `
+      UPDATE usuarios
+      SET estado_usuario = 0
+      WHERE id_usuario = ?
+    `;
+
+    const [respuestaDelete] = await connection.query(consultaDelete, [id_usuario]);
+
+    if (respuestaDelete.affectedRows === 0) {
+      throw Object.assign(new Error("Error al intentar eliminar el usuario"), {
+        status: 400,
+      });
+    }
+
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Usuario eliminado con éxito.",
+    });
+
+  } catch (error) {
+    console.error("Error al eliminar usuario:", error);
+    if (connection) await connection.rollback();
+    return res.status(500).json({
+      message: "Error al eliminar el usuario. Inténtalo nuevamente más tarde.",
+      error: error.message,
+    });
+  } finally {
+    if (connection) connection.release();
+  }
+
+};
+
 module.exports = {
   getUsuariosEmpresa,
   getUsuariosAsesores,
   getUsuariosEmpleados,
   updateUsuarioEmpleado,
   createUsuarioEmpleado,
+  deleteUsuarioEmpleado
 };
