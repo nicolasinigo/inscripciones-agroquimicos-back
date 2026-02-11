@@ -40,8 +40,8 @@ const buscarAplicadoras = async (req, res) => {
         eo.tipo_empresa AS tipo,
         eo.subtipo_empresa AS categoria
     FROM empresas_ordenadas eo
-    JOIN pagos p ON eo.id_usuario = p.id_usuario
-    WHERE P.ESTADO_DE_PAGO != "aprobado"
+    LEFT JOIN pagos p ON eo.id_usuario = p.id_usuario
+    WHERE (p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado")
     AND eo.rn = 1
     AND eo.nombre_empresa LIKE ? 
     ORDER BY eo.nombre_empresa`;
