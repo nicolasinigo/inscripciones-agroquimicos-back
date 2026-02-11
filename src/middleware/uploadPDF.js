@@ -1,8 +1,13 @@
 const fs = require("fs");
 const { supabase } = require("../config/supabase");
+const { pool } = require("../config/db");
 
 const uploadPdf = async (req, res, next) => {
   try {
+    const id_documento = req.headers["x-id_documento"];
+
+    let fileName;
+
     if (!req.file) throw new Error("No se recibió archivo");
 
     const tipo = req.body?.tipo || req.headers["x-tipo"];
@@ -25,8 +30,20 @@ const uploadPdf = async (req, res, next) => {
     if (!folder) throw new Error("Tipo de documento inválido");
 
     const filePath = req.file.path;
-    const fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
     const fileData = fs.readFileSync(filePath);
+
+    if (id_documento) {
+      const consulta = `
+      SELECT nombre_documento
+      FROM documentos
+      WHERE id_documento = ?`;
+
+      const [rows] = await pool.query(consulta, [id_documento]);
+
+      fileName = rows[0].nombre_documento;
+    } else {
+      fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
+    }
 
     const { data, error } = await supabase.storage
       .from("documentos")
