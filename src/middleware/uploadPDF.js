@@ -1,6 +1,6 @@
 const fs = require("fs");
 const { supabase } = require("../config/supabase");
-const { pool } = require("../config/db");
+const pool = require("../config/db");
 
 const uploadPdf = async (req, res, next) => {
   try {
