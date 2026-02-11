@@ -22,6 +22,9 @@ const {
 const { validateInput } = require("../../middleware/validationMiddleware");
 
 const verifyToken = require("../../middleware/verifyToken");
+const uploadPdf = require("../../middleware/uploadPDF");
+const manejarErrorMulter = require("../../middleware/erroresMulter");
+const upload = require("../../middleware/upload");
 
 //Ruta para traer los expedientes 
 router.get(
@@ -63,7 +66,10 @@ router.get(
 router.post(
   "/ComprobantePago",
   verifyToken,
-  uploadComprobante.single("comprobante"),
+  // uploadComprobante.single("comprobante"),
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
   registrarPagoExpediente
 );
 

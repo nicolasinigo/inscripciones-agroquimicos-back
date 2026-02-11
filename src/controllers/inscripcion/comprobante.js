@@ -35,7 +35,7 @@ const cargarComprobante = async (req, res) => {
     {
       const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
       const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
-
+a
       // Buscar si es empresa
       const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ?`;
       const [respuestaEmpresa] = await pool.query(consultaEmpresa, [

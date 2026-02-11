@@ -152,7 +152,7 @@ const registrarPagoExpediente = async (req, res) => {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
+    const linkComprobante = req.supabaseData.rutaBucket;
 
     // ✅ Primero verificamos si existe un pago impago para este expediente
     const [pago] = await pool.query(
@@ -202,7 +202,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const linkComprobante = `/uploads/comprobantes/${req.file.filename}`;
+    const linkComprobante = req.supabaseData.rutaBucket;
     // Insertar nuevo registro en pagos_expedientes
 
     const nuevoPagoQuery = `
