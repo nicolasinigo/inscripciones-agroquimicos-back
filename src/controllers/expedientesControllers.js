@@ -66,7 +66,7 @@ const getExpedientesImpagos = async (req, res) => {
       return res
         .status(404)
         .json({ message: "No se encontraron expedientes impagos" });
-      }
+    }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -130,19 +130,34 @@ WHERE e.id_expediente = ?
 const estadoExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { estado, comentario } = req.body;
+    const { estado, comentario, id_empleado } = req.body;
 
     let consulta = "";
+    let accion_realizada = "";
+
+    const consultaIdPago = `SELECT
+    id_pago_expediente
+    FROM pagos_expedientes
+    WHERE id_expediente = ?`;
+
+    const [rowId] = await pool.query(consultaIdPago, [id_expediente]);
+
+    console.log(id_expediente);
+    
+
+    const id_pago_expediente = rowId[0].id_pago_expediente;
 
     if (estado === "aprobado") {
       consulta = `UPDATE pagos_expedientes 
     SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
     WHERE id_expediente = ?`;
+      accion_realizada = `Comprobante aprobado`;
     }
     if (estado === "rechazado") {
       consulta = `UPDATE pagos_expedientes 
     SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
     WHERE id_expediente = ?`;
+      accion_realizada = "Comprobante rechazado";
     }
     if (estado === "impago") {
       consulta = `UPDATE pagos_expedientes 
@@ -154,6 +169,28 @@ const estadoExpediente = async (req, res) => {
       comentario || "sin comentario",
       id_expediente,
     ]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados (
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [resMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "comprobante_multa",
+      accion_realizada,
+      id_pago_expediente,
+    ]);
+
+    if (resMovimiento.affectedRows === 0) {
+      return res
+        .status(401)
+        .json({
+          message: "Error al crear el movimiento de tipo comprobante multa",
+        });
+    }
 
     if (respuesta.affectedRows === 0) {
       return res
@@ -239,7 +276,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
 const notificarExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { notificar } = req.body;
+    const { notificar, id_empleado } = req.body;
 
     const consulta = `UPDATE expedientes 
     SET notificar = ?
@@ -258,6 +295,20 @@ const notificarExpediente = async (req, res) => {
     WHERE id_expediente = ?`;
 
     await pool.query(constultaNotificacion, [id_expediente]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    await pool.query(consultaMovimiento, [
+      id_empleado,
+      "multa",
+      "Multa notificada",
+      id_expediente,
+    ]);
 
     return res
       .status(200)
@@ -365,8 +416,9 @@ const createExpediente = async (req, res) => {
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
-      comentario_pago_expediente
-      ) VALUES (?,?,?,?,?,?)`;
+      comentario_pago_expediente,
+      nombre_comprobante
+      ) VALUES (?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
       id_expediente,
@@ -375,6 +427,7 @@ const createExpediente = async (req, res) => {
       fechaVencimientoMySQL,
       null,
       "sin comentario",
+      "",
     ]);
 
     if (respuestaPago.affectedRows === 0) {
@@ -383,16 +436,20 @@ const createExpediente = async (req, res) => {
         .json({ message: "Error al crear el pago del expediente" });
     }
 
+    const id_pago_expediente = respuestaPago.insertId;
+
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
       id_empleado,
-      tabla_afectada,
-      accion_realizada
-    ) VALUES (?,?,?)`;
+      tipo_entidad,
+      accion_realizada,
+      id_entidad
+    ) VALUES (?,?,?,?)`;
 
     await pool.query(movimientoConsulta, [
       id_usuario,
-      "expedientes",
-      `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`,
+      "multa",
+      `Creacion de la multa N° ${numero_expediente}-${letra}-${anio}`,
+      id_expediente,
     ]);
 
     return res

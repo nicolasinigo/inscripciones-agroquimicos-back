@@ -9,7 +9,7 @@ const getCursos = async (req, res) => {
               descripcion_curso,
               duracion_curso,
               modalidad_curso,
-DATE_FORMAT(fecha_inicio_curso, '%d/%m/%Y') AS fecha_inicio_curso
+              DATE_FORMAT(fecha_inicio_curso, '%d/%m/%Y') AS fecha_inicio_curso
                FROM cursos
                WHERE estado_curso = 1`;
 
@@ -64,6 +64,7 @@ DATE_FORMAT(fecha_inicio_curso, '%Y-%m-%d') AS fecha_inicio_curso
 
 const createCursos = async (req, res) => {
   const {
+    id_empleado,
     nombre_curso,
     link_imagen_curso,
     descripcion_curso,
@@ -88,6 +89,28 @@ const createCursos = async (req, res) => {
       fecha_inicio_curso,
     ]);
 
+    const id_curso = rows.insertId;
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [rowsMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "curso",
+      `Se creo el curso ${nombre_curso}`,
+      id_curso,
+    ]);
+
+    if (rowsMovimiento.affectedRows === 0) {
+      return res
+        .status(400)
+        .json({ message: "Error al crear el movimiento del curso" });
+    }
+
     if (rows.affectedRows > 0) {
       return res.status(201).json({ message: "Curso creado con exito" });
     }
@@ -103,6 +126,7 @@ const updateCursos = async (req, res) => {
   const { id } = req.params;
 
   const {
+    id_empleado,
     nombre_curso,
     link_imagen_curso,
     descripcion_curso,
@@ -131,6 +155,26 @@ const updateCursos = async (req, res) => {
       id,
     ]);
 
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [rowsMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "curso",
+      `Se edito el curso ${nombre_curso}`,
+      id,
+    ]);
+
+    if (rowsMovimiento.affectedRows === 0) {
+      return res
+        .status(400)
+        .json({ message: "Error al crear el movimiento del curso" });
+    }
+
     if (rows.affectedRows > 0) {
       return res.status(200).json({ message: "Curso actualizado con exito" });
     }
@@ -145,12 +189,43 @@ const updateCursos = async (req, res) => {
 const deleteCursos = async (req, res) => {
   const { id } = req.params;
 
+  const { id_empleado } = req.body;
+
   try {
+    const consultaNombre = `SELECT
+    nombre_curso
+    FROM cursos
+    WHERE id_curso = ?`;
+
+    const [rowsNombre] = await pool.query(consultaNombre, [id]);
+
+    const nombre_curso = rowsNombre[0].nombre_curso;
+
     const consulta = `UPDATE cursos
       set estado_curso = 0
       WHERE id_curso = ?`;
 
     const [rows] = await pool.query(consulta, [id]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [rowsMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "curso",
+      `Se elimino el curso ${nombre_curso}`,
+      id,
+    ]);
+
+    if (rowsMovimiento.affectedRows === 0) {
+      return res
+        .status(400)
+        .json({ message: "Error al crear el movimiento del curso" });
+    }
 
     if (rows.affectedRows > 0) {
       return res.status(200).json({ message: "Curso eliminado con exito" });

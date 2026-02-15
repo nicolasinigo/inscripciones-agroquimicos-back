@@ -1,10 +1,11 @@
 const path = require("path");
 const pool = require("../../config/db");
+const { supabase } = require("../../config/supabase");
 
 const getComprobante = async (req, res) => {
   try {
     const { id_pago_expediente } = req.params;
-    
+
     const consulta = `
       SELECT link_comprobante_expediente
       FROM pagos_expedientes
@@ -17,19 +18,16 @@ const getComprobante = async (req, res) => {
       return res.status(404).json({ message: "Comprobante no encontrado" });
     }
 
-    const rutaArchivo = path.join(
-      __dirname,
-      "..",
-      "..",
-      rows[0].link_comprobante_expediente
-    );
+    const rutaBucket = rows[0].link_comprobante_expediente; // ej: "asesores/miarchivo.pdf"
 
-    res.sendFile(rutaArchivo, (err) => {
-      if (err) {
-        console.error(err);
-        res.status(500).json({ message: "Error al enviar el comprobante" });
-      }
-    });
+    // Creamos URL temporal (firma por 5 minutos)
+    const { data, error } = await supabase.storage
+      .from("documentos")
+      .createSignedUrl(rutaBucket, 300); // 300 segundos = 5 minutos
+
+    if (error) throw error;
+
+    res.json({ url: data.signedUrl });
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: "Error interno del servidor" });

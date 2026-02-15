@@ -319,7 +319,6 @@ ORDER BY nombre_entidad`;
 };
 
 const getDocumentosEmpresa = async (req, res) => {
-
   try {
     const { id } = req.params;
     const { tipo } = req.body;
@@ -528,13 +527,15 @@ const updateEstadoDocumento = async (req, res) => {
     const accion = `${tipo_documento}-${nuevoEstado}`;
 
     const consultaMovimiento = `
-      INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada)
-      VALUES (?, 'documentos', ?);
+      INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada,id_entidad)
+      VALUES (?, ?, ?,?);
     `;
 
     const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
       id_empleado,
+      "documento",
       accion,
+      id_documento,
     ]);
 
     if (respuestaMovimiento.affectedRows === 0) {

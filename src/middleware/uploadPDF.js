@@ -13,6 +13,9 @@ const uploadPdf = async (req, res, next) => {
     const tipo = req.body?.tipo || req.headers["x-tipo"];
     if (!tipo) throw new Error("No se recibió el tipo de documento");
 
+    console.log(tipo);
+    
+
     const folderMap = {
       asesor_tecnico: "asesores",
       declaracion_toxicologica: "toxicologicaRoja",
@@ -24,6 +27,7 @@ const uploadPdf = async (req, res, next) => {
       toxicologicaRoja: "toxicologicaRoja",
       declaracion_CIAZT: "CIAZT",
       comprobante: "comprobantes",
+      comprobante_multa: "comprobantes_multa"
     };
 
     const folder = folderMap[tipo];
