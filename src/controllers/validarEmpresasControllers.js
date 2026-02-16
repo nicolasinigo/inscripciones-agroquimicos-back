@@ -478,6 +478,9 @@ const updateEstadoDocumento = async (req, res) => {
       id_usuario,
     } = req.body;
 
+    console.log(nuevoEstado);
+    
+
     connection = await pool.getConnection();
     await connection.beginTransaction();
 

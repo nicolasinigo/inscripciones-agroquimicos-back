@@ -1,0 +1,93 @@
+const pool = require("../../../config/db");
+
+const getInfoDocumento = async (req, res) => {
+  const { id_documento } = req.params;
+
+  try {
+    //Falta probar el monto
+    const consulta = `SELECT
+    d.nombre_documento,
+    e.nombre_empresa,
+    e.id_usuario,
+    -- monto
+    DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion,
+    d.estado_revision_documento,
+    (
+    SELECT 
+        count(*) AS veces
+    FROM movimientos_empleados me
+    JOIN documentos d ON me.id_entidad = d.id_documento WHERE tipo_entidad = "documento"
+    AND accion_realizada = "documento-rechazado" 
+    AND id_documento = ?
+    ) AS cantidad_rechazos,
+    (    SELECT 
+        d.comentario_documento AS ultimo_comentario 
+    FROM movimientos_empleados me
+    JOIN documentos d ON me.id_entidad = d.id_documento WHERE tipo_entidad = "documento"
+    AND accion_realizada = "documento-rechazado" 
+    AND id_documento = ?
+    LIMIT 1
+    ) AS ultimo_comentario
+    FROM movimientos_empleados me
+    JOIN documentos d ON d.id_documento = me.id_entidad
+    JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
+    JOIN empresas e ON e.id_empresa = a.id_empresa
+    AND d.id_documento = ?
+    LIMIT 1`;
+
+    const [rows] = await pool.query(consulta, [
+      id_documento,
+      id_documento,
+      id_documento,
+    ]);
+
+    return res.status(200).json(rows[0]);
+  } catch (error) {
+    console.log(
+      "Error al traer la info de un documento por movmiento: " + error
+    );
+    return (
+      res.status(500),
+      json({
+        message:
+          "Error al traer la info de un documento por movimientos, intentelo de nuevo mas tarde",
+      })
+    );
+  }
+};
+
+const getInfoUsuario = async (req, res) => {
+  const { id_usuario } = req.params;
+
+  try {
+    const consulta = `SELECT
+    email_usuario,
+    nombre_usuario,
+    estado_usuario
+    FROM usuarios
+    WHERE id_usuario = ?`;
+
+    const [rows] = await pool.query(consulta, [id_usuario]);
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontro el usuario o esta eliminado" });
+    }
+
+    return res.status(200).json(rows[0]);
+  } catch (error) {
+    console.log(
+      "Error al traer la info de un usuario por movimiento: " + error
+    );
+    return res.status(500).json({
+      message:
+        "Error al traer la info de un usuario por movimiento, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+module.exports = {
+  getInfoDocumento,
+  getInfoUsuario,
+};

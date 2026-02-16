@@ -232,9 +232,14 @@ const updateUsuario = (req, res) => {
 const updateUsuarioEmpleado = async (req, res, callback) => {
   let connection;
   try {
-    const { id_empleado } = req.params;
-    const { nombre_usuario, contrasena_usuario, email_usuario, id_usuario } =
-      req.body;
+    const { id_usuario } = req.params;
+    const {
+      nombre_usuario,
+      contrasena_usuario,
+      email_usuario,
+      id_empleado,
+      estado_usuario,
+    } = req.body;
 
     // Hash de la contraseña (si viene)
     const hash = contrasena_usuario
@@ -247,10 +252,16 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     let consultaUpdate = `
   UPDATE usuarios 
   SET nombre_usuario = ?, 
-      email_usuario = ?
+      email_usuario = ?,
+      estado_usuario = ?
 `;
 
-    let paramsUpdate = [nombre_usuario, email_usuario];
+console.log(id_usuario);
+console.log(id_empleado);
+
+
+
+    let paramsUpdate = [nombre_usuario, email_usuario, estado_usuario || ""];
 
     if (contrasena_usuario) {
       consultaUpdate += `, contrasena_usuario = ?`;
@@ -260,7 +271,10 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     consultaUpdate += ` WHERE id_usuario = ?`;
     paramsUpdate.push(id_usuario);
 
-    const [respuestaUpdate] = await connection.query(consultaUpdate, paramsUpdate);
+    const [respuestaUpdate] = await connection.query(
+      consultaUpdate,
+      paramsUpdate
+    );
 
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
@@ -400,14 +414,21 @@ const deleteUsuarioEmpleado = async (req, res) => {
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
+    //Consulta para traer el nombre del usuario afectado
     const traerNombre = `SELECT
     nombre_usuario
     FROM usuarios
-    WHERE id_usuario = 1`;
+    WHERE id_usuario = ?`;
 
-    const [rows] = await pool.query(traerNombre, [id_empleado]);
+    const [rows] = await pool.query(traerNombre, [id_usuario]);
 
-    const nombre_empleado = rows[0].nombre_empleado;
+    const nombre_empleado = rows[0].nombre_usuario;
+
+    if (rows[0].length === 0) {
+      return res.status(404).json({
+        message: "Error al encontrar el usuario que realizo el movimiento",
+      });
+    }
 
     const consultaDelete = `
       UPDATE usuarios
