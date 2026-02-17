@@ -670,7 +670,8 @@ FROM (
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    c.nombre_curso AS entidad_afectada 
+    c.nombre_curso AS entidad_afectada,
+    c.id_curso AS id_entidad 
     FROM movimientos_empleados me
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
@@ -694,7 +695,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado ASC
+ORDER BY me.id_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 

@@ -256,11 +256,6 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
       estado_usuario = ?
 `;
 
-console.log(id_usuario);
-console.log(id_empleado);
-
-
-
     let paramsUpdate = [nombre_usuario, email_usuario, estado_usuario || ""];
 
     if (contrasena_usuario) {

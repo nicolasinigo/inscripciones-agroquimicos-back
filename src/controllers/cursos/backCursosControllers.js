@@ -133,6 +133,7 @@ const updateCursos = async (req, res) => {
     duracion_curso,
     modalidad_curso,
     fecha_inicio_curso,
+    estado_curso,
   } = req.body;
 
   try {
@@ -142,7 +143,8 @@ const updateCursos = async (req, res) => {
      descripcion_curso = ?,
      duracion_curso = ?,
      modalidad_curso = ?,
-     fecha_inicio_curso = ?
+     fecha_inicio_curso = ?,
+     estado_curso = ?
     WHERE id_curso = ?`;
 
     const [rows] = await pool.query(consulta, [
@@ -152,6 +154,7 @@ const updateCursos = async (req, res) => {
       duracion_curso,
       modalidad_curso,
       fecha_inicio_curso,
+      estado_curso || "",
       id,
     ]);
 

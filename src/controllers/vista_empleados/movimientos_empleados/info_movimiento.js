@@ -87,7 +87,41 @@ const getInfoUsuario = async (req, res) => {
   }
 };
 
+const getInfoCurso = async (req, res) => {
+  const { id_curso } = req.params;
+
+  try {
+    const consulta = `SELECT
+    nombre_curso,
+    link_imagen_curso,
+    descripcion_curso,
+    duracion_curso,
+    modalidad_curso,
+    DATE_FORMAT(fecha_inicio_curso, '%Y-%m-%d') AS fecha_inicio_curso,
+    estado_curso
+    FROM cursos
+    WHERE id_curso = ?
+    `;
+    const [rows] = await pool.query(consulta, [id_curso]);
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontro el curso que intenta buscar" });
+    }
+
+    return res.status(200).json(rows[0]);
+  } catch (error) {
+    console.log("Error al traer la info de un curso por movimiento: " + error);
+    return res.status(500).json({
+      message:
+        "Error la traer la info de un curso por movimiento, intentalo de nuevo mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getInfoDocumento,
   getInfoUsuario,
+  getInfoCurso
 };
