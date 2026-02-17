@@ -478,9 +478,6 @@ const updateEstadoDocumento = async (req, res) => {
       id_usuario,
     } = req.body;
 
-    console.log(nuevoEstado);
-    
-
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
@@ -536,7 +533,7 @@ const updateEstadoDocumento = async (req, res) => {
 
     const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
       id_empleado,
-      "documento",
+      tipo_documento,
       accion,
       id_documento,
     ]);

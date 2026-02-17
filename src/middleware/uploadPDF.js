@@ -14,7 +14,6 @@ const uploadPdf = async (req, res, next) => {
     if (!tipo) throw new Error("No se recibió el tipo de documento");
 
     console.log(tipo);
-    
 
     const folderMap = {
       asesor_tecnico: "asesores",
@@ -27,7 +26,7 @@ const uploadPdf = async (req, res, next) => {
       toxicologicaRoja: "toxicologicaRoja",
       declaracion_CIAZT: "CIAZT",
       comprobante: "comprobantes",
-      comprobante_multa: "comprobantes_multa"
+      comprobante_multa: "comprobantes_multa",
     };
 
     const folder = folderMap[tipo];
@@ -43,8 +42,21 @@ const uploadPdf = async (req, res, next) => {
       WHERE id_documento = ?`;
 
       const [rows] = await pool.query(consulta, [id_documento]);
-
+      
       fileName = rows[0].nombre_documento;
+
+      if (tipo === "comprobantes") {
+        const regex = /-v(\d+)$/;
+        const match = fileName.match(regex);
+
+        if (match) {
+          const numeroActual = parseInt(match[1], 10);
+          return fileName.replace(regex, `-v${numeroActual + 1}`);
+        } else {
+          return `${fileName}-v1`;
+        }
+      }
+
     } else {
       fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
     }

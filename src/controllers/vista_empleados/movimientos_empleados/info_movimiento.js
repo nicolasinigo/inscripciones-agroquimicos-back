@@ -9,22 +9,22 @@ const getInfoDocumento = async (req, res) => {
     d.nombre_documento,
     e.nombre_empresa,
     e.id_usuario,
-    -- monto
+     p.monto_pago,
     DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion,
     d.estado_revision_documento,
     (
     SELECT 
         count(*) AS veces
     FROM movimientos_empleados me
-    JOIN documentos d ON me.id_entidad = d.id_documento WHERE tipo_entidad = "documento"
-    AND accion_realizada = "documento-rechazado" 
+    JOIN documentos d ON me.id_entidad = d.id_documento  
+    WHERE accion_realizada = "documento-rechazado" 
     AND id_documento = ?
     ) AS cantidad_rechazos,
     (    SELECT 
         d.comentario_documento AS ultimo_comentario 
     FROM movimientos_empleados me
-    JOIN documentos d ON me.id_entidad = d.id_documento WHERE tipo_entidad = "documento"
-    AND accion_realizada = "documento-rechazado" 
+    JOIN documentos d ON me.id_entidad = d.id_documento
+    WHERE accion_realizada = "documento-rechazado" 
     AND id_documento = ?
     LIMIT 1
     ) AS ultimo_comentario
@@ -32,8 +32,9 @@ const getInfoDocumento = async (req, res) => {
     JOIN documentos d ON d.id_documento = me.id_entidad
     JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
     JOIN empresas e ON e.id_empresa = a.id_empresa
-    AND d.id_documento = ?
-    LIMIT 1`;
+	LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE d.id_documento = ?
+    LIMIT 1;`;
 
     const [rows] = await pool.query(consulta, [
       id_documento,
@@ -123,5 +124,5 @@ const getInfoCurso = async (req, res) => {
 module.exports = {
   getInfoDocumento,
   getInfoUsuario,
-  getInfoCurso
+  getInfoCurso,
 };
