@@ -42,24 +42,28 @@ const uploadPdf = async (req, res, next) => {
       WHERE id_documento = ?`;
 
       const [rows] = await pool.query(consulta, [id_documento]);
-      
+
       fileName = rows[0].nombre_documento;
 
-      if (tipo === "comprobantes") {
+      if (tipo === "comprobante") {
+        console.log("Entre a if comprobante");
         const regex = /-v(\d+)$/;
         const match = fileName.match(regex);
 
         if (match) {
           const numeroActual = parseInt(match[1], 10);
-          return fileName.replace(regex, `-v${numeroActual + 1}`);
+          console.log("numero actual: " + numeroActual);
+
+          fileName = fileName.replace(regex, `-v${numeroActual + 1}`);
         } else {
-          return `${fileName}-v1`;
+          fileName = `${fileName}-v1`;
         }
       }
-
     } else {
       fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
     }
+
+    console.log(fileName);
 
     const { data, error } = await supabase.storage
       .from("documentos")

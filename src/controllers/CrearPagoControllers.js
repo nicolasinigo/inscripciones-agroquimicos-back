@@ -26,6 +26,8 @@ const crearPago = async (req, res) => {
 
     const nombre_usuario = rowNombre[0].nombre_usuario;
 
+    const id_pago = response.insertId
+
     const consultaMovimiento = `INSERT INTO movimientos_empleados (
     id_empleado,
     tipo_entidad,
@@ -37,7 +39,7 @@ const crearPago = async (req, res) => {
       id_empleado,
       "pago",
       `Pago creado al usuario ${nombre_usuario}`,
-      id_usuario,
+      id_pago,
     ]);
 
     if (rows.affectedRows === 0) {

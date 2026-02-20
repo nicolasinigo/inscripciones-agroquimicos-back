@@ -478,20 +478,27 @@ const updateEstadoDocumento = async (req, res) => {
       id_usuario,
     } = req.body;
 
+
+    
+    
     connection = await pool.getConnection();
     await connection.beginTransaction();
-
+    
     // ✅ Actualizar el estado del documento
     const consultaUpdate = `
-      UPDATE documentos 
-      SET estado_revision_documento = ?, 
-          comentario_documento = ?
-      WHERE id_documento = ?;
+    UPDATE documentos 
+    SET estado_revision_documento = ?, 
+    comentario_documento = ?
+    WHERE id_documento = ?;
     `;
-
+    
+    console.log(nuevoEstado); 
+    console.log(comentario_documento);
+    console.log(id_documento);
+    
     const [respuestaUpdate] = await connection.query(consultaUpdate, [
       nuevoEstado,
-      comentario_documento || null,
+      comentario_documento,
       id_documento,
     ]);
 
@@ -520,6 +527,8 @@ const updateEstadoDocumento = async (req, res) => {
     }
 
     if (cambiarEstado && cambiarEstado.affectedRows === 0) {
+      console.log("error");
+      
       throw new Error("No se pudo cambiar el estado del pago");
     }
 

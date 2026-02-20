@@ -768,7 +768,8 @@ SELECT
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    up.nombre_usuario AS entidad_afectada 
+    up.nombre_usuario AS entidad_afectada,
+    p.id_pago AS id_entidad
     FROM movimientos_empleados me
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
@@ -777,11 +778,12 @@ SELECT
 	LEFT JOIN usuarios ua 
     ON ua.id_usuario = me.id_entidad 
     AND me.tipo_entidad = 'usuario' 
+	LEFT JOIN pagos p ON p.id_pago = me.id_entidad
+    AND me.tipo_entidad = "pago"
 -- Usuario pago
 	LEFT JOIN usuarios up
-	ON up.id_usuario = me.id_entidad
+	ON up.id_usuario = p.id_usuario
     AND me.tipo_entidad = "pago"
-    LEFT JOIN pagos p ON p.id_usuario = ua.id_usuario
     WHERE me.tipo_entidad = "pago"
     `;
 
@@ -800,7 +802,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado ASC
+ORDER BY me.id_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 

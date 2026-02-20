@@ -5,6 +5,9 @@ const cargarComprobante = async (req, res) => {
 
   const id_documento = req.headers["x-id_documento"];
 
+  const id_pago = req.headers["x-id_pago"];
+
+
   let connection;
 
   try {
@@ -13,28 +16,32 @@ const cargarComprobante = async (req, res) => {
         status: 400,
       });
     }
-    if (id_documento) {
-      const consulta = `UPDATE
-      documentos
-      SET estado_revision_documento = "en revision"
-      WHERE id_documento = ? `;
+    // if (id_documento) {
+    //   const consulta = `UPDATE
+    //   documentos
+    //   SET estado_revision_documento = "en revision"
+    //   WHERE id_documento = ? `;
 
-      const [rows] = await pool.query(consulta, [id_documento]);
+    //   const [rows] = await pool.query(consulta, [id_documento]);
 
-      if (rows.affectedRows === 0) {
-        return res
-          .status(400)
-          .json({ message: "Error al actualizar el documento" });
-      }
-      {
-        return res
-          .status(200)
-          .json({ message: "Documento actualizado con exito" });
-      }
-    }
-    {
+    //   if (rows.affectedRows === 0) {
+    //     return res
+    //       .status(400)
+    //       .json({ message: "Error al actualizar el documento" });
+    //   }
+    //   {
+    //     return res
+    //       .status(200)
+    //       .json({ message: "Documento actualizado con exito" });
+    //   }
+    // }
+    // {
       const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
       const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
+
+      console.log(nombre_archivo);
+      
+
       // Buscar si es empresa
       const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ?`;
       const [respuestaEmpresa] = await pool.query(consultaEmpresa, [
@@ -68,23 +75,23 @@ const cargarComprobante = async (req, res) => {
         );
       }
 
-      // BUSCAR EL PAGO EXISTENTE MÁS RECIENTE para este usuario
-      const [resPago] = await pool.query(
-        `SELECT id_pago, monto_pago, fecha_vencimiento_pago, estado_de_pago
-         FROM pagos
-         WHERE id_usuario = ?
-         ORDER BY fecha_creacion_pago DESC
-         LIMIT 1`,
-        [id_usuario],
-      );
+      // // BUSCAR EL PAGO EXISTENTE MÁS RECIENTE para este usuario
+      // const [resPago] = await pool.query(
+      //   `SELECT id_pago, monto_pago, fecha_vencimiento_pago, estado_de_pago
+      //    FROM pagos
+      //    WHERE id_usuario = ?
+      //    ORDER BY fecha_creacion_pago DESC
+      //    LIMIT 1`,
+      //   [id_usuario],
+      // );
 
-      if (resPago.length === 0) {
-        // Decisión: si no existe pago, no permitimos subir comprobante relacionado a un pago inexistente
-        throw Object.assign(
-          new Error("No se encontró ningún pago asociado al usuario"),
-          { status: 404 },
-        );
-      }
+      // if (resPago.length === 0) {
+      //   // Decisión: si no existe pago, no permitimos subir comprobante relacionado a un pago inexistente
+      //   throw Object.assign(
+      //     new Error("No se encontró ningún pago asociado al usuario"),
+      //     { status: 404 },
+      //   );
+      // }
 
       // Determinar tipo_tramite: inscripcion o reinscripcion (según exista algún pago aprobado previo al año actual)
       let tipo_tramite = "inscripcion";
@@ -112,7 +119,7 @@ const cargarComprobante = async (req, res) => {
         if (resPagosPrevios[0].existe) {
           tipo_tramite = "reinscripcion";
         }
-      }
+      // }
 
       // === Iniciar transacción ===
       connection = await pool.getConnection();
@@ -137,10 +144,11 @@ const cargarComprobante = async (req, res) => {
 
       // Insertar documento tipo comprobante_de_pago
       const consultaDocumento = `INSERT INTO documentos
-        (id_autorizacion, tipo_documento, estado_revision_documento, nombre_documento, link_documento)
-        VALUES (?,?,?,?,?)`;
+        (id_autorizacion, id_pago, tipo_documento, estado_revision_documento, nombre_documento, link_documento)
+        VALUES (?,?,?,?,?,?)`;
       const [respuestaDocumento] = await connection.query(consultaDocumento, [
         id_autorizacion,
+        id_pago,
         "comprobante_de_pago",
         "en revision",
         nombre_archivo,

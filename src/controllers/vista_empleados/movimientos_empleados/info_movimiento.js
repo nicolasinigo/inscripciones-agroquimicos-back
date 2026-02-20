@@ -9,8 +9,7 @@ const getInfoDocumento = async (req, res) => {
     d.nombre_documento,
     e.nombre_empresa,
     e.id_usuario,
-     p.monto_pago,
-    DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion,
+    DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion, 
     d.estado_revision_documento,
     (
     SELECT 
@@ -32,7 +31,6 @@ const getInfoDocumento = async (req, res) => {
     JOIN documentos d ON d.id_documento = me.id_entidad
     JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
     JOIN empresas e ON e.id_empresa = a.id_empresa
-	LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
     WHERE d.id_documento = ?
     LIMIT 1;`;
 
@@ -40,6 +38,62 @@ const getInfoDocumento = async (req, res) => {
       id_documento,
       id_documento,
       id_documento,
+    ]);
+
+    return res.status(200).json(rows[0]);
+  } catch (error) {
+    console.log(
+      "Error al traer la info de un documento por movmiento: " + error
+    );
+    return (
+      res.status(500),
+      json({
+        message:
+          "Error al traer la info de un documento por movimientos, intentelo de nuevo mas tarde",
+      })
+    );
+  }
+};
+
+const getInfoComprobante = async (req, res) => {
+  const { id_comprobante } = req.params;
+
+  try {
+    const consulta = `SELECT
+    d.nombre_documento,
+    e.nombre_empresa,
+    e.id_usuario,
+     p.monto_pago,
+    DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion, 
+    d.estado_revision_documento,
+    (
+    SELECT 
+        count(*) AS veces
+    FROM movimientos_empleados me
+    JOIN documentos d ON me.id_entidad = d.id_documento  
+    WHERE accion_realizada = "comprobante-rechazado" 
+    AND id_documento = ?
+    ) AS cantidad_rechazos,
+    (    SELECT 
+        d.comentario_documento AS ultimo_comentario 
+    FROM movimientos_empleados me
+    JOIN documentos d ON me.id_entidad = d.id_documento
+    WHERE accion_realizada = "comprobante-rechazado" 
+    AND id_documento = ?
+    LIMIT 1
+    ) AS ultimo_comentario
+    FROM movimientos_empleados me
+    JOIN documentos d ON d.id_documento = me.id_entidad
+    JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
+    JOIN empresas e ON e.id_empresa = a.id_empresa
+	LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE d.id_documento = ?
+    LIMIT 1`;
+
+    const [rows] = await pool.query(consulta, [
+      id_comprobante,
+      id_comprobante,
+      id_comprobante,
     ]);
 
     return res.status(200).json(rows[0]);
@@ -121,8 +175,74 @@ const getInfoCurso = async (req, res) => {
   }
 };
 
+const getInfoPago = async (req, res) => {
+  const { id_pago } = req.params;
+
+  try {
+    const consultaInfo = `SELECT
+    COALESCE(e.nombre_empresa, a.nombre_y_apellido_asesor) AS entidad,
+    u.nombre_usuario,
+    p.monto_pago,
+    DATE_FORMAT(p.fecha_creacion_pago, '%d/%m/%Y') AS fecha_creacion,
+    p.estado_de_pago,
+    p.estado_pago,
+    p.motivo_cambio_pago
+    FROM pagos p 
+    LEFT JOIN usuarios u ON u.id_usuario = p.id_usuario
+    LEFT JOIN empresas e ON e.id_usuario = p.id_usuario
+    LEFT JOIN asesores a ON a.id_usuario = p.id_usuario
+    WHERE p.id_pago = ?`;
+
+    const consultaComprobantes = `SELECT 
+    doc.id_documento,    
+    doc.nombre_documento,
+    doc.estado_revision_documento,
+    (
+      SELECT count(*)
+      FROM movimientos_empleados me
+      JOIN documentos d ON me.id_entidad = d.id_documento  
+      WHERE accion_realizada = "comprobante-rechazado" 
+      AND d.id_documento = doc.id_documento
+    ) AS cantidad_rechazos,
+    (   
+      SELECT 
+      d.comentario_documento AS ultimo_comentario
+      FROM movimientos_empleados me
+      JOIN documentos d ON me.id_entidad = d.id_documento
+      WHERE accion_realizada = "comprobante-rechazado" 
+      AND id_documento = doc.id_documento
+      LIMIT 1
+    ) AS ultimo_comentario
+    FROM documentos doc WHERE id_pago = ?`;
+
+    const [rowInfo] = await pool.query(consultaInfo, [id_pago]);
+
+    const [rowComprobantes] = await pool.query(consultaComprobantes, [id_pago]);
+
+    if (rowInfo.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontro informacion del pago" });
+    }
+
+    const data = {
+      ...rowInfo[0],
+      comprobantes: rowComprobantes,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log("Error al traer la info de un pago por movimiento: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer la info de un pago por movimiento, intentelado de nuevo mas tarde",
+    });
+  }
+};
 module.exports = {
   getInfoDocumento,
+  getInfoComprobante,
   getInfoUsuario,
   getInfoCurso,
+  getInfoPago,
 };
