@@ -15,6 +15,7 @@ const CrearPagoRouter = require("./CrearPagoRouter");
 const general = require("./generales/index")
 const buscar = require("./buscar/buscarEntidades")
 const mailGlobal = require("./mailGlobal/index");
+const historial = require("./historial/Historial");
 
 router.use("/ver", ver_empresas_asesores);
 router.use("/expedientes", expedientes);
@@ -29,6 +30,7 @@ router.use("/pagar", CrearPagoRouter);
 router.use("/general",general)
 router.use("/buscar",buscar)
 router.use("/enviar", mailGlobal);
+router.use("/historial", historial);
 
 
 module.exports = router;
