@@ -476,14 +476,12 @@ const updateEstadoDocumento = async (req, res) => {
       nuevoEstado,
       comentario_documento,
       id_usuario,
+      id_pago,
     } = req.body;
 
-
-    
-    
     connection = await pool.getConnection();
     await connection.beginTransaction();
-    
+
     // ✅ Actualizar el estado del documento
     const consultaUpdate = `
     UPDATE documentos 
@@ -491,11 +489,7 @@ const updateEstadoDocumento = async (req, res) => {
     comentario_documento = ?
     WHERE id_documento = ?;
     `;
-    
-    console.log(nuevoEstado); 
-    console.log(comentario_documento);
-    console.log(id_documento);
-    
+
     const [respuestaUpdate] = await connection.query(consultaUpdate, [
       nuevoEstado,
       comentario_documento,
@@ -508,27 +502,49 @@ const updateEstadoDocumento = async (req, res) => {
 
     const consultaPago = `SELECT 1 
     FROM pagos 
-    WHERE id_usuario = ?`;
+    WHERE id_pago = ?`;
 
-    const [respuestaPago] = await connection.query(consultaPago, [id_usuario]);
+    const [respuestaPago] = await connection.query(consultaPago, [id_pago]);
 
     let cambiarEstado;
 
     if (respuestaPago.length > 0) {
-      //CAMBIAR A ESTADO PAGADO
-      const consultaEstadoPago = `
-        UPDATE pagos
-        SET estado_de_pago = 'aprobado'
-        WHERE id_usuario = ?`;
+      const consultaAprobados = `SELECT 
+      NOT EXISTS (
+      SELECT 1 
+      FROM documentos d
+      WHERE d.id_pago = ?
+      AND d.estado_revision_documento <> 'aprobado'
+      ) AS todos_aprobados;`;
 
-      const estado = await connection.query(consultaEstadoPago, id_usuario);
+      const [aprobado] = await connection.query(consultaAprobados, id_pago);
 
-      cambiarEstado = [estado];
+      if (aprobado[0].todos_aprobados === 1) {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
+          UPDATE pagos
+          SET estado_de_pago = 'aprobado'
+          WHERE id_pago = ?`;
+
+        const estado = await connection.query(consultaEstadoPago, id_pago);
+
+        cambiarEstado = [estado];
+      } else {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
+          UPDATE pagos
+          SET estado_de_pago = 'en revision'
+          WHERE id_pago = ?`;
+
+        const estado = await connection.query(consultaEstadoPago, id_pago);
+
+        cambiarEstado = [estado];
+      }
     }
 
     if (cambiarEstado && cambiarEstado.affectedRows === 0) {
       console.log("error");
-      
+
       throw new Error("No se pudo cambiar el estado del pago");
     }
 

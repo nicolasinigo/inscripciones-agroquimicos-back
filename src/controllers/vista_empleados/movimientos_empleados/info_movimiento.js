@@ -63,7 +63,8 @@ const getInfoComprobante = async (req, res) => {
     d.nombre_documento,
     e.nombre_empresa,
     e.id_usuario,
-     p.monto_pago,
+    p.monto_pago,
+    d.id_pago,
     DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion, 
     d.estado_revision_documento,
     (
@@ -197,6 +198,7 @@ const getInfoPago = async (req, res) => {
     doc.id_documento,    
     doc.nombre_documento,
     doc.estado_revision_documento,
+    doc.id_pago,
     (
       SELECT count(*)
       FROM movimientos_empleados me
