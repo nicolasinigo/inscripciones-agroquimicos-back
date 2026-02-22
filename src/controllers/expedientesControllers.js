@@ -127,47 +127,30 @@ WHERE e.id_expediente = ?
 };
 
 //cambiar estado de pago de un expediente
-const estadoExpediente = async (req, res) => {
+const estadoPagoExpediente = async (req, res) => {
   try {
-    const { id_expediente } = req.params;
+    const { id_pago_expediente } = req.params;
     const { estado, comentario, id_empleado } = req.body;
 
-    let consulta = "";
     let accion_realizada = "";
 
-    const consultaIdPago = `SELECT
-    id_pago_expediente
-    FROM pagos_expedientes
-    WHERE id_expediente = ?`;
-
-    const [rowId] = await pool.query(consultaIdPago, [id_expediente]);
-
-    console.log(id_expediente);
-    
-
-    const id_pago_expediente = rowId[0].id_pago_expediente;
+    const consulta = `UPDATE pagos_expedientes 
+    SET 
+    estado_de_pago_expediente = ?,
+    comentario_pago_expediente = ?
+    WHERE id_pago_expediente = ?`;
 
     if (estado === "aprobado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
       accion_realizada = `Comprobante aprobado`;
     }
     if (estado === "rechazado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
       accion_realizada = "Comprobante rechazado";
-    }
-    if (estado === "impago") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'impago', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
     }
 
     const [respuesta] = await pool.query(consulta, [
+      estado,
       comentario || "sin comentario",
-      id_expediente,
+      id_pago_expediente,
     ]);
 
     const consultaMovimiento = `INSERT INTO movimientos_empleados (
@@ -185,11 +168,9 @@ const estadoExpediente = async (req, res) => {
     ]);
 
     if (resMovimiento.affectedRows === 0) {
-      return res
-        .status(401)
-        .json({
-          message: "Error al crear el movimiento de tipo comprobante multa",
-        });
+      return res.status(401).json({
+        message: "Error al crear el movimiento de tipo comprobante multa",
+      });
     }
 
     if (respuesta.affectedRows === 0) {
@@ -515,7 +496,7 @@ module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
   getInfoExpediente,
-  estadoExpediente,
+  estadoPagoExpediente,
   estadoNotoficacionExpediente,
   cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,

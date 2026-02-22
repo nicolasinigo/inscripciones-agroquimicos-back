@@ -481,7 +481,8 @@ WHERE tipo_entidad = "comprobante_multa"`;
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada 
+    CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada,
+    pe.id_pago_expediente AS id_entidad
 FROM movimientos_empleados me
 LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
 LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'

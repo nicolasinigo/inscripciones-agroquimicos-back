@@ -4,7 +4,7 @@ const router = express.Router();
 const {
   getAllExpedientes,
   getInfoExpediente,
-  estadoExpediente,
+  estadoPagoExpediente,
   getExpedientesImpagos,
   estadoNotoficacionExpediente,
   cambiarMontoPagoExpediente,
@@ -51,11 +51,11 @@ router.get("/:id",
 
 //Ruta para cambiar el estado de pago de un expediente
 router.put(
-  "/estado/:id_expediente",
+  "/estado/:id_pago_expediente",
   verifyToken,
   estadoExpedienteValidator,
   validateInput,
-  estadoExpediente
+  estadoPagoExpediente
 );
 
 //ruta para cambiar el estado de notificacion de un expediente

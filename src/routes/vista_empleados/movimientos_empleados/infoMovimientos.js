@@ -8,6 +8,8 @@ const {
   getInfoCurso,
   getInfoPago,
   getInfoComprobante,
+  getinfo,
+  getInfoComprobanteMulta,
 } = require("../../../controllers/vista_empleados/movimientos_empleados/info_movimiento");
 
 //Ruta para traer info de un documento
@@ -24,5 +26,12 @@ router.get("/curso/:id_curso", verifyToken, getInfoCurso);
 
 //Ruta para traer info de un pago
 router.get("/pago/:id_pago", verifyToken, getInfoPago);
+
+//Ruta para traer info de un comprobante de multa
+router.get(
+  "/comprobante_multa/:id_comprobante",
+  verifyToken,
+  getInfoComprobanteMulta
+);
 
 module.exports = router;

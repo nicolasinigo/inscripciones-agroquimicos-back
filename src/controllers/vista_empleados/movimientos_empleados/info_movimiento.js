@@ -241,10 +241,58 @@ const getInfoPago = async (req, res) => {
     });
   }
 };
+
+const getInfoComprobanteMulta = async (req, res) => {
+  const { id_comprobante } = req.params;
+
+  try {
+    const consulta = `SELECT
+    -- empresa
+    e.nombre_empresa,
+    -- expediente
+    exp.numero_expediente,
+    exp.codigo_expediente,
+    exp.letra,
+    exp.anio,
+    exp.fecha_emision,
+    exp.estado_notificacion,
+    exp.asunto,
+    exp.estado_expediente,
+    -- comprobante
+    pe.nombre_comprobante,
+    pe.monto_pago_expediente,
+    pe.fecha_vencimiento_pago_expediente,
+    pe.estado_de_pago_expediente,
+    pe.link_comprobante_expediente,
+    pe.comentario_pago_expediente
+    FROM pagos_expedientes pe
+    JOIN expedientes exp ON pe.id_expediente = exp.id_expediente
+    JOIN empresas e ON e.id_empresa = exp.id_empresa
+    WHERE pe.id_pago_expediente = ?`;
+
+    const [rows] = await pool.query(consulta, id_comprobante);
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "No se encontro informacion de ese comprobante de multa",
+      });
+    }
+
+    return res.status(200).json(rows[0]);
+  } catch (error) {
+    console.log("Error al traer la info de un comprobante de multa: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer la info de un comprobante de multa, inentelo de nuevo mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getInfoDocumento,
   getInfoComprobante,
   getInfoUsuario,
   getInfoCurso,
   getInfoPago,
+  getInfoComprobanteMulta,
 };
