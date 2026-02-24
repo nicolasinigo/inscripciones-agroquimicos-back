@@ -391,7 +391,8 @@ SELECT
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    e.nombre_empresa AS entidad_afectada 
+    e.nombre_empresa AS entidad_afectada,
+    ex.id_expediente AS id_entidad 
     FROM movimientos_empleados me
     LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad AND tipo_entidad = 'multa'
 -- 👤 Empleado que realizó el movimiento
@@ -416,7 +417,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado ASC
+ORDER BY me.id_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 

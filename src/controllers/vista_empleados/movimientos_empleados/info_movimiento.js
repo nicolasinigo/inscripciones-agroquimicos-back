@@ -288,6 +288,85 @@ const getInfoComprobanteMulta = async (req, res) => {
   }
 };
 
+const getInfoMulta = async (req, res) => {
+  const { id_multa } = req.params;
+
+  console.log(id_multa);
+
+  try {
+    const consultaInfo = `SELECT
+    -- empresa
+    e.nombre_empresa,
+    -- multa
+    ex.numero_expediente,
+    ex.codigo_expediente,
+    ex.letra,
+    ex.anio,
+    ex.fecha_emision,
+    ex.estado_notificacion,
+    ex.asunto,
+    ex.notificar,
+    ex.estado_expediente
+    FROM expedientes ex 
+    JOIN empresas e ON ex.id_empresa = e.id_empresa
+    WHERE ex.id_expediente = ?
+    `;
+
+    const consultaComprobantes = `SELECT
+    pex.id_pago_expediente,
+    pex.nombre_comprobante,
+    pex.monto_pago_expediente,
+    pex.fecha_vencimiento_pago_expediente,
+    pex.estado_de_pago_expediente,
+    pex.link_comprobante_expediente,
+    pex.comentario_pago_expediente,
+    (
+    SELECT count(*)
+    FROM movimientos_empleados me
+    JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad
+    WHERE me.tipo_entidad = "comprobante_multa"
+    AND me.id_entidad = pex.id_pago_expediente
+    AND me.accion_realizada = "comprobante-rechazado"
+    ) AS cantidad_rechazos,
+    (
+    SELECT 
+    pe.comentario_pago_expediente AS ultimo_comentario
+    FROM movimientos_empleados me
+    JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad
+    WHERE me.tipo_entidad = "comprobante_multa"
+    AND pe.id_pago_expediente = pex.id_pago_expediente
+    LIMIT 1
+    ) AS ultimo_comentario
+    FROM pagos_expedientes pex WHERE id_pago_expediente = ?
+    `;
+
+    const [rowsInfo] = await pool.query(consultaInfo, [id_multa]);
+
+    const [rowsComprobantes] = await pool.query(consultaComprobantes, [
+      id_multa,
+    ]);
+
+    if (rowsInfo.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontro informacion de la multa" });
+    }
+
+    const data = {
+      ...rowsInfo[0],
+      comprobantes: rowsComprobantes,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log("Error al traer la info de una multa: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer la info de una multa, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getInfoDocumento,
   getInfoComprobante,
@@ -295,4 +374,5 @@ module.exports = {
   getInfoCurso,
   getInfoPago,
   getInfoComprobanteMulta,
+  getInfoMulta,
 };
