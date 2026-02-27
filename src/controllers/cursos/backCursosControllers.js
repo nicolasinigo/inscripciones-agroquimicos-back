@@ -189,10 +189,12 @@ const updateCursos = async (req, res) => {
   }
 };
 
-const deleteCursos = async (req, res) => {
+const handleActivacionCurso = async (req, res) => {
   const { id } = req.params;
 
-  const { id_empleado } = req.body;
+  const { estado, id_empleado } = req.body;
+
+  console.log("estado: " + estado);
 
   try {
     const consultaNombre = `SELECT
@@ -205,10 +207,10 @@ const deleteCursos = async (req, res) => {
     const nombre_curso = rowsNombre[0].nombre_curso;
 
     const consulta = `UPDATE cursos
-      set estado_curso = 0
+      set estado_curso = ?
       WHERE id_curso = ?`;
 
-    const [rows] = await pool.query(consulta, [id]);
+    const [rows] = await pool.query(consulta, [estado, id]);
 
     const consultaMovimiento = `INSERT INTO movimientos_empleados(
     id_empleado,
@@ -217,10 +219,18 @@ const deleteCursos = async (req, res) => {
     id_entidad
     ) VALUES (?,?,?,?)`;
 
+    let accion;
+
+    if (estado === 1) {
+      accion = "activo";
+    } else if (estado === 0) {
+      accion = "desactivo";
+    }
+
     const [rowsMovimiento] = await pool.query(consultaMovimiento, [
       id_empleado,
       "curso",
-      `Se elimino el curso ${nombre_curso}`,
+      `Se ${accion} el curso ${nombre_curso}`,
       id,
     ]);
 
@@ -235,7 +245,7 @@ const deleteCursos = async (req, res) => {
     }
   } catch (error) {
     console.log("Error al eliminar el curso: " + error);
-    return res.statu(500).json({
+    return res.status(500).json({
       message: "Error al eliminar el curso intentelo de nuevo mas tarde",
     });
   }
@@ -246,5 +256,5 @@ module.exports = {
   getOneCurso,
   createCursos,
   updateCursos,
-  deleteCursos,
+  handleActivacionCurso,
 };

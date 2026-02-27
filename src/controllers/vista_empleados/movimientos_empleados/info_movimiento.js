@@ -148,6 +148,7 @@ const getInfoCurso = async (req, res) => {
 
   try {
     const consulta = `SELECT
+    id_curso,
     nombre_curso,
     link_imagen_curso,
     descripcion_curso,
@@ -290,8 +291,6 @@ const getInfoComprobanteMulta = async (req, res) => {
 
 const getInfoMulta = async (req, res) => {
   const { id_multa } = req.params;
-
-  console.log(id_multa);
 
   try {
     const consultaInfo = `SELECT

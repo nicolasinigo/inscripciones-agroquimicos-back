@@ -83,15 +83,15 @@ SELECT
         WHEN me.tipo_entidad IN ('documento', 'comprobante') 
             THEN d.id_documento
         WHEN me.tipo_entidad = 'comprobante_multa'
-            THEN ""
+            THEN pe.id_pago_expediente
         WHEN me.tipo_entidad = 'multa'
-            THEN ""
+            THEN ex.id_expediente
         WHEN me.tipo_entidad = 'usuario'
             THEN ua.id_usuario
         WHEN me.tipo_entidad = 'curso'
             THEN c.id_curso
         WHEN me.tipo_entidad = 'pago'
-            THEN up.nombre_usuario  
+            THEN p.id_pago  
     END AS id_entidad
 FROM movimientos_empleados me
 LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND me.tipo_entidad = 'documento'
@@ -101,7 +101,7 @@ LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.t
 LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
 LEFT JOIN usuarios ua ON ua.id_usuario = me.id_entidad AND me.tipo_entidad = 'usuario'
 LEFT JOIN usuarios up ON up.id_usuario = me.id_entidad AND me.tipo_entidad = 'pago'
-LEFT JOIN pagos p ON up.id_usuario = p.id_usuario AND me.tipo_entidad = "pago"
+LEFT JOIN pagos p ON me.id_entidad = p.id_pago AND me.tipo_entidad = "pago"
 LEFT JOIN cursos c ON c.id_curso = me.id_entidad AND me.tipo_entidad = 'curso'
 LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
 LEFT JOIN empresas e ON (a.id_empresa = e.id_empresa OR ex.id_empresa = e.id_empresa)
