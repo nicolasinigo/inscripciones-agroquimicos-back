@@ -8,6 +8,13 @@ const cargarComprobante = async (req, res) => {
   const id_pago = req.headers["x-id_pago"];
 
 
+  console.log("id pago: " + id_pago);
+
+  if(id_pago === "" || id_pago === undefined){
+    return res.status(400).json({message: "No se envio el id pago"})
+  }
+  
+
   let connection;
 
   try {

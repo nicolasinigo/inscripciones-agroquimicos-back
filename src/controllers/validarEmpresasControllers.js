@@ -121,14 +121,15 @@ const getEmpresasComprobantesRevision = async (req, res) => {
         e.nombre_empresa AS nombre_entidad,
         'empresa' AS tipo,
         COUNT(d.id_documento) AS documentos_en_revision,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        d.id_pago
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE (d.estado_revision_documento = 'en revision'
     OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa,d.id_pago
   
     UNION ALL
   
@@ -139,14 +140,15 @@ const getEmpresasComprobantesRevision = async (req, res) => {
         s.nombre_y_apellido_asesor AS nombre_entidad,
         'asesor' AS tipo,
         COUNT(d.id_documento) AS documentos_en_revision,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        d.id_pago
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE (d.estado_revision_documento = 'en revision'
     OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor,d.id_pago
   ) AS union_result
   ORDER BY nombre_entidad
   LIMIT 10 OFFSET ?`;
@@ -397,7 +399,8 @@ const getComprobantesEmpresa = async (req, res) => {
       d.nombre_documento,
       d.estado_revision_documento,
       d.link_documento,
-      d.id_documento
+      d.id_documento,
+      d.id_pago
     FROM documentos d
     JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
     JOIN empresas e ON a.id_empresa = e.id_empresa
@@ -479,6 +482,9 @@ const updateEstadoDocumento = async (req, res) => {
       id_pago,
     } = req.body;
 
+    console.log(id_pago);
+    
+
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
@@ -500,46 +506,41 @@ const updateEstadoDocumento = async (req, res) => {
       throw new Error("No se encontró el documento o no se pudo actualizar");
     }
 
-    const consultaPago = `SELECT 1 
-    FROM pagos 
-    WHERE id_pago = ?`;
+    //Consulta para saber si tiene todos los comprobantes aprobados
+    const consultaAprobados = `SELECT EXISTS (
+    SELECT 1
+    FROM pagos p
+    JOIN documentos d ON d.id_pago = p.id_pago
+    WHERE d.estado_revision_documento = 'aprobado'
+    AND p.id_pago = ?
+    ) AS aprobados;`;
 
-    const [respuestaPago] = await connection.query(consultaPago, [id_pago]);
+    const [rowsAprobados] = await connection.query(consultaAprobados, [
+      id_pago,
+    ]);
 
     let cambiarEstado;
 
-    if (respuestaPago.length > 0) {
-      const consultaAprobados = `SELECT 
-      NOT EXISTS (
-      SELECT 1 
-      FROM documentos d
-      WHERE d.id_pago = ?
-      AND d.estado_revision_documento <> 'aprobado'
-      ) AS todos_aprobados;`;
-
-      const [aprobado] = await connection.query(consultaAprobados, id_pago);
-
-      if (aprobado[0].todos_aprobados === 1) {
-        //CAMBIAR A ESTADO PAGADO
-        const consultaEstadoPago = `
+    if (rowsAprobados[0].aprobados === 1) {
+      //CAMBIAR A ESTADO PAGADO
+      const consultaEstadoPago = `
           UPDATE pagos
           SET estado_de_pago = 'aprobado'
           WHERE id_pago = ?`;
 
-        const estado = await connection.query(consultaEstadoPago, id_pago);
+      const estado = await connection.query(consultaEstadoPago, id_pago);
 
-        cambiarEstado = [estado];
-      } else {
-        //CAMBIAR A ESTADO PAGADO
-        const consultaEstadoPago = `
+      cambiarEstado = [estado];
+    } else {
+      //CAMBIAR A ESTADO PAGADO
+      const consultaEstadoPago = `
           UPDATE pagos
           SET estado_de_pago = 'en revision'
           WHERE id_pago = ?`;
 
-        const estado = await connection.query(consultaEstadoPago, id_pago);
+      const estado = await connection.query(consultaEstadoPago, id_pago);
 
-        cambiarEstado = [estado];
-      }
+      cambiarEstado = [estado];
     }
 
     if (cambiarEstado && cambiarEstado.affectedRows === 0) {
