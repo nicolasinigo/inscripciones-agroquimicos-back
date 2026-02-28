@@ -319,7 +319,6 @@ ORDER BY nombre_entidad`;
 };
 
 const getDocumentosEmpresa = async (req, res) => {
-
   try {
     const { id } = req.params;
     const { tipo } = req.body;
@@ -477,6 +476,7 @@ const updateEstadoDocumento = async (req, res) => {
       nuevoEstado,
       comentario_documento,
       id_usuario,
+      id_pago,
     } = req.body;
 
     connection = await pool.getConnection();
@@ -484,15 +484,15 @@ const updateEstadoDocumento = async (req, res) => {
 
     // ✅ Actualizar el estado del documento
     const consultaUpdate = `
-      UPDATE documentos 
-      SET estado_revision_documento = ?, 
-          comentario_documento = ?
-      WHERE id_documento = ?;
+    UPDATE documentos 
+    SET estado_revision_documento = ?, 
+    comentario_documento = ?
+    WHERE id_documento = ?;
     `;
 
     const [respuestaUpdate] = await connection.query(consultaUpdate, [
       nuevoEstado,
-      comentario_documento || null,
+      comentario_documento,
       id_documento,
     ]);
 
@@ -502,25 +502,49 @@ const updateEstadoDocumento = async (req, res) => {
 
     const consultaPago = `SELECT 1 
     FROM pagos 
-    WHERE id_usuario = ?`;
+    WHERE id_pago = ?`;
 
-    const [respuestaPago] = await connection.query(consultaPago, [id_usuario]);
+    const [respuestaPago] = await connection.query(consultaPago, [id_pago]);
 
     let cambiarEstado;
 
     if (respuestaPago.length > 0) {
-      //CAMBIAR A ESTADO PAGADO
-      const consultaEstadoPago = `
-        UPDATE pagos
-        SET estado_de_pago = 'aprobado'
-        WHERE id_usuario = ?`;
+      const consultaAprobados = `SELECT 
+      NOT EXISTS (
+      SELECT 1 
+      FROM documentos d
+      WHERE d.id_pago = ?
+      AND d.estado_revision_documento <> 'aprobado'
+      ) AS todos_aprobados;`;
 
-      const estado = await connection.query(consultaEstadoPago, id_usuario);
+      const [aprobado] = await connection.query(consultaAprobados, id_pago);
 
-      cambiarEstado = [estado];
+      if (aprobado[0].todos_aprobados === 1) {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
+          UPDATE pagos
+          SET estado_de_pago = 'aprobado'
+          WHERE id_pago = ?`;
+
+        const estado = await connection.query(consultaEstadoPago, id_pago);
+
+        cambiarEstado = [estado];
+      } else {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
+          UPDATE pagos
+          SET estado_de_pago = 'en revision'
+          WHERE id_pago = ?`;
+
+        const estado = await connection.query(consultaEstadoPago, id_pago);
+
+        cambiarEstado = [estado];
+      }
     }
 
     if (cambiarEstado && cambiarEstado.affectedRows === 0) {
+      console.log("error");
+
       throw new Error("No se pudo cambiar el estado del pago");
     }
 
@@ -528,13 +552,15 @@ const updateEstadoDocumento = async (req, res) => {
     const accion = `${tipo_documento}-${nuevoEstado}`;
 
     const consultaMovimiento = `
-      INSERT INTO movimientos_empleados (id_empleado, tabla_afectada, accion_realizada)
-      VALUES (?, 'documentos', ?);
+      INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada,id_entidad)
+      VALUES (?, ?, ?,?);
     `;
 
     const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
       id_empleado,
+      tipo_documento,
       accion,
+      id_documento,
     ]);
 
     if (respuestaMovimiento.affectedRows === 0) {

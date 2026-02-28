@@ -40,20 +40,29 @@ const estadoInscripcion = async (req, res) => {
       // Obtener todos los documentos con tipo y estado
       const [resDocumentos] = await pool.query(
         `SELECT
-          d.id_documento, 
-          d.tipo_documento,
-          d.estado_revision_documento,
-          d.comentario_documento,
-          SUBSTRING_INDEX(
-            SUBSTRING_INDEX(d.nombre_documento, '-tecnico-', -1),
-            '_',
-            1
-          ) AS nombre_asesor
-        FROM documentos d
-        JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
-        WHERE a.id_empresa = ?`,
-        [id_empresa]
+    d.id_documento, 
+    d.tipo_documento,
+    d.estado_revision_documento,
+    d.comentario_documento,
+    d.nombre_documento
+FROM documentos d
+JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
+WHERE a.id_empresa = ?
+AND (
+    d.tipo_documento <> 'comprobante_de_pago'
+    OR d.id_documento = (
+        SELECT MAX(d2.id_documento)
+        FROM documentos d2
+        JOIN autorizaciones a2 ON a2.id_autorizacion = d2.id_autorizacion
+        WHERE a2.id_empresa = ?
+        AND d2.tipo_documento = 'comprobante_de_pago'
+    )
+);
+`,
+        [id_empresa, id_empresa]
       );
+
+      console.log(id_empresa);
 
       documentos = resDocumentos;
 
@@ -89,7 +98,11 @@ const estadoInscripcion = async (req, res) => {
 
       // Obtener información del último pago del usuario (si existe)
       const [resPago] = await pool.query(
-        `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago
+        `SELECT 
+        monto_pago, 
+        fecha_vencimiento_pago, 
+        estado_de_pago,
+        id_pago
          FROM pagos
          WHERE id_usuario = ?
          ORDER BY fecha_creacion_pago DESC

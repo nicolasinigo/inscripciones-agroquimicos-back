@@ -66,7 +66,7 @@ const getExpedientesImpagos = async (req, res) => {
       return res
         .status(404)
         .json({ message: "No se encontraron expedientes impagos" });
-      }
+    }
 
     return res.status(200).json(respuesta);
   } catch (error) {
@@ -127,33 +127,51 @@ WHERE e.id_expediente = ?
 };
 
 //cambiar estado de pago de un expediente
-const estadoExpediente = async (req, res) => {
+const estadoPagoExpediente = async (req, res) => {
   try {
-    const { id_expediente } = req.params;
-    const { estado, comentario } = req.body;
+    const { id_pago_expediente } = req.params;
+    const { estado, comentario, id_empleado } = req.body;
 
-    let consulta = "";
+    let accion_realizada = "";
+
+    const consulta = `UPDATE pagos_expedientes 
+    SET 
+    estado_de_pago_expediente = ?,
+    comentario_pago_expediente = ?
+    WHERE id_pago_expediente = ?`;
 
     if (estado === "aprobado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
+      accion_realizada = `Comprobante-aprobado`;
     }
     if (estado === "rechazado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
-    }
-    if (estado === "impago") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'impago', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
+      accion_realizada = "Comprobante-rechazado";
     }
 
     const [respuesta] = await pool.query(consulta, [
+      estado,
       comentario || "sin comentario",
-      id_expediente,
+      id_pago_expediente,
     ]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados (
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [resMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "comprobante_multa",
+      accion_realizada,
+      id_pago_expediente,
+    ]);
+
+    if (resMovimiento.affectedRows === 0) {
+      return res.status(401).json({
+        message: "Error al crear el movimiento de tipo comprobante multa",
+      });
+    }
 
     if (respuesta.affectedRows === 0) {
       return res
@@ -239,7 +257,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
 const notificarExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { notificar } = req.body;
+    const { notificar, id_empleado } = req.body;
 
     const consulta = `UPDATE expedientes 
     SET notificar = ?
@@ -258,6 +276,28 @@ const notificarExpediente = async (req, res) => {
     WHERE id_expediente = ?`;
 
     await pool.query(constultaNotificacion, [id_expediente]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    let accion;
+
+    if (notificar === 0) {
+      accion = "cancelacion de la notificacion";
+    } else if (notificar === 1) {
+      accion = "multa notificada";
+    }
+
+    await pool.query(consultaMovimiento, [
+      id_empleado,
+      "multa",
+      accion,
+      id_expediente,
+    ]);
 
     return res
       .status(200)
@@ -365,8 +405,9 @@ const createExpediente = async (req, res) => {
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
-      comentario_pago_expediente
-      ) VALUES (?,?,?,?,?,?)`;
+      comentario_pago_expediente,
+      nombre_comprobante
+      ) VALUES (?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
       id_expediente,
@@ -375,6 +416,7 @@ const createExpediente = async (req, res) => {
       fechaVencimientoMySQL,
       null,
       "sin comentario",
+      "",
     ]);
 
     if (respuestaPago.affectedRows === 0) {
@@ -383,16 +425,20 @@ const createExpediente = async (req, res) => {
         .json({ message: "Error al crear el pago del expediente" });
     }
 
+    const id_pago_expediente = respuestaPago.insertId;
+
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
       id_empleado,
-      tabla_afectada,
-      accion_realizada
-    ) VALUES (?,?,?)`;
+      tipo_entidad,
+      accion_realizada,
+      id_entidad
+    ) VALUES (?,?,?,?)`;
 
     await pool.query(movimientoConsulta, [
       id_usuario,
-      "expedientes",
-      `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`,
+      "multa",
+      `Creacion de la multa N° ${numero_expediente}-${letra}-${anio}`,
+      id_expediente,
     ]);
 
     return res
@@ -454,15 +500,137 @@ const getBuscadorExpedientes = async (req, res) => {
   }
 };
 
+const handleActivacion = async (req, res) => {
+  const { id_multa } = req.params;
+  const { estado, accion, id_empleado } = req.body;
+  try {
+    const consulta = `UPDATE expedientes
+    SET estado_expediente = ?
+    WHERE id_expediente = ?`;
+
+    const [rows] = await pool.query(consulta, [estado, id_multa]);
+
+    if (rows.affectedRows === 0) {
+      return res.status(400).json({ message: `Error al ${accion} la multa` });
+    }
+
+    const consultaMovmimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES(?,?,?,?)`;
+
+    const [rowsMovimiento] = await pool.query(consultaMovmimiento, [
+      id_empleado,
+      "multa",
+      `${accion}-multa`,
+      id_multa,
+    ]);
+
+    if (rowsMovimiento.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ message: "Error al crear el movimiento del empleado" });
+    }
+
+    let accion2;
+
+    if (accion === "activar") {
+      accion2 = "activada";
+    } else if (accion === "desactivar") {
+      accion2 = "desactivada";
+    }
+
+    return res.status(200).json({ message: `Multa ${accion2} con exito` });
+  } catch (error) {
+    console.log(`Error al ${accion} el expediente: ` + error);
+    return res.status(500).json({
+      message: `Error al ${accion} el expediente, intentelo de nuevo mas tarde`,
+    });
+  }
+};
+
+const editarExpediente = async (req, res) => {
+  const { id_expediente } = req.params;
+  const {
+    letra,
+    numero_expediente,
+    codigo_expediente,
+    anio,
+    estado_notificacion,
+    asunto,
+    id_empleado,
+  } = req.body;
+
+  try {
+    const consulta = `UPDATE expedientes SET
+    letra = ?,
+    numero_expediente = ?,
+    codigo_expediente = ?,
+    anio = ?,
+    estado_notificacion = ?,
+    asunto = ?
+    WHERE id_expediente = ?
+    `;
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)
+    `;
+
+    const [rows] = await pool.query(consulta, [
+      letra,
+      numero_expediente,
+      codigo_expediente,
+      anio,
+      estado_notificacion,
+      asunto,
+      id_expediente,
+    ]);
+
+    const [rowsMovimientos] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "multa",
+      "editar-multa",
+      id_expediente,
+    ]);
+
+    if (rows.affectedRows === 0) {
+      return res.status(400).json({ message: "Error al editar el expediente" });
+    }
+
+    if (rowsMovimientos.affectedRows === 0) {
+      return res
+        .status(400)
+        .json({ message: "Error al crear el movimiento del empleado" });
+    }
+
+    return res
+      .status(200)
+      .json({ message: "Expediente actualizado con exito" });
+  } catch (error) {
+    console.log("Error al editar el expediente, error: " + error);
+    return res.status(500).json({
+      message: "Error al editar el expediente, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
   getInfoExpediente,
-  estadoExpediente,
+  estadoPagoExpediente,
   estadoNotoficacionExpediente,
   cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente,
   notificarExpediente,
   getBuscadorExpedientes,
+  handleActivacion,
+  editarExpediente,
 };

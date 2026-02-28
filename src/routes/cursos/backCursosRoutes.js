@@ -5,7 +5,7 @@ const {
   getOneCurso,
   createCursos,
   updateCursos,
-  deleteCursos,
+  handleActivacionCurso,
 } = require("../../controllers/cursos/backCursosControllers");
 const verifyToken = require("../../middleware/verifyToken");
 
@@ -22,6 +22,6 @@ router.post("/create", verifyToken, createCursos);
 router.put("/update/:id", verifyToken, updateCursos);
 
 //Ruta para eliminar un curso
-router.put("/delete/:id", verifyToken, deleteCursos);
+router.put("/activacion/:id", verifyToken, handleActivacionCurso);
 
 module.exports = router;
