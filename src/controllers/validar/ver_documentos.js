@@ -1,41 +1,71 @@
 const pool = require("../../config/db");
 
+//Funcion para traer todos los documentos por año
 const getDocumentos = async (req, res) => {
   const { id_entidad, tipo, anio } = req.body;
 
   try {
     let consulta;
 
-    if (tipo === "comercializadora" || tipo === "aplicadora") {
+    if (
+      tipo === "comercializadora" ||
+      tipo === "aplicadora" ||
+      tipo === "empresa"
+    ) {
       consulta = `
-        SELECT
-          d.id_documento,
-          d.tipo_documento,
-          d.nombre_documento,
-          d.comentario_documento
-        FROM documentos d
-        JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-        JOIN empresas e ON e.id_empresa = a.id_empresa
-        WHERE e.id_empresa = ?
-        AND YEAR(d.fecha_creacion_documento) = ?`;
+          SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM empresas e
+    JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+    JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
+    WHERE e.id_empresa = ?
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
     }
 
     if (tipo === "asesor") {
       consulta = `
-    SELECT
-        d.id_documento,
-        d.tipo_documento,
-        d.nombre_documento,
-        d.comentario_documento
-    FROM documentos d
-    JOIN autorizaciones au ON d.id_autorizacion = au.id_autorizacion
-    JOIN asesores a ON a.id_asesor = au.id_asesor
+   SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM asesores a
+    JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+    JOIN documentos d ON d.id_autorizacion = au.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
     WHERE a.id_asesor = ?
-    AND YEAR(d.fecha_creacion_documento) = ?`;
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
     }
 
     if (!tipo) {
-
       return res.status(400).json({
         message: "Error al traer documentos intentelo de nuevo mas tarde",
       });
@@ -48,7 +78,6 @@ const getDocumentos = async (req, res) => {
         messaeg: "No se encontraron documentos para el año seleccionado",
       });
     }
-
 
     return res.status(200).json(rows);
   } catch (error) {

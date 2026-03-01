@@ -482,9 +482,6 @@ const updateEstadoDocumento = async (req, res) => {
       id_pago,
     } = req.body;
 
-    console.log(id_pago);
-    
-
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
@@ -506,47 +503,47 @@ const updateEstadoDocumento = async (req, res) => {
       throw new Error("No se encontró el documento o no se pudo actualizar");
     }
 
-    //Consulta para saber si tiene todos los comprobantes aprobados
-    const consultaAprobados = `SELECT EXISTS (
-    SELECT 1
-    FROM pagos p
-    JOIN documentos d ON d.id_pago = p.id_pago
-    WHERE d.estado_revision_documento = 'aprobado'
-    AND p.id_pago = ?
-    ) AS aprobados;`;
+    if (id_pago) {
+      //Consulta para saber si tiene todos los comprobantes aprobados
+      const consultaAprobados = `SELECT EXISTS (
+        SELECT 1
+        FROM pagos p
+        JOIN documentos d ON d.id_pago = p.id_pago
+        WHERE d.estado_revision_documento = 'aprobado'
+        AND p.id_pago = ?
+        ) AS aprobados;`;
 
-    const [rowsAprobados] = await connection.query(consultaAprobados, [
-      id_pago,
-    ]);
+      const [rowsAprobados] = await connection.query(consultaAprobados, [
+        id_pago,
+      ]);
 
-    let cambiarEstado;
+      let cambiarEstado;
 
-    if (rowsAprobados[0].aprobados === 1) {
-      //CAMBIAR A ESTADO PAGADO
-      const consultaEstadoPago = `
+      if (rowsAprobados[0].aprobados === 1) {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
           UPDATE pagos
           SET estado_de_pago = 'aprobado'
           WHERE id_pago = ?`;
 
-      const estado = await connection.query(consultaEstadoPago, id_pago);
+        const estado = await connection.query(consultaEstadoPago, id_pago);
 
-      cambiarEstado = [estado];
-    } else {
-      //CAMBIAR A ESTADO PAGADO
-      const consultaEstadoPago = `
+        cambiarEstado = [estado];
+      } else {
+        //CAMBIAR A ESTADO PAGADO
+        const consultaEstadoPago = `
           UPDATE pagos
           SET estado_de_pago = 'en revision'
           WHERE id_pago = ?`;
 
-      const estado = await connection.query(consultaEstadoPago, id_pago);
+        const estado = await connection.query(consultaEstadoPago, id_pago);
 
-      cambiarEstado = [estado];
-    }
+        cambiarEstado = [estado];
+      }
 
-    if (cambiarEstado && cambiarEstado.affectedRows === 0) {
-      console.log("error");
-
-      throw new Error("No se pudo cambiar el estado del pago");
+      if (cambiarEstado && cambiarEstado.affectedRows === 0) {
+        throw new Error("No se pudo cambiar el estado del pago");
+      }
     }
 
     // ✅ Crear movimiento del empleado
@@ -591,6 +588,79 @@ const updateEstadoDocumento = async (req, res) => {
   }
 };
 
+const getAllDocumentosByEntidad = async (req, res) => {
+  const { id_entidad } = req.params;
+  const { tipo,anio } = req.body;
+
+  try {
+    let consulta;
+    if (tipo === "empresa") {
+      consulta = ` SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM asesores a
+    JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+    JOIN documentos d ON d.id_autorizacion = au.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
+    WHERE a.id_asesor = ?
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
+    } else if (tipo === "asesor") {
+      consulta = `SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM asesores a
+    JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+    JOIN documentos d ON d.id_autorizacion = au.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
+    WHERE a.id_asesor = ?
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
+    }
+
+    const [rows] = await pool.query(consulta, [id_entidad,anio]);
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron documentos para la entidad" });
+    }
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer todos los documentos de una entidad: " + error);
+    return res
+      .status(500)
+      .json({ message: "Error al traer todos los documentos de una entidad" });
+  }
+};
+
 module.exports = {
   getEmpresasDocumentosRevision,
   getEmpresasComprobantesRevision,
@@ -598,4 +668,5 @@ module.exports = {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
+  getAllDocumentosByEntidad,
 };

@@ -316,16 +316,32 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
-    const consulta = `SELECT
+    const consulta = `SELECT *
+FROM (
+    SELECT 
         e.id_expediente,
         e.numero_expediente,
         e.codigo_expediente,
         e.letra,
         e.anio,
         e.fecha_emision,
-        e.estado_notificacion
-      FROM expedientes e
-      WHERE e.id_empresa = ? and notificar = 1`;
+        e.estado_notificacion,
+        u.nombre_usuario,
+        me.fecha_creacion_movimiento_empleado,
+        ROW_NUMBER() OVER (
+            PARTITION BY e.id_expediente
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM expedientes e
+    LEFT JOIN movimientos_empleados me
+        ON me.id_entidad = e.id_expediente
+        AND me.tipo_entidad = 'multa'
+    LEFT JOIN usuarios u 
+        ON u.id_usuario = me.id_empleado
+    WHERE e.id_empresa = 6
+      AND e.notificar = 1
+) t
+WHERE rn = 1 OR rn IS NULL;`;
     const [respuesta] = await pool.query(consulta, [id_empresa]);
 
     if (respuesta.length === 0) {
