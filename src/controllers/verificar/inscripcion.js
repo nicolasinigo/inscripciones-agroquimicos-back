@@ -172,7 +172,7 @@ AND (
 
       // Obtener información del último pago del usuario (si existe)
       const [resPago] = await pool.query(
-        `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago
+        `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago, id_pago
          FROM pagos
          WHERE id_usuario = ?
          ORDER BY fecha_creacion_pago DESC
@@ -187,6 +187,7 @@ AND (
       } else {
         pago = null;
       }
+
 
       return res.status(200).json({
         mostrar,

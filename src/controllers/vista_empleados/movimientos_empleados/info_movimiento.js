@@ -61,34 +61,42 @@ const getInfoComprobante = async (req, res) => {
   try {
     const consulta = `SELECT
     d.nombre_documento,
-    e.nombre_empresa,
-    e.id_usuario,
+    COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor) AS nombre_entidad,
+    COALESCE(e.id_usuario, ase.id_usuario) AS id_usuario,
     p.monto_pago,
     d.id_pago,
     DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion, 
     d.estado_revision_documento,
+
     (
-    SELECT 
-        count(*) AS veces
-    FROM movimientos_empleados me
-    JOIN documentos d ON me.id_entidad = d.id_documento  
-    WHERE accion_realizada = "comprobante-rechazado" 
-    AND id_documento = ?
+        SELECT count(*)
+        FROM movimientos_empleados me2
+        JOIN documentos d2 ON me2.id_entidad = d2.id_documento  
+        WHERE me2.accion_realizada = "comprobante-rechazado" 
+        AND d2.id_documento = ?
     ) AS cantidad_rechazos,
-    (    SELECT 
-        d.comentario_documento AS ultimo_comentario 
-    FROM movimientos_empleados me
-    JOIN documentos d ON me.id_entidad = d.id_documento
-    WHERE accion_realizada = "comprobante-rechazado" 
-    AND id_documento = ?
-    LIMIT 1
+
+    (
+        SELECT d2.comentario_documento
+        FROM movimientos_empleados me3
+        JOIN documentos d2 ON me3.id_entidad = d2.id_documento
+        WHERE me3.accion_realizada = "comprobante-rechazado" 
+        AND d2.id_documento = ?
+        ORDER BY me3.fecha_creacion_movimiento_empleado DESC
+        LIMIT 1
     ) AS ultimo_comentario
-    FROM movimientos_empleados me
-    JOIN documentos d ON d.id_documento = me.id_entidad
-    JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
-    JOIN empresas e ON e.id_empresa = a.id_empresa
-	LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE d.id_documento = ?
+
+FROM movimientos_empleados me
+JOIN documentos d ON d.id_documento = me.id_entidad
+JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
+
+LEFT JOIN empresas e ON e.id_empresa = a.id_empresa
+LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
+
+LEFT JOIN pagos p 
+    ON p.id_usuario = COALESCE(e.id_usuario, ase.id_usuario)
+
+WHERE d.id_documento = ?
     LIMIT 1`;
 
     const [rows] = await pool.query(consulta, [

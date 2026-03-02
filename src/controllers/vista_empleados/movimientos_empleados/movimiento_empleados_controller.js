@@ -58,54 +58,117 @@ FROM (
 
     let consulta = `
 SELECT
-	me.id_movimiento_empleado,
+    me.id_movimiento_empleado,
     ue.nombre_usuario AS empleado,
     me.tipo_entidad,
+
     DATE_FORMAT(
-    CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
-    '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
+        CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
+        '%d/%m/%Y %H:%i'
+    ) AS fecha_creacion_movimiento,
+
     me.accion_realizada,
+
     CASE
-        WHEN me.tipo_entidad IN ('documento', 'comprobante') 
-            THEN CONCAT(d.nombre_documento, ' - ', e.nombre_empresa)
-        WHEN me.tipo_entidad = 'comprobante_multa'
-            THEN CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa)
-        WHEN me.tipo_entidad = 'multa'
-            THEN e.nombre_empresa
-        WHEN me.tipo_entidad = 'usuario'
-            THEN ua.nombre_usuario
-        WHEN me.tipo_entidad = 'curso'
-            THEN c.nombre_curso
-        WHEN me.tipo_entidad = 'pago'
-            THEN up.nombre_usuario  
-    END AS entidad_afectada ,
+        WHEN me.tipo_entidad IN ('documento','comprobante') THEN
+            CONCAT(
+                d.nombre_documento,
+                ' - ',
+                COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor)
+            )
+
+        WHEN me.tipo_entidad = 'comprobante_multa' THEN
+            CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa)
+
+        WHEN me.tipo_entidad = 'multa' THEN
+            e.nombre_empresa
+
+        WHEN me.tipo_entidad = 'usuario' THEN
+            ua.nombre_usuario
+
+        WHEN me.tipo_entidad = 'curso' THEN
+            c.nombre_curso
+
+        WHEN me.tipo_entidad = 'pago' THEN
+            up.nombre_usuario
+    END AS entidad_afectada,
+
     CASE
-        WHEN me.tipo_entidad IN ('documento', 'comprobante') 
-            THEN d.id_documento
-        WHEN me.tipo_entidad = 'comprobante_multa'
-            THEN pe.id_pago_expediente
-        WHEN me.tipo_entidad = 'multa'
-            THEN ex.id_expediente
-        WHEN me.tipo_entidad = 'usuario'
-            THEN ua.id_usuario
-        WHEN me.tipo_entidad = 'curso'
-            THEN c.id_curso
-        WHEN me.tipo_entidad = 'pago'
-            THEN p.id_pago  
+        WHEN me.tipo_entidad IN ('documento','comprobante') THEN
+            d.id_documento
+
+        WHEN me.tipo_entidad = 'comprobante_multa' THEN
+            pe.id_pago_expediente
+
+        WHEN me.tipo_entidad = 'multa' THEN
+            ex.id_expediente
+
+        WHEN me.tipo_entidad = 'usuario' THEN
+            ua.id_usuario
+
+        WHEN me.tipo_entidad = 'curso' THEN
+            c.id_curso
+
+        WHEN me.tipo_entidad = 'pago' THEN
+            p.id_pago
     END AS id_entidad
+
 FROM movimientos_empleados me
-LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND me.tipo_entidad = 'documento'
-LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad AND me.tipo_entidad = 'multa'
-LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
-LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
-LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
-LEFT JOIN usuarios ua ON ua.id_usuario = me.id_entidad AND me.tipo_entidad = 'usuario'
-LEFT JOIN usuarios up ON up.id_usuario = me.id_entidad AND me.tipo_entidad = 'pago'
-LEFT JOIN pagos p ON me.id_entidad = p.id_pago AND me.tipo_entidad = "pago"
-LEFT JOIN cursos c ON c.id_curso = me.id_entidad AND me.tipo_entidad = 'curso'
-LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-LEFT JOIN empresas e ON (a.id_empresa = e.id_empresa OR ex.id_empresa = e.id_empresa)
-LEFT JOIN empresas ep ON ep.id_empresa = exp.id_empresa
+
+-- Documento / Comprobante
+LEFT JOIN documentos d
+    ON d.id_documento = me.id_entidad
+    AND me.tipo_entidad IN ('documento','comprobante')
+
+LEFT JOIN autorizaciones a
+    ON a.id_autorizacion = d.id_autorizacion
+
+LEFT JOIN empresas e
+    ON (a.id_empresa = e.id_empresa)
+
+LEFT JOIN asesores ase
+    ON ase.id_asesor = a.id_asesor
+
+-- Multa
+LEFT JOIN expedientes ex
+    ON ex.id_expediente = me.id_entidad
+    AND me.tipo_entidad = 'multa'
+
+-- Comprobante multa
+LEFT JOIN expedientes exp
+    ON exp.id_expediente = me.id_entidad
+    AND me.tipo_entidad = 'comprobante_multa'
+
+LEFT JOIN pagos_expedientes pe
+    ON pe.id_pago_expediente = me.id_entidad
+    AND me.tipo_entidad = 'comprobante_multa'
+
+LEFT JOIN empresas ep
+    ON ep.id_empresa = exp.id_empresa
+
+-- Usuario afectado
+LEFT JOIN usuarios ua
+    ON ua.id_usuario = me.id_entidad
+    AND me.tipo_entidad = 'usuario'
+
+-- Curso
+LEFT JOIN cursos c
+    ON c.id_curso = me.id_entidad
+    AND me.tipo_entidad = 'curso'
+
+-- Pago
+LEFT JOIN pagos p
+    ON p.id_pago = me.id_entidad
+    AND me.tipo_entidad = 'pago'
+
+LEFT JOIN usuarios up
+    ON up.id_usuario = p.id_usuario
+    AND me.tipo_entidad = 'pago'
+
+-- Empleado que hizo el movimiento
+LEFT JOIN usuarios ue
+    ON ue.id_usuario = me.id_empleado
+
 `;
 
     let condiciones = [];
@@ -298,15 +361,21 @@ SELECT
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    CONCAT(d.nombre_documento, ' - ', e.nombre_empresa) AS entidad_afectada,
-    d.id_documento AS id_entidad
+      CONCAT(
+        d.nombre_documento,
+        ' - ',
+        COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor)
+    ) AS entidad_afectada,
+    d.id_documento AS id_entidad,
+    d.id_autorizacion
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'comprobante'
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
     ON ue.id_usuario = me.id_empleado
     LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-    LEFT JOIN empresas e ON a.id_empresa = e.id_empresa 
+    LEFT JOIN empresas e ON a.id_empresa = e.id_empresa
+	LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
     WHERE tipo_entidad = "comprobante"
     `;
 

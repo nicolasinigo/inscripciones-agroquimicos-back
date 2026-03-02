@@ -121,14 +121,15 @@ const getEmpresasComprobantesRevision = async (req, res) => {
         e.nombre_empresa AS nombre_entidad,
         'empresa' AS tipo,
         COUNT(d.id_documento) AS documentos_en_revision,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        d.id_pago
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE (d.estado_revision_documento = 'en revision'
     OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa,d.id_pago
   
     UNION ALL
   
@@ -139,14 +140,15 @@ const getEmpresasComprobantesRevision = async (req, res) => {
         s.nombre_y_apellido_asesor AS nombre_entidad,
         'asesor' AS tipo,
         COUNT(d.id_documento) AS documentos_en_revision,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        d.id_pago
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     WHERE (d.estado_revision_documento = 'en revision'
     OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor,d.id_pago
   ) AS union_result
   ORDER BY nombre_entidad
   LIMIT 10 OFFSET ?`;
@@ -397,7 +399,8 @@ const getComprobantesEmpresa = async (req, res) => {
       d.nombre_documento,
       d.estado_revision_documento,
       d.link_documento,
-      d.id_documento
+      d.id_documento,
+      d.id_pago
     FROM documentos d
     JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion        
     JOIN empresas e ON a.id_empresa = e.id_empresa
@@ -500,26 +503,23 @@ const updateEstadoDocumento = async (req, res) => {
       throw new Error("No se encontró el documento o no se pudo actualizar");
     }
 
-    const consultaPago = `SELECT 1 
-    FROM pagos 
-    WHERE id_pago = ?`;
+    if (id_pago) {
+      //Consulta para saber si tiene todos los comprobantes aprobados
+      const consultaAprobados = `SELECT EXISTS (
+        SELECT 1
+        FROM pagos p
+        JOIN documentos d ON d.id_pago = p.id_pago
+        WHERE d.estado_revision_documento = 'aprobado'
+        AND p.id_pago = ?
+        ) AS aprobados;`;
 
-    const [respuestaPago] = await connection.query(consultaPago, [id_pago]);
+      const [rowsAprobados] = await connection.query(consultaAprobados, [
+        id_pago,
+      ]);
 
-    let cambiarEstado;
+      let cambiarEstado;
 
-    if (respuestaPago.length > 0) {
-      const consultaAprobados = `SELECT 
-      NOT EXISTS (
-      SELECT 1 
-      FROM documentos d
-      WHERE d.id_pago = ?
-      AND d.estado_revision_documento <> 'aprobado'
-      ) AS todos_aprobados;`;
-
-      const [aprobado] = await connection.query(consultaAprobados, id_pago);
-
-      if (aprobado[0].todos_aprobados === 1) {
+      if (rowsAprobados[0].aprobados === 1) {
         //CAMBIAR A ESTADO PAGADO
         const consultaEstadoPago = `
           UPDATE pagos
@@ -540,12 +540,10 @@ const updateEstadoDocumento = async (req, res) => {
 
         cambiarEstado = [estado];
       }
-    }
 
-    if (cambiarEstado && cambiarEstado.affectedRows === 0) {
-      console.log("error");
-
-      throw new Error("No se pudo cambiar el estado del pago");
+      if (cambiarEstado && cambiarEstado.affectedRows === 0) {
+        throw new Error("No se pudo cambiar el estado del pago");
+      }
     }
 
     // ✅ Crear movimiento del empleado
@@ -590,6 +588,79 @@ const updateEstadoDocumento = async (req, res) => {
   }
 };
 
+const getAllDocumentosByEntidad = async (req, res) => {
+  const { id_entidad } = req.params;
+  const { tipo,anio } = req.body;
+
+  try {
+    let consulta;
+    if (tipo === "empresa") {
+      consulta = ` SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM asesores a
+    JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+    JOIN documentos d ON d.id_autorizacion = au.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
+    WHERE a.id_asesor = ?
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
+    } else if (tipo === "asesor") {
+      consulta = `SELECT *
+FROM (
+    SELECT 
+	  u.nombre_usuario,
+      d.nombre_documento,
+      d.id_documento,
+      me.fecha_creacion_movimiento_empleado,
+      d.tipo_documento,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.tipo_documento
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM asesores a
+    JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+    JOIN documentos d ON d.id_autorizacion = au.id_autorizacion
+    JOIN movimientos_empleados me 
+        ON me.id_entidad = d.id_documento
+        AND me.tipo_entidad IN ("documento","comprobante")
+	JOIN usuarios u ON u.id_usuario = me.id_empleado
+    WHERE a.id_asesor = ?
+    AND YEAR(d.fecha_creacion_documento) = ?
+) t
+WHERE rn = 1`;
+    }
+
+    const [rows] = await pool.query(consulta, [id_entidad,anio]);
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No se encontraron documentos para la entidad" });
+    }
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer todos los documentos de una entidad: " + error);
+    return res
+      .status(500)
+      .json({ message: "Error al traer todos los documentos de una entidad" });
+  }
+};
+
 module.exports = {
   getEmpresasDocumentosRevision,
   getEmpresasComprobantesRevision,
@@ -597,4 +668,5 @@ module.exports = {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
+  getAllDocumentosByEntidad,
 };
