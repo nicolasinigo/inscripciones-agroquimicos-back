@@ -19,7 +19,7 @@ FROM (
 	  u.nombre_usuario,
       d.nombre_documento,
       d.id_documento,
-      me.fecha_creacion_movimiento_empleado,
+      DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion,
       d.tipo_documento,
         ROW_NUMBER() OVER (
             PARTITION BY d.tipo_documento
@@ -46,7 +46,7 @@ FROM (
 	  u.nombre_usuario,
       d.nombre_documento,
       d.id_documento,
-      me.fecha_creacion_movimiento_empleado,
+      DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion,
       d.tipo_documento,
         ROW_NUMBER() OVER (
             PARTITION BY d.tipo_documento

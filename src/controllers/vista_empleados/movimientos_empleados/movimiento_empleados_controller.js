@@ -197,7 +197,7 @@ LEFT JOIN usuarios ue
     consultaPaginas += `) AS movimientos`;
 
     consulta += `
-    ORDER BY me.id_movimiento_empleado DESC
+    ORDER BY me.fecha_creacion_movimiento_empleado DESC
     LIMIT 10 OFFSET ?
     `;
 
@@ -294,7 +294,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY fecha_creacion_movimiento DESC
+ORDER BY me.fecha_creacion_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 
@@ -394,7 +394,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado DESC
+ORDER BY me.fecha_creacion_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 
@@ -486,7 +486,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado DESC
+ORDER BY me.fecha_creacion_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 
@@ -575,7 +575,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado ASC
+ORDER BY me.fecha_creacion_movimiento_empleado ASC
 LIMIT 10 OFFSET ?
 `;
 
@@ -674,7 +674,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado DESC 
+ORDER BY me.fecha_creacion_movimiento_empleado DESC 
 LIMIT 10 OFFSET ?
 `;
 
@@ -765,7 +765,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado DESC
+ORDER BY me.fecha_creacion_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 
@@ -873,7 +873,7 @@ AND me.fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)) AS movi
     }
 
     consulta += `
-ORDER BY me.id_movimiento_empleado DESC
+ORDER BY me.fecha_creacion_movimiento_empleado DESC
 LIMIT 10 OFFSET ?
 `;
 

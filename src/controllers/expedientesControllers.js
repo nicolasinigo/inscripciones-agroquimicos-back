@@ -1,8 +1,25 @@
 const pool = require("../config/db");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 //traer todos los expedientes
 const getAllExpedientes = async (req, res) => {
+  let { pagina } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
+    const consultaPaginas = `
+    SELECT CEIL(COUNT(*) / 10) as total_paginas 
+    FROM (
+    SELECT 1
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    GROUP BY e.id_expediente
+    ORDER BY e.fecha_emision DESC
+    ) AS expedientes;
+    `;
+
     const consulta = `
     SELECT 
       e.id_expediente,
@@ -25,10 +42,23 @@ const getAllExpedientes = async (req, res) => {
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
     LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     GROUP BY e.id_expediente
-    ORDER BY e.fecha_emision DESC;
+    ORDER BY e.fecha_emision DESC
+    LIMIT 10 OFFSET ?
     `;
 
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -36,7 +66,7 @@ const getAllExpedientes = async (req, res) => {
     //   });
     // }
 
-    return res.status(200).json(respuesta);
+    return res.status(200).json(data);
   } catch (error) {
     console.error(error);
     return res.status(500).json({

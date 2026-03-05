@@ -28,7 +28,7 @@ const { validateInput } = require("../../middleware/validationMiddleware");
 const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los expedientes en estado de revision
-router.get("/en_revision", verifyToken, getAllExpedientes);
+router.post("/en_revision", verifyToken, getAllExpedientes);
 
 //Ruta para traer todos los expedientes impagos
 router.get("/impagos", verifyToken, getExpedientesImpagos);
