@@ -6,6 +6,7 @@ const getDocumentos = async (req, res) => {
 
   try {
     let consulta;
+    let consultaAño;
 
     if (
       tipo === "comercializadora" ||
@@ -36,6 +37,14 @@ FROM (
     AND YEAR(d.fecha_creacion_documento) = ?
 ) t
 WHERE rn = 1`;
+
+      consultaAño = `
+      SELECT
+      YEAR(d.fecha_creacion_documento) AS anio
+      FROM documentos d
+      JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
+      JOIN empresas e ON e.id_empresa = a.id_empresa
+      WHERE e.id_empresa = ?`;
     }
 
     if (tipo === "asesor") {
@@ -63,6 +72,14 @@ FROM (
     AND YEAR(d.fecha_creacion_documento) = ?
 ) t
 WHERE rn = 1`;
+
+      consultaAño = `
+SELECT
+      YEAR(d.fecha_creacion_documento) AS anio
+      FROM documentos d
+      JOIN autorizaciones au ON au.id_autorizacion = d.id_autorizacion
+      JOIN asesores a ON a.id_asesor = au.id_asesor
+      WHERE a.id_asesor = ?`;
     }
 
     if (!tipo) {
@@ -71,7 +88,12 @@ WHERE rn = 1`;
       });
     }
 
-    const [rows] = await pool.query(consulta, [id_entidad, anio]);
+    const [rowsAnio] = await pool.query(consultaAño, [id_entidad]);
+
+    let anio2 = rowsAnio[0].anio;
+    console.log("año: " + anio2);
+
+    const [rows] = await pool.query(consulta, [id_entidad, anio2]);
 
     if (rows.length === 0) {
       return res.status(404).json({

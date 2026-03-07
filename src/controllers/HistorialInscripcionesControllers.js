@@ -11,7 +11,7 @@ const getHistorial = async (req, res) => {
     JOIN usuarios u ON p.id_usuario = u.id_usuario
     WHERE u.id_usuario = ?
     AND p.estado_de_pago = 'aprobado'
-    ORDER BY p.fecha_creacion_pago DESC;`;
+    ORDER BY p.fecha_creacion_pago DESC`;
 
     const [rows] = await pool.query(consulta, [id_usuario]);
 
