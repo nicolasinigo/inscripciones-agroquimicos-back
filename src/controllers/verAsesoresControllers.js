@@ -10,44 +10,82 @@ const verAsesoresInscriptos = async (req, res) => {
   try {
     const consultaPaginas = `
     WITH asesores_ordenados AS (
-    SELECT a.*,
-    ROW_NUMBER() OVER (
-    PARTITION BY a.id_usuario 
-    ORDER BY a.fecha_creacion_asesor DESC
-    ) AS rn
-    FROM asesores a
-    ),
-    asesores_validos AS (
-    SELECT ao.id_asesor
-    FROM asesores_ordenados ao
-    JOIN pagos p ON ao.id_usuario = p.id_usuario
-    WHERE p.estado_de_pago = 'aprobado'
-    AND ao.rn = 1
-    )
     SELECT 
-    CEIL(COUNT(*) / 10) AS total_paginas
-    FROM asesores_validos`;
+    a.*,
+    ROW_NUMBER() OVER (
+      PARTITION BY a.id_usuario
+      ORDER BY a.fecha_creacion_asesor DESC
+    ) AS rn
+  FROM asesores a),
+  asesores_validos AS (
+  SELECT ao.id_asesor
+  FROM asesores_ordenados ao
+  WHERE ao.rn = 1
+  AND (
+    
+    -- pago aprobado del usuario
+    EXISTS (
+      SELECT 1
+      FROM pagos p
+      WHERE p.id_usuario = ao.id_usuario
+      AND p.estado_de_pago = 'aprobado'
+    )
+
+    OR
+
+    -- empresa vinculada con pago aprobado
+    EXISTS (
+        SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = ao.id_asesor
+    AND p.estado_de_pago = 'aprobado'
+    ))
+      )
+  SELECT 
+  CEIL(COUNT(*) / 10) AS total_paginas
+  FROM asesores_validos`;
 
     const consulta = `WITH asesores_ordenados AS (
-    SELECT a.*,
+  SELECT 
+    a.*,
     ROW_NUMBER() OVER (
-    PARTITION BY a.id_usuario
-    ORDER BY a.fecha_creacion_asesor DESC
+      PARTITION BY a.id_usuario
+      ORDER BY a.fecha_creacion_asesor DESC
     ) AS rn
-    FROM asesores a)
-    SELECT
-      ao.id_asesor,
-      ao.nombre_y_apellido_asesor AS nombre,
-      ao.numero_matricula_asesor AS matricula,
-      ao.telefono_asesor AS telefono,
-      ao.email_asesor AS email,
-      ao.titulo_asesor AS titulo,
-      ao.fecha_creacion_asesor
-      FROM asesores_ordenados ao
-      JOIN pagos p ON ao.id_usuario = p.id_usuario
-      WHERE p.estado_de_pago = 'aprobado'
-      AND ao.rn = 1
-    ORDER BY ao.nombre_y_apellido_asesor
+  FROM asesores a)
+  SELECT
+  ao.id_asesor,
+  ao.nombre_y_apellido_asesor AS nombre,
+  -- ao.numero_matricula_asesor AS matricula,
+  ao.telefono_asesor AS telefono
+  -- ao.email_asesor AS email,
+  -- ao.titulo_asesor AS titulo,
+  -- ao.fecha_creacion_asesor
+  FROM asesores_ordenados ao
+  WHERE ao.rn = 1
+  AND (
+  -- pago aprobado del propio usuario
+  EXISTS (
+    SELECT 1
+    FROM pagos p
+    WHERE p.id_usuario = ao.id_usuario
+    AND p.estado_de_pago = 'aprobado'
+  )
+
+  OR
+
+  -- empresa relacionada con pago aprobado
+  EXISTS (
+    SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = ao.id_asesor
+    AND p.estado_de_pago = 'aprobado'
+  ))
+  ORDER BY ao.nombre_y_apellido_asesor
     LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
@@ -97,44 +135,83 @@ const verAsesoresNoInscriptos = async (req, res) => {
   try {
     const consultaPaginas = `
     WITH asesores_ordenados AS (
-    SELECT a.*,
+    SELECT 
+    a.*,
     ROW_NUMBER() OVER (
       PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
+      ORDER BY a.fecha_creacion_asesor DESC
     ) AS rn
   FROM asesores a),
-  asesores_invalidos AS (
+  asesores_validos AS (
   SELECT ao.id_asesor
   FROM asesores_ordenados ao
-  LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
-  WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
-  AND ao.rn = 1)
-  SELECT
-  CEIL(COUNT(*) / 10) AS total_paginas
-  FROM asesores_invalidos`;
+  WHERE ao.rn = 1
+  AND (
+    
+    -- pago aprobado del usuario
+    EXISTS (
+      SELECT 1
+      FROM pagos p
+      WHERE p.id_usuario = ao.id_usuario
+      AND p.estado_de_pago != 'aprobado'
+    )
 
-    const consulta = `
-  WITH asesores_ordenados AS (
-    SELECT a.*,
+    OR
+
+    -- empresa vinculada con pago aprobado
+    EXISTS (
+        SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = ao.id_asesor
+    AND p.estado_de_pago != 'aprobado'
+    ))
+      )
+  SELECT 
+  CEIL(COUNT(*) / 10) AS total_paginas
+  FROM asesores_validos`;
+
+    const consulta = `WITH asesores_ordenados AS (
+  SELECT 
+    a.*,
     ROW_NUMBER() OVER (
       PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC, a.id_asesor DESC
-      ) AS rn
-      FROM asesores a)
-      SELECT
-      ao.id_asesor,
-      ao.nombre_y_apellido_asesor AS nombre,
-      ao.numero_matricula_asesor AS matricula,
-      ao.telefono_asesor AS telefono,
-      ao.email_asesor AS email,
-      ao.titulo_asesor AS titulo,
-      ao.fecha_creacion_asesor
-      FROM asesores_ordenados ao
-LEFT JOIN pagos p ON ao.id_usuario = p.id_usuario
-WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
-AND ao.rn = 1
-ORDER BY ao.id_asesor
-LIMIT 10 OFFSET ?`;
+      ORDER BY a.fecha_creacion_asesor DESC
+    ) AS rn
+  FROM asesores a)
+  SELECT
+  ao.id_asesor,
+  ao.nombre_y_apellido_asesor AS nombre,
+  -- ao.numero_matricula_asesor AS matricula,
+  ao.telefono_asesor AS telefono
+  -- ao.email_asesor AS email,
+  -- ao.titulo_asesor AS titulo,
+  -- ao.fecha_creacion_asesor
+  FROM asesores_ordenados ao
+  WHERE ao.rn = 1
+  AND (
+  -- pago aprobado del propio usuario
+  EXISTS (
+    SELECT 1
+    FROM pagos p
+    WHERE p.id_usuario = ao.id_usuario
+    AND p.estado_de_pago != 'aprobado'
+  )
+
+  OR
+
+  -- empresa relacionada con pago aprobado
+  EXISTS (
+    SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = ao.id_asesor
+    AND p.estado_de_pago != 'aprobado'
+  ))
+  ORDER BY ao.nombre_y_apellido_asesor
+    LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
