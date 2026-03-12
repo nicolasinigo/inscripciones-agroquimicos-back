@@ -127,7 +127,7 @@ const descargarCertificado = async (req, res) => {
 
     return res.send(Buffer.from(pdfBytes));
   } catch (error) {
-    console.log(error);
+    console.log("Error al descargar certificado de una empresa: " + error);
     return res.status(500).json({ message: "Error generando certificado" });
   }
 };
@@ -238,7 +238,7 @@ const descargarCertificadoAsesor = async (req, res) => {
 
     return res.send(Buffer.from(pdfBytes));
   } catch (error) {
-    console.log(error);
+    console.log("Error generando un certificado de un asesor: " + error);
     return res.status(500).json({ message: "Error generando certificado" });
   }
 };

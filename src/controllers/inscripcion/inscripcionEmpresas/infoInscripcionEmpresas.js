@@ -138,7 +138,7 @@ const inforEmpresa = async (req, res) => {
       });
     }
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al cargar los datos de una empresa: " + error);
 
     return res.status(500).json({
       message:

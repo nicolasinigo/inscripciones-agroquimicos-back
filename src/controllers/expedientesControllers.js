@@ -100,7 +100,7 @@ const getExpedientesImpagos = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes impagos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes impagos, intentelo de nuevo mas tarde",
@@ -149,7 +149,7 @@ WHERE e.id_expediente = ?
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer la informacion de un expediente: " + error);
     return res
       .status(500)
       .json({ message: "Error al traer la informacion del expediente" });
@@ -213,7 +213,7 @@ const estadoPagoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado del expediente actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al cambiar el estado de pago de un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -246,7 +246,7 @@ const estadoNotoficacionExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado de notificación actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al notificar el expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -275,7 +275,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Monto del expediente actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al cambiar el monto de un pago de un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el monto del expediente, intenelo de nuevo mas tarde",
@@ -333,7 +333,7 @@ const notificarExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado de notificación actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al notificar un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -382,7 +382,7 @@ WHERE rn = 1 OR rn IS NULL;`;
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer todos los expedientes de una empresa: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes de la empresa, intentelo nuevamente mas tarde",
@@ -491,7 +491,7 @@ const createExpediente = async (req, res) => {
       .status(201)
       .json({ message: "Expediente creado correctamente " });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al crear un expediente: " + error);
     return res.status(500).json({
       message: "Error al crear el expediente, intenelo de nuevo mas tarde",
     });

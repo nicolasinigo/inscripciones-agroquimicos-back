@@ -118,7 +118,7 @@ const verAsesoresInscriptos = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error asesores inscriptos: " + error);
+    console.log("Error al traer asesores inscriptos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los asesores inscriptos, intentelo de nuevo mas tarde",
@@ -243,7 +243,7 @@ const verAsesoresNoInscriptos = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error asesores no inscriptos: " + error);
+    console.log("Error al traer asesores no inscriptos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los asesores no inscriptos intentelo de nuevo mas tarde",
@@ -326,7 +326,7 @@ const infoAsesor = async (req, res) => {
       empresas: respuestaEmpresas,
     });
   } catch (error) {
-    console.log("Error info asesor: " + error);
+    console.log("Error al traer info asesor: " + error);
     return res.status(500).json({
       message:
         "Error al traer la info de un asesor intentelo de nuevo mas tarde",

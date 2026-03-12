@@ -37,7 +37,7 @@ const buscarEmpresa = async (req, res) => {
 
     return res.status(200).json(respuesta[0]);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al buscar empresas: " + error);
     return res.status(500).json({
       message: "Error al buscar empresas, intentelo de nuevo mas tarde",
     });

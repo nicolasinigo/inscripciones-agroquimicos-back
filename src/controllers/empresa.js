@@ -90,7 +90,7 @@ const getAllEmpresas = async (req, res) => {
     }
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer las empresas comercializadoras: " + error);
     return res.status(500).json({
       message:
         "Error al traer las empresas comercializadoras, intentelo de nuevo mas tarde",

@@ -23,7 +23,7 @@ const getHistorial = async (req, res) => {
 
     return res.status(200).json(rows);
   } catch (error) {
-    console.log("Error:", error);
+    console.log("Error al traer el historial de inscripciones: ", error);
     return res.status(500).json({
       message:
         "Error al traer el historial de inscripciones, intentalo de nuevo mas tarde",

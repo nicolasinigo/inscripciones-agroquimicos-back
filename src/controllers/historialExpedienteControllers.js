@@ -26,7 +26,7 @@ const traerExpedientes = async (req, res) => {
     // }
     return res.status(200).json(respuestaExpediente);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes, intentelo nuevamente mas tarde",
@@ -60,7 +60,7 @@ const traerExpedientesImpagos = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes impagos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes impagos intentelo nuevamente mas tarde",
@@ -100,7 +100,7 @@ const traerExpedientesPagados = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Erro: " + error);
+    console.log("Error al traer los expedientes pagados: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes pagados o en revision intentelo nuevamente mas tarde",
@@ -134,7 +134,7 @@ const traerExpedientesRechazados = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes rechazados: " + error);
     return res.status(500).json({
       message:
         "Error al intentar traer los expedientes rechazados intentalo de nuevo mas tarde",
@@ -190,7 +190,7 @@ const registrarPagoExpediente = async (req, res) => {
     });
   } catch (error) {
     console.log("Error al subir comprobante:", error);
-    return res.status(500).json({ message: "Error en el servidor" });
+    return res.status(500).json({ message: "Error al subir un comprobante, intentelo de nuevo mas tarde" });
   }
 };
 
@@ -229,7 +229,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
     });
   } catch (error) {
     console.log("Error al registrar nuevo pago:", error);
-    return res.status(500).json({ message: "Error en el servidor" });
+    return res.status(500).json({ message: "Error en el servidor, intentelo de nuevo mas tarde" });
   }
 };
 

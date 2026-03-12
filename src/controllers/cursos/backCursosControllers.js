@@ -23,7 +23,7 @@ const getCursos = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer todos los cursos: " + error);
     return res.status(500).json({
       message: "Error al traer los cursos intentelo de nuevo mas tarde",
     });
@@ -193,8 +193,6 @@ const handleActivacionCurso = async (req, res) => {
   const { id } = req.params;
 
   const { estado, id_empleado } = req.body;
-
-  console.log("estado: " + estado);
 
   try {
     const consultaNombre = `SELECT

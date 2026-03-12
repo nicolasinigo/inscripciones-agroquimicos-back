@@ -77,7 +77,7 @@ FROM empresas_validas;`;
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error empresas inscriptas: " + error);
+    console.log("Error al traer empresas inscriptas: " + error);
     return res.status(500).json({
       message:
         "Error al traer las empresas comercializadoras inscriptas este año, intentalo de nuevo mas tarde",
@@ -167,7 +167,7 @@ SELECT
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error empresas no inscriptas: " + error);
+    console.log("Error al traer empresas no inscriptas: " + error);
     return res.status(500).json({
       message:
         "Error al traer todas las empresas comercializadoras no inscriptas este año, intentalo de nuevo mas tarde",

@@ -79,7 +79,7 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error aplicadoras inscriptas: " + error);
+    console.log("Error al traer aplicadoras inscriptas: " + error);
     return res.status(500).json({
       message:
         "Error al traer las empresas aplicadoras inscriptas este año, intentalo de nuevo mas tarde",
@@ -164,7 +164,7 @@ const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error aplicadoras no inscriptas: " + error);
+    console.log("Error al traer aplicadoras no inscriptas: " + error);
     return res.status(500).json({
       message:
         "Error al traer todas las empresas aplicadoras no inscriptas este año intentalo de nuevo mas tarde",

@@ -13,8 +13,6 @@ const uploadPdf = async (req, res, next) => {
     const tipo = req.body?.tipo || req.headers["x-tipo"];
     if (!tipo) throw new Error("No se recibió el tipo de documento");
 
-    console.log(tipo);
-
     const folderMap = {
       asesor_tecnico: "asesores",
       declaracion_toxicologica: "toxicologicaRoja",
@@ -46,13 +44,11 @@ const uploadPdf = async (req, res, next) => {
       fileName = rows[0].nombre_documento;
 
       if (tipo === "comprobante") {
-        console.log("Entre a if comprobante");
         const regex = /-v(\d+)$/;
         const match = fileName.match(regex);
 
         if (match) {
           const numeroActual = parseInt(match[1], 10);
-          console.log("numero actual: " + numeroActual);
 
           fileName = fileName.replace(regex, `-v${numeroActual + 1}`);
         } else {
@@ -62,8 +58,6 @@ const uploadPdf = async (req, res, next) => {
     } else {
       fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
     }
-
-    console.log(fileName);
 
     const { data, error } = await supabase.storage
       .from("documentos")

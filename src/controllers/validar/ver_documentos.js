@@ -91,7 +91,6 @@ SELECT
     const [rowsAnio] = await pool.query(consultaAño, [id_entidad]);
 
     let anio2 = rowsAnio[0].anio;
-    console.log("año: " + anio2);
 
     const [rows] = await pool.query(consulta, [id_entidad, anio2]);
 

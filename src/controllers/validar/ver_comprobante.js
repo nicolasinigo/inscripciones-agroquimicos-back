@@ -6,9 +6,6 @@ const getComprobante = async (req, res) => {
   try {
     const { id_pago_expediente } = req.params;
 
-    console.log(id_pago_expediente);
-    
-
     const consulta = `
       SELECT link_comprobante_expediente
       FROM pagos_expedientes
@@ -32,8 +29,13 @@ const getComprobante = async (req, res) => {
 
     res.json({ url: data.signedUrl });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Error interno del servidor" });
+    console.log("Error al intentar ver un comprobante de expediente: " + error);
+    res
+      .status(500)
+      .json({
+        message:
+          "Error al intentar ver un comprobante de un expediente, intentelo de nuevo mas tarde",
+      });
   }
 };
 

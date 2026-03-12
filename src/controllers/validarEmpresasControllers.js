@@ -211,7 +211,7 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer las empresas con comprobantes en revision: " + error);
     return res.status(500).json({
       messaeg:
         "Error al traer las empresas con comprobantes en revision, intentelo de nuevo mas tarde",
@@ -312,7 +312,7 @@ ORDER BY nombre_entidad`;
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log(error);
+    console.log("Error al buscar documentos y comprobantes: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al buscar docuemntos y comprobantes de dicha entidad",
@@ -373,10 +373,10 @@ const getDocumentosEmpresa = async (req, res) => {
 
     return res.status(200).json(rows);
   } catch (error) {
-    console.log("Error al traer los documentos de una empresa : " + error);
+    console.log("Error al traer los documentos: " + error);
     return res.status(500).json({
       message:
-        "Error al traer los documentos de la empresa, intentelo de nuevo mas tarde",
+        "Error al traer los documentos, intentelo de nuevo mas tarde",
     });
   }
 };
@@ -461,10 +461,10 @@ const getComprobantesEmpresa = async (req, res) => {
 
     return res.status(200).json(datos);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los comprobantes: " + error);
     return res.status(500).json({
       message:
-        "Error al traer los comprobantes de la empresa, intentalo de nuevo mas tarde",
+        "Error al traer los comprobantes, intentalo de nuevo mas tarde",
     });
   }
 };
