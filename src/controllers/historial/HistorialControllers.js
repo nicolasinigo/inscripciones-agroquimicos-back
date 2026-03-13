@@ -42,6 +42,7 @@ const getHistorialValidarEmpresas = async (req, res)=>{
         const consulta = `
         select 
 	        u.nombre_usuario, 
+            e.nombre_empresa,
 	        d.nombre_documento, 
 	        me.accion_realizada, 
 	        d.estado_revision_documento, 
@@ -49,6 +50,8 @@ const getHistorialValidarEmpresas = async (req, res)=>{
         from movimientos_empleados me
         join usuarios u on u.id_usuario=me.id_empleado
         join documentos d on d.id_documento=me.id_entidad
+        join autorizaciones a on d.id_autorizacion=a.id_autorizacion
+        join empresas e on a.id_empresa=e.id_empresa
         where me.tipo_entidad="documento" or me.tipo_entidad="documentos" or me.tipo_entidad="comprobante"
         ORDER BY me.fecha_creacion_movimiento_empleado DESC
         limit 50;`
