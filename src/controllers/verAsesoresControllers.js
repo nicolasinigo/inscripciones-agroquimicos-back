@@ -64,8 +64,7 @@ const verAsesoresInscriptos = async (req, res) => {
   -- ao.titulo_asesor AS titulo,
   -- ao.fecha_creacion_asesor
   FROM asesores_ordenados ao
-  WHERE ao.rn = 1
-  AND (
+  WHERE(
   -- pago aprobado del propio usuario
   EXISTS (
     SELECT 1
@@ -145,8 +144,7 @@ const verAsesoresNoInscriptos = async (req, res) => {
   asesores_validos AS (
   SELECT ao.id_asesor
   FROM asesores_ordenados ao
-  WHERE ao.rn = 1
-  AND (
+  WHERE(
     
     -- pago aprobado del usuario
     EXISTS (
@@ -160,12 +158,12 @@ const verAsesoresNoInscriptos = async (req, res) => {
 
     -- empresa vinculada con pago aprobado
     EXISTS (
-        SELECT 1
+   SELECT 1
     FROM asesor_empresa ae
     JOIN empresas e ON e.id_empresa = ae.id_empresa
-    JOIN pagos p ON p.id_usuario = e.id_usuario
+    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
     WHERE ae.id_asesor = ao.id_asesor
-    AND p.estado_de_pago != 'aprobado'
+    AND p.estado_de_pago IS NULL OR p.estado_de_pago != 'aprobado'
     ))
       )
   SELECT 
@@ -189,8 +187,7 @@ const verAsesoresNoInscriptos = async (req, res) => {
   -- ao.titulo_asesor AS titulo,
   -- ao.fecha_creacion_asesor
   FROM asesores_ordenados ao
-  WHERE ao.rn = 1
-  AND (
+  WHERE(
   -- pago aprobado del propio usuario
   EXISTS (
     SELECT 1
@@ -206,11 +203,11 @@ const verAsesoresNoInscriptos = async (req, res) => {
     SELECT 1
     FROM asesor_empresa ae
     JOIN empresas e ON e.id_empresa = ae.id_empresa
-    JOIN pagos p ON p.id_usuario = e.id_usuario
+    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
     WHERE ae.id_asesor = ao.id_asesor
-    AND p.estado_de_pago != 'aprobado'
+    AND p.estado_de_pago IS NULL OR p.estado_de_pago != 'aprobado'
   ))
-  ORDER BY ao.nombre_y_apellido_asesor
+  ORDER BY ao.id_asesor
     LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
