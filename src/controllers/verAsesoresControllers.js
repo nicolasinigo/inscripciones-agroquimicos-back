@@ -84,7 +84,7 @@ const verAsesoresInscriptos = async (req, res) => {
     WHERE ae.id_asesor = ao.id_asesor
     AND p.estado_de_pago = 'aprobado'
   ))
-  ORDER BY ao.nombre_y_apellido_asesor
+  ORDER BY ao.id_asesor
     LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);

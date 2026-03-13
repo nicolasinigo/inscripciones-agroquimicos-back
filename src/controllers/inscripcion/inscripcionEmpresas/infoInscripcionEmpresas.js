@@ -60,10 +60,10 @@ const inforEmpresa = async (req, res) => {
     titular_empresa = quitarAcentos(titular_empresa);
     // Consulta para saber si la empresa que intenta cargar ya existe
     const consulta = `SELECT EXISTS(
-    SELECT 1 FROM empresas WHERE cuit_empresa = ?
+    SELECT 1 FROM empresas WHERE cuit_empresa = ? AND id_usuario != ?
     ) AS existe`;
 
-    const [rows] = await pool.query(consulta, [cuit_empresa]);
+    const [rows] = await pool.query(consulta, [cuit_empresa,id_usuario]);
 
     // Si existe devuelve un error
     if (rows[0].existe) {

@@ -46,7 +46,7 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
     JOIN pagos p ON eo.id_usuario = p.id_usuario
     WHERE p.estado_de_pago = 'aprobado'
     AND eo.rn = 1
-    ORDER BY eo.nombre_empresa
+    ORDER BY eo.id_empresa
     LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
@@ -130,7 +130,7 @@ const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
     LEFT JOIN pagos p ON eo.id_usuario = p.id_usuario
     WHERE p.estado_de_pago IS NULL OR p.estado_de_pago !="aprobado"
     AND eo.rn = 1
-    ORDER BY eo.nombre_empresa
+    ORDER BY eo.id_empresa
     LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);

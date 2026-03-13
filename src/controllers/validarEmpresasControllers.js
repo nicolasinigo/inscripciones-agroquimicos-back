@@ -53,27 +53,37 @@ const getEmpresasDocumentosRevision = async (req, res) => {
 
     const consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
-    FROM (
-    -- Documentos de empresas
-    SELECT e.id_usuario
+     FROM (
+  -- Documentos de empresas
+    SELECT
+        e.id_usuario,
+        e.id_empresa AS id_entidad,
+        e.nombre_empresa AS nombre_entidad,
+        'empresa' AS tipo,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE p.id_usuario IS NULL
-    GROUP BY e.id_usuario
-
+    WHERE p.id_usuario IS NULL 
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+  
     UNION ALL
-
+  
     -- Documentos de asesores
-    SELECT s.id_usuario
+    SELECT
+        s.id_usuario,
+        s.id_asesor AS id_entidad,
+        s.nombre_y_apellido_asesor AS nombre_entidad,
+        'asesor' AS tipo,
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
     WHERE p.id_usuario IS NULL
-    GROUP BY s.id_usuario
-    ) AS total_union;`;
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
+  ) AS union_result`;
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
@@ -211,7 +221,9 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log("Error al traer las empresas con comprobantes en revision: " + error);
+    console.log(
+      "Error al traer las empresas con comprobantes en revision: " + error
+    );
     return res.status(500).json({
       messaeg:
         "Error al traer las empresas con comprobantes en revision, intentelo de nuevo mas tarde",
@@ -375,8 +387,7 @@ const getDocumentosEmpresa = async (req, res) => {
   } catch (error) {
     console.log("Error al traer los documentos: " + error);
     return res.status(500).json({
-      message:
-        "Error al traer los documentos, intentelo de nuevo mas tarde",
+      message: "Error al traer los documentos, intentelo de nuevo mas tarde",
     });
   }
 };
@@ -463,8 +474,7 @@ const getComprobantesEmpresa = async (req, res) => {
   } catch (error) {
     console.log("Error al traer los comprobantes: " + error);
     return res.status(500).json({
-      message:
-        "Error al traer los comprobantes, intentalo de nuevo mas tarde",
+      message: "Error al traer los comprobantes, intentalo de nuevo mas tarde",
     });
   }
 };
@@ -590,7 +600,7 @@ const updateEstadoDocumento = async (req, res) => {
 
 const getAllDocumentosByEntidad = async (req, res) => {
   const { id_entidad } = req.params;
-  const { tipo,anio } = req.body;
+  const { tipo, anio } = req.body;
 
   try {
     let consulta;
@@ -644,7 +654,7 @@ FROM (
 WHERE rn = 1`;
     }
 
-    const [rows] = await pool.query(consulta, [id_entidad,anio]);
+    const [rows] = await pool.query(consulta, [id_entidad, anio]);
 
     if (rows.length === 0) {
       return res
