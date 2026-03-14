@@ -7,9 +7,11 @@ const descargarCertificado = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
+    const { anio2, id_asesor } = req.body;
+
     //Consulta SQL real
     const consulta = `
-            select 
+             select 
                 e.nombre_empresa as razon_social,
                 e.cuit_empresa as cuit,
                 e.domicilio_legal_empresa as direccion,
@@ -18,16 +20,20 @@ const descargarCertificado = async (req, res) => {
                 e.id_empresa as registro_empresa,
                 a.nombre_y_apellido_asesor as asesor_tecnico,
                 a.id_asesor as registro_asesor,
-                au.fecha_creacion_autorizacion as periodo_habilitacion
+                YEAR(e.fecha_creacion_empresa) as periodo_habilitacion,
+                e.id_empresa,
+                e.id_usuario,
+                a.id_asesor
             from empresas e 
             join asesor_empresa ae on ae.id_empresa=e.id_empresa
             join asesores a on a.id_asesor=ae.id_asesor
-            join autorizaciones au on au.id_empresa=e.id_empresa
-            where e.id_empresa=?;
+            where e.id_usuario = ?
+            and YEAR(e.fecha_creacion_empresa) = ?
+            and a.id_asesor = ?;
         `;
 
     //Ejecutar query
-    const [rows] = await pool.query(consulta, [id_empresa]);
+    const [rows] = await pool.query(consulta, [id_empresa, anio2, id_asesor]);
     if (rows.length === 0) {
       return res.status(404).json({ message: "No se encontraron datos" });
     }
@@ -54,10 +60,10 @@ const descargarCertificado = async (req, res) => {
 
     //Formateo de fechas
     const fechaPeriodo = new Date(datos.periodo_habilitacion);
-    const anio = (fechaPeriodo.getFullYear()).toString();
+    const anio = datos.periodo_habilitacion;
 
     const anioActual = new Date().getFullYear();
-    const validoHasta = (anioActual + 1).toString();
+    const validoHasta = (datos.periodo_habilitacion + 1).toString();
 
     //Ingresa datos dentro del PDF
     page.drawText(datos.razon_social, {
@@ -103,7 +109,7 @@ const descargarCertificado = async (req, res) => {
       size: 20,
       font: fontBold,
     }); //N° REGISTRO ASESOR
-    page.drawText(anio, {
+    page.drawText(`${anio}`, {
       x: 318,
       y: 95,
       size: 20,

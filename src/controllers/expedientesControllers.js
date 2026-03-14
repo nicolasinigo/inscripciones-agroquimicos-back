@@ -374,11 +374,11 @@ FROM (
 WHERE rn = 1 OR rn IS NULL;`;
     const [respuesta] = await pool.query(consulta, [id_empresa]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron expedientes asociados a esta empresa",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron expedientes asociados a esta empresa",
+    //   });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {
