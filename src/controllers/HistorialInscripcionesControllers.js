@@ -5,12 +5,13 @@ const getHistorial = async (req, res) => {
     const { id_usuario } = req.params;
 
     const consulta = `
-    SELECT 
+      SELECT 
       YEAR(p.fecha_creacion_pago) AS anio
     FROM pagos p 
     JOIN usuarios u ON p.id_usuario = u.id_usuario
-    WHERE u.id_usuario = ?
+    WHERE u.id_usuario = 3
     AND p.estado_de_pago = 'aprobado'
+    AND YEAR(p.fecha_creacion_pago) = YEAR(u.fecha_creacion_usuario)
     ORDER BY p.fecha_creacion_pago DESC`;
 
     const [rows] = await pool.query(consulta, [id_usuario]);

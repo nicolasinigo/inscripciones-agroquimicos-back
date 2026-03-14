@@ -8,40 +8,75 @@ const getEmpresasDocumentosRevision = async (req, res) => {
 
   try {
     const consulta = `
-  SELECT *
-    FROM (
-  -- Documentos de empresas
+ WITH empresas_sin_pago AS (
     SELECT
         e.id_usuario,
         e.id_empresa AS id_entidad,
         e.nombre_empresa AS nombre_entidad,
         'empresa' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago) AS anio_pago,
+        YEAR(e.fecha_creacion_empresa) AS fecha_entidad
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE p.id_usuario IS NULL 
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
-  
-    UNION ALL
-  
-    -- Documentos de asesores
+    LEFT JOIN pagos p 
+        ON p.id_usuario = e.id_usuario
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM pagos px
+        WHERE px.id_usuario = e.id_usuario
+          AND px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa)
+    )
+    GROUP BY
+        e.id_usuario,
+        e.id_empresa,
+        e.nombre_empresa,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago),
+        YEAR(e.fecha_creacion_empresa)
+),
+
+asesores_sin_pago AS (
     SELECT
         s.id_usuario,
         s.id_asesor AS id_entidad,
         s.nombre_y_apellido_asesor AS nombre_entidad,
         'asesor' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago) AS anio_pago,
+        YEAR(s.fecha_creacion_asesor) AS fecha_entidad
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
-    WHERE p.id_usuario IS NULL
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
-  ) AS union_result
-  ORDER BY nombre_entidad
-  LIMIT 10 OFFSET ?;`;
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM pagos px
+        WHERE px.id_usuario = s.id_usuario
+          AND px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(s.fecha_creacion_asesor)
+    )
+    GROUP BY
+        s.id_usuario,
+        s.id_asesor,
+        s.nombre_y_apellido_asesor,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago),
+        YEAR(s.fecha_creacion_asesor)
+)
+
+SELECT *
+FROM (
+    SELECT * FROM empresas_sin_pago
+    UNION ALL
+    SELECT * FROM asesores_sin_pago
+) AS union_result
+ORDER BY id_entidad
+  LIMIT 10 OFFSET ?`;
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
@@ -60,13 +95,19 @@ const getEmpresasDocumentosRevision = async (req, res) => {
         e.id_empresa AS id_entidad,
         e.nombre_empresa AS nombre_entidad,
         'empresa' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        p.estado_de_pago
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE p.id_usuario IS NULL 
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+	WHERE (
+    p.fecha_creacion_pago IS NULL
+	OR YEAR(e.fecha_creacion_empresa) != YEAR(p.fecha_creacion_pago)
+	OR p.id_usuario IS NULL
+	)
+	AND p.estado_de_pago IS NULL
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa,p.estado_de_pago
   
     UNION ALL
   
@@ -76,14 +117,21 @@ const getEmpresasDocumentosRevision = async (req, res) => {
         s.id_asesor AS id_entidad,
         s.nombre_y_apellido_asesor AS nombre_entidad,
         'asesor' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion
+        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
+        p.estado_de_pago
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
-    WHERE p.id_usuario IS NULL
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
-  ) AS union_result`;
+    WHERE (
+    p.fecha_creacion_pago IS NULL
+	OR YEAR(s.fecha_creacion_asesor) != YEAR(p.fecha_creacion_pago)
+	OR p.id_usuario IS NULL
+	)
+	AND p.estado_de_pago IS NULL
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor,p.estado_de_pago
+  ) AS union_result
+  ORDER BY id_entidad`;
 
     const [resPaginas] = await pool.query(consultaPaginas);
 

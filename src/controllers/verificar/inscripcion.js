@@ -11,16 +11,22 @@ const estadoInscripcion = async (req, res) => {
     let pago = null;
 
     const currentYear = new Date().getFullYear();
-
     // --- EMPRESA ---
     const [resEmpresa] = await pool.query(
-      `SELECT id_empresa,YEAR(fecha_creacion_empresa) as anio, tipo_empresa FROM empresas WHERE id_usuario = ?`,
+      `SELECT id_empresa,
+      YEAR(fecha_creacion_empresa) as anio,
+      tipo_empresa
+       FROM empresas WHERE id_usuario = ?
+      ORDER BY id_empresa DESC LIMIT 1
+      `,
       [id_usuario]
     );
 
     // --- ASESOR ---
     const [resAsesor] = await pool.query(
-      `SELECT id_asesor,YEAR(fecha_creacion_asesor) as anio FROM asesores WHERE id_usuario = ?`,
+      `SELECT id_asesor,YEAR(fecha_creacion_asesor) as anio FROM asesores WHERE id_usuario = ?
+      ORDER BY id_asesor DESC LIMIT 1
+      `,
       [id_usuario]
     );
 
@@ -41,25 +47,25 @@ const estadoInscripcion = async (req, res) => {
         // Obtener todos los documentos con tipo y estado
         const [resDocumentos] = await pool.query(
           `SELECT
-    d.id_documento, 
-    d.tipo_documento,
-    d.estado_revision_documento,
-    d.comentario_documento,
-    d.nombre_documento
-    FROM documentos d
-    JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
-    WHERE a.id_empresa = ?
-    AND (
-      d.tipo_documento <> 'comprobante_de_pago'
-    OR d.id_documento = (
-      SELECT MAX(d2.id_documento)
-      FROM documentos d2
-      JOIN autorizaciones a2 ON a2.id_autorizacion = d2.id_autorizacion
-      WHERE a2.id_empresa = ?
-      AND d2.tipo_documento = 'comprobante_de_pago'
-      )
-      );
-      `,
+          d.id_documento, 
+          d.tipo_documento,
+          d.estado_revision_documento,
+          d.comentario_documento,
+          d.nombre_documento
+          FROM documentos d
+          JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
+          WHERE a.id_empresa = ?
+          AND (
+            d.tipo_documento <> 'comprobante_de_pago'
+            OR d.id_documento = (
+              SELECT MAX(d2.id_documento)
+              FROM documentos d2
+              JOIN autorizaciones a2 ON a2.id_autorizacion = d2.id_autorizacion
+              WHERE a2.id_empresa = ?
+              AND d2.tipo_documento = 'comprobante_de_pago'
+              )
+              );
+              `,
           [id_empresa, id_empresa]
         );
 
@@ -85,11 +91,11 @@ const estadoInscripcion = async (req, res) => {
           resAutAnterior.length > 0 ? "reinscripcion" : "inscripcion";
 
         const consultaAsesores = `SELECT
-      a.id_asesor,
-      a.nombre_y_apellido_asesor
-      FROM asesores a
-      JOIN asesor_empresa ae ON ae.id_asesor = a.id_asesor
-      WHERE ae.id_empresa = ?`;
+            a.id_asesor,
+            a.nombre_y_apellido_asesor
+            FROM asesores a
+            JOIN asesor_empresa ae ON ae.id_asesor = a.id_asesor
+            WHERE ae.id_empresa = ?`;
 
         const [respuestaAsesores] = await pool.query(consultaAsesores, [
           id_empresa,
@@ -98,15 +104,18 @@ const estadoInscripcion = async (req, res) => {
         // Obtener información del último pago del usuario (si existe)
         const [resPago] = await pool.query(
           `SELECT 
-        monto_pago, 
-        fecha_vencimiento_pago, 
-        estado_de_pago,
-        id_pago
-        FROM pagos
-        WHERE id_usuario = ?
-        ORDER BY fecha_creacion_pago DESC
-        LIMIT 1`,
-          [id_usuario]
+              p.monto_pago, 
+              p.fecha_vencimiento_pago, 
+              p.estado_de_pago,
+              p.id_pago
+              FROM pagos p
+              JOIN empresas e ON e.id_usuario = p.id_usuario
+              JOIN autorizaciones a ON a.id_empresa = e.id_empresa
+              WHERE e.id_empresa = ?
+              AND YEAR(p.fecha_creacion_pago) = ?
+              ORDER BY fecha_creacion_pago DESC
+              LIMIT 1`,
+          [id_empresa, anio]
         );
 
         if (resPago.length > 0) {
@@ -172,12 +181,14 @@ const estadoInscripcion = async (req, res) => {
 
         // Obtener información del último pago del usuario (si existe)
         const [resPago] = await pool.query(
-          `SELECT monto_pago, fecha_vencimiento_pago, estado_de_pago, id_pago
-          FROM pagos
-          WHERE id_usuario = ?
+          `SELECT p.monto_pago, p.fecha_vencimiento_pago, p.estado_de_pago, id_pago
+          FROM pagos p
+          JOIN asesores a ON a.id_usuario = p.id_usuario
+          JOIN autorizaciones au ON au.id_asesor = a.id_asesor
+          WHERE a.id_asesor = ?
           ORDER BY fecha_creacion_pago DESC
           LIMIT 1`,
-          [id_usuario]
+          [id_asesor]
         );
 
         if (resPago.length > 0) {

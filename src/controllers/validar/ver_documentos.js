@@ -8,6 +8,8 @@ const getDocumentos = async (req, res) => {
     let consulta;
     let consultaAño;
 
+    let consulta_id_usuario;
+
     if (
       tipo === "comercializadora" ||
       tipo === "aplicadora" ||
@@ -33,18 +35,17 @@ FROM (
         ON me.id_entidad = d.id_documento
         AND me.tipo_entidad IN ("documento","comprobante")
 	JOIN usuarios u ON u.id_usuario = me.id_empleado
-    WHERE e.id_empresa = ?
+    WHERE e.id_usuario = ?
     AND YEAR(d.fecha_creacion_documento) = ?
 ) t
 WHERE rn = 1`;
 
-      consultaAño = `
-      SELECT
-      YEAR(d.fecha_creacion_documento) AS anio
-      FROM documentos d
-      JOIN autorizaciones a ON a.id_autorizacion = d.id_autorizacion
-      JOIN empresas e ON e.id_empresa = a.id_empresa
-      WHERE e.id_empresa = ?`;
+      consulta_id_usuario = `SELECT
+      u.id_usuario
+      FROM usuarios u
+      JOIN empresas e ON u.id_usuario = e.id_usuario
+      WHERE e.id_empresa = ?
+      `;
     }
 
     if (tipo === "asesor") {
@@ -68,18 +69,16 @@ FROM (
         ON me.id_entidad = d.id_documento
         AND me.tipo_entidad IN ("documento","comprobante")
 	JOIN usuarios u ON u.id_usuario = me.id_empleado
-    WHERE a.id_asesor = ?
+    WHERE a.id_usuario = ?
     AND YEAR(d.fecha_creacion_documento) = ?
 ) t
 WHERE rn = 1`;
 
-      consultaAño = `
-SELECT
-      YEAR(d.fecha_creacion_documento) AS anio
-      FROM documentos d
-      JOIN autorizaciones au ON au.id_autorizacion = d.id_autorizacion
-      JOIN asesores a ON a.id_asesor = au.id_asesor
-      WHERE a.id_asesor = ?`;
+      consulta_id_usuario = `SELECT 
+     u.id_usuario
+     FROM usuarios u
+     JOIN asesores a ON a.id_usuario = u.id_usuario
+     WHERE a.id_asesor = ?`;
     }
 
     if (!tipo) {
@@ -88,11 +87,11 @@ SELECT
       });
     }
 
-    const [rowsAnio] = await pool.query(consultaAño, [id_entidad]);
+    const [rowsAnio] = await pool.query(consulta_id_usuario, [id_entidad]);
 
-    let anio2 = rowsAnio[0].anio;
+    let id_usuario = rowsAnio[0].id_usuario;
 
-    const [rows] = await pool.query(consulta, [id_entidad, anio2]);
+    const [rows] = await pool.query(consulta, [id_usuario, anio]);
 
     if (rows.length === 0) {
       return res.status(404).json({

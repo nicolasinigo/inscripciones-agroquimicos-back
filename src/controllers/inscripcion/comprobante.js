@@ -7,6 +7,11 @@ const cargarComprobante = async (req, res) => {
 
   const id_pago = req.headers["x-id_pago"];
 
+  let tipo_tramite = "inscripcion";
+
+  console.log(tipo_tramite);
+  
+
   if (id_pago === "" || id_pago === undefined) {
     return res.status(400).json({ message: "No se envio el id pago" });
   }
@@ -42,9 +47,8 @@ const cargarComprobante = async (req, res) => {
     const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
     const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
-
     // Buscar si es empresa
-    const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ?`;
+    const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ? ORDER BY id_empresa DESC LIMIT 1`;
     const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id_usuario]);
 
     let id_empresa = null;
@@ -56,7 +60,7 @@ const cargarComprobante = async (req, res) => {
 
     // Si no es empresa, buscar si es asesor
     if (!id_empresa) {
-      const consultaAsesor = `SELECT id_asesor FROM asesores WHERE id_usuario = ?`;
+      const consultaAsesor = `SELECT id_asesor FROM asesores WHERE id_usuario = ? ORDER BY id_asesor DESC LIMIT 1`;
       const [respuestaAsesor] = await pool.query(consultaAsesor, [id_usuario]);
 
       if (respuestaAsesor.length > 0) {
@@ -91,7 +95,6 @@ const cargarComprobante = async (req, res) => {
     // }
 
     // Determinar tipo_tramite: inscripcion o reinscripcion (según exista algún pago aprobado previo al año actual)
-    let tipo_tramite = "inscripcion";
 
     const year = new Date().getFullYear();
 
@@ -114,9 +117,10 @@ const cargarComprobante = async (req, res) => {
       ]);
 
       if (resPagosPrevios[0].existe) {
-        tipo_tramite = "reinscripcion";
+        tipo_tramite = "reeinscripcion";
       }
       // }
+      console.log(tipo_tramite);
 
       // === Iniciar transacción ===
       connection = await pool.getConnection();

@@ -35,10 +35,16 @@ const cargarDeclaracionComercializadora = async (req, res) => {
     }
     {
       consultarEmpresa = `SELECT id_empresa FROM empresas
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_empresa DESC
+          LIMIT 1
+          `;
 
       consultaAsesor = `SELECT id_asesor FROM asesores
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_asesor DESC
+          LIMIT 1
+          `;
 
       const [respuestaEmpresa] = await pool.query(consultarEmpresa, [
         id_usuario,
@@ -64,7 +70,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa],
+        [id_asesor, id_empresa]
       );
 
       let tipo_tramite;
@@ -79,7 +85,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 },
+          { status: 404 }
         );
       }
 
@@ -93,7 +99,7 @@ const cargarDeclaracionComercializadora = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite],
+        [id_empresa, id_asesor, tipo_tramite]
       );
 
       if (respuestaAutorizacion.affectedRows === 0) {

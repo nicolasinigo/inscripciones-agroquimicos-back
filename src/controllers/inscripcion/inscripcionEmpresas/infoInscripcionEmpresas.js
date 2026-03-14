@@ -42,7 +42,7 @@ const inforEmpresa = async (req, res) => {
     } = req.body;
 
     nombre_empresa = quitarAcentos(
-      quitarEspacios(quitarSimbolos(nombre_empresa)),
+      quitarEspacios(quitarSimbolos(nombre_empresa))
     );
     domicilio_legal_empresa = quitarAcentos(domicilio_legal_empresa);
     domicilio_real_empresa = quitarAcentos(domicilio_real_empresa);
@@ -63,7 +63,9 @@ const inforEmpresa = async (req, res) => {
     SELECT 1 FROM empresas WHERE cuit_empresa = ? AND id_usuario != ?
     ) AS existe`;
 
-    const [rows] = await pool.query(consulta, [cuit_empresa,id_usuario]);
+    console.log("id_usuario: " + id_usuario)
+
+    const [rows] = await pool.query(consulta, [cuit_empresa, id_usuario]);
 
     // Si existe devuelve un error
     if (rows[0].existe) {
@@ -157,7 +159,10 @@ const infoAsesores = async (req, res) => {
 
     //Consulta para traer el id de la empresa
     const consultaIdEmpresa = `SELECT id_empresa FROM empresas
-    WHERE id_usuario = ?`;
+    WHERE id_usuario = ?
+    ORDER BY id_empresa DESC
+    LIMIT 1
+    `;
 
     //Recibo el resultado de la consulta
     const [resultadoIdEmpresa] = await pool.query(consultaIdEmpresa, [
@@ -215,9 +220,9 @@ const infoAsesores = async (req, res) => {
         if (resultadoAseora3[0].asesoraciones >= 3) {
           throw Object.assign(
             new Error(
-              `El asesor ${resultadoExiste[0].nombre_y_apellido_asesor} actualmente ya asesora ${resultadoAseora3[0].asesoraciones} empresas (límite 3).`,
+              `El asesor ${resultadoExiste[0].nombre_y_apellido_asesor} actualmente ya asesora ${resultadoAseora3[0].asesoraciones} empresas (límite 3).`
             ),
-            { status: 400 },
+            { status: 400 }
           );
         }
       }
@@ -240,7 +245,7 @@ const infoAsesores = async (req, res) => {
         domicilio_asesor = quitarAcentos(domicilio_asesor);
         titulo_asesor = quitarAcentos(titulo_asesor);
         numero_matricula_asesor = quitarEspacios(
-          quitarSimbolos(numero_matricula_asesor),
+          quitarSimbolos(numero_matricula_asesor)
         );
         titulo_otorgado_asesor = quitarAcentos(titulo_otorgado_asesor);
 
@@ -269,7 +274,7 @@ const infoAsesores = async (req, res) => {
             titulo_asesor,
             numero_matricula_asesor,
             titulo_otorgado_asesor,
-          ],
+          ]
         );
 
         //Si no se creo nada en la db devuelve error
@@ -298,7 +303,7 @@ const infoAsesores = async (req, res) => {
       //Resultado de la consulta
       const [resultadoAsesorEmpresa] = await connection.query(
         consultaAsesorEmpresa,
-        [id_asesor, id_empresa, hora_desde, hora_hasta],
+        [id_asesor, id_empresa, hora_desde, hora_hasta]
       );
 
       //Si no se creo nada devuelve error
@@ -342,9 +347,9 @@ const infoAsesores = async (req, res) => {
     } else {
       throw Object.assign(
         new Error(
-          "Error al cargar los datos del asesor intente nuevamente en unos segundos",
+          "Error al cargar los datos del asesor intente nuevamente en unos segundos"
         ),
-        { status: 500 },
+        { status: 500 }
       );
     }
   } catch (err) {
