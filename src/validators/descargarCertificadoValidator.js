@@ -9,11 +9,11 @@ const certificadoAsesorValidator = [
 ];
 
 const certificadoEmpresaValidator = [
-  param("id_empresa")
+  param("id_usuario")
     .notEmpty()
-    .withMessage("El id_empresa es obligatorio")
+    .withMessage("El id_usuario es obligatorio")
     .isInt({ gt: 0 })
-    .withMessage("El id_empresa debe ser un número entero positivo"),
+    .withMessage("El id_usuario debe ser un número entero positivo"),
 ];
 
 module.exports = {

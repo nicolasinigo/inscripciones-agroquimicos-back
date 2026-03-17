@@ -14,7 +14,7 @@ const getHistorial = async (req, res) => {
     JOIN empresas e ON e.id_usuario = u.id_usuario
     JOIN asesor_empresa ae ON ae.id_empresa = e.id_empresa
     JOIN asesores a ON a.id_asesor = ae.id_asesor
-    WHERE u.id_usuario = 3
+    WHERE u.id_usuario = ?
     AND p.estado_de_pago = 'aprobado'
 	AND YEAR(p.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa)
     ORDER BY p.fecha_creacion_pago DESC`;
