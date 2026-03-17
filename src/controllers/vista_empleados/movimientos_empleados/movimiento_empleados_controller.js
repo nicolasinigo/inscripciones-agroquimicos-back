@@ -81,7 +81,7 @@ SELECT
             CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa)
 
         WHEN me.tipo_entidad = 'multa' THEN
-            e.nombre_empresa
+            ep.nombre_empresa
 
         WHEN me.tipo_entidad = 'usuario' THEN
             ua.nombre_usuario
@@ -144,7 +144,7 @@ LEFT JOIN pagos_expedientes pe
     AND me.tipo_entidad = 'comprobante_multa'
 
 LEFT JOIN empresas ep
-    ON ep.id_empresa = exp.id_empresa
+    ON ep.id_empresa = COALESCE(exp.id_empresa, ex.id_empresa)
 
 -- Usuario afectado
 LEFT JOIN usuarios ua

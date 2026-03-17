@@ -42,7 +42,7 @@ const getAllExpedientes = async (req, res) => {
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
     LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     GROUP BY e.id_expediente
-    ORDER BY e.fecha_emision DESC
+    ORDER BY e.id_expediente DESC
     LIMIT 10 OFFSET ?
     `;
 
