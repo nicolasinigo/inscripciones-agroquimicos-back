@@ -1,22 +1,202 @@
 const pool = require("../config/db");
 const path = require("path");
 
-//traer expedientes
-const traerExpedientes = async (req, res) => {
+const get_mostrar_expedientes = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
-    const consultaExpediente = `SELECT 
-    e.numero_expediente AS numero,
-    e.codigo_expediente AS codigo,
-    e.letra,
-    e.anio
+    const { id_usuario } = req.body;
+
+    let presentar = false;
+    let impagos = false;
+    let pagados = false;
+    let rechazados = false;
+
+    const consultaPresentar = `SELECT 1
     FROM expedientes e 
-    join pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-    WHERE e.id_empresa = ?  and notificar = 1 and pe.estado_de_pago_expediente = 'notificación'`;
+    JOIN pagos_expedientes pe 
+      ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp
+      ON emp.id_empresa = e.id_empresa
+    WHERE e.id_empresa = ?
+    AND e.notificar = 1
+    AND pe.estado_de_pago_expediente = 'notificación'
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa) - 1
+            ELSE YEAR(emp.fecha_creacion_empresa)
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      )
+    AND e.fecha_creacion_expediente < STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa)
+            ELSE YEAR(emp.fecha_creacion_empresa) + 1
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      );
+    `;
+
+    const consultaImpagos = `SELECT 1
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp ON emp.id_empresa = e.id_empresa
+    WHERE e.id_empresa=? and pe.estado_de_pago_expediente="impago"
+        AND e.fecha_creacion_expediente >= STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa) - 1
+            ELSE YEAR(emp.fecha_creacion_empresa)
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      )
+    AND e.fecha_creacion_expediente < STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa)
+            ELSE YEAR(emp.fecha_creacion_empresa) + 1
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      );
+    `;
+
+    const consultaPagados = `SELECT 1 
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp ON emp.id_empresa  = e.id_empresa 
+    WHERE e.id_empresa=? AND pe.estado_de_pago_expediente = "en revision"
+        AND e.fecha_creacion_expediente >= STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa) - 1
+            ELSE YEAR(emp.fecha_creacion_empresa)
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      )
+    AND e.fecha_creacion_expediente < STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa)
+            ELSE YEAR(emp.fecha_creacion_empresa) + 1
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      )
+    ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC
+    `;
+
+    const consultaRechazados = `SELECT 1
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp ON emp.id_empresa = e.id_empresa
+    WHERE e.id_empresa = ? AND pe.estado_de_pago_expediente = "rechazado"
+        AND e.fecha_creacion_expediente >= STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa) - 1
+            ELSE YEAR(emp.fecha_creacion_empresa)
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      )
+    AND e.fecha_creacion_expediente < STR_TO_DATE(
+        CONCAT(
+          CASE 
+            WHEN MONTH(emp.fecha_creacion_empresa) < 3 
+              THEN YEAR(emp.fecha_creacion_empresa)
+            ELSE YEAR(emp.fecha_creacion_empresa) + 1
+          END,
+          '-03-01'
+        ), '%Y-%m-%d'
+      );
+    `;
+
+    const consultaAnios = `SELECT DISTINCT
+  CASE 
+    WHEN MONTH(ex.fecha_creacion_expediente) < 3 
+      THEN YEAR(ex.fecha_creacion_expediente) - 1
+    ELSE YEAR(ex.fecha_creacion_expediente)
+  END AS anio
+  FROM expedientes ex
+  JOIN empresas e ON ex.id_empresa = e.id_empresa 
+  WHERE e.id_usuario = ?;
+    `;
+
+    const [rowsPresentar] = await pool.query(consultaPresentar, [id_empresa]);
+    const [rowsImpagos] = await pool.query(consultaImpagos, [id_empresa]);
+    const [rowsPagados] = await pool.query(consultaPagados, [id_empresa]);
+    const [rowsRechazados] = await pool.query(consultaRechazados, [id_empresa]);
+    const [rowsAnios] = await pool.query(consultaAnios, [id_usuario]);
+
+    if (rowsPresentar.length > 0) {
+      presentar = true;
+    } else if (rowsImpagos.length > 0) {
+      impagos = true;
+    } else if (rowsPagados.length > 0) {
+      pagados = true;
+    } else if (rowsRechazados.length > 0) {
+      rechazados = true;
+    }
+
+    return res.status(200).json({
+      presentar,
+      impagos,
+      pagados,
+      rechazados,
+      anios: rowsAnios,
+    });
+  } catch (error) {
+    console.log("Error al traer que expediente mostrar primero: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer que expediente mostrar primero, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+//traer expedientes a presentarse
+const traerExpedientes = async (req, res) => {
+  try {
+    const { id_usuario } = req.params;
+
+    const { anio } = req.body;
+
+    const consultaExpediente = `SELECT 
+      e.numero_expediente AS numero,
+      e.codigo_expediente AS codigo,
+      e.letra,
+      e.anio
+    FROM expedientes e 
+    JOIN pagos_expedientes pe 
+      ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp
+      ON emp.id_empresa = e.id_empresa
+    WHERE emp.id_usuario = ?
+    AND e.notificar = 1
+    AND pe.estado_de_pago_expediente = 'notificación'
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d');`;
+
+    const current_year = new Date().getFullYear();
 
     const [respuestaExpediente] = await pool.query(consultaExpediente, [
-      id_empresa,
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
     ]);
 
     // if (respuestaExpediente.length === 0) {
@@ -37,7 +217,9 @@ const traerExpedientes = async (req, res) => {
 //traer expedientes impagos
 const traerExpedientesImpagos = async (req, res) => {
   try {
-    const { id_empresa } = req.params;
+    const { id_usuario } = req.params;
+
+    const { anio } = req.body;
 
     const consulta = `SELECT
               e.id_expediente,
@@ -47,10 +229,22 @@ const traerExpedientesImpagos = async (req, res) => {
               pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento,
               pe.estado_de_pago_expediente AS estado
           FROM expedientes e
-          JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-          WHERE e.id_empresa=? and pe.estado_de_pago_expediente="impago"`;
+          JOIN pagos_expedientes pe 
+          ON e.id_expediente = pe.id_expediente
+          JOIN empresas emp
+          ON emp.id_empresa = e.id_empresa
+          WHERE emp.id_usuario=? 
+          AND pe.estado_de_pago_expediente="impago"
+          AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
 
-    const [respuesta] = await pool.query(consulta, [id_empresa]);
+    const current_year = new Date().getFullYear();
+
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+    ]);
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -71,7 +265,9 @@ const traerExpedientesImpagos = async (req, res) => {
 //traer expedientes pagados o en revision
 const traerExpedientesPagados = async (req, res) => {
   try {
-    const { id_empresa } = req.params;
+    const { id_usuario } = req.params;
+
+    const { anio } = req.body;
 
     const consulta = `SELECT
               e.id_expediente,
@@ -85,11 +281,23 @@ const traerExpedientesPagados = async (req, res) => {
               pe. fecha_creacion_pago_expediente AS fecha_emision,
               pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento 
           FROM expedientes e
-          JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-          WHERE e.id_empresa=? AND pe.estado_de_pago_expediente = "en revision" 
+          JOIN pagos_expedientes pe 
+          ON e.id_expediente = pe.id_expediente
+          JOIN empresas emp
+          ON emp.id_empresa = e.id_empresa
+          WHERE emp.id_usuario = ? 
+          AND pe.estado_de_pago_expediente = "en revision" 
+          AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
           ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
 
-    const [respuesta] = await pool.query(consulta, [id_empresa, "en revision"]);
+    const current_year = new Date().getFullYear();
+
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+    ]);
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -111,7 +319,9 @@ const traerExpedientesPagados = async (req, res) => {
 //traer expedientes rechazados
 const traerExpedientesRechazados = async (req, res) => {
   try {
-    const { id_empresa } = req.params;
+    const { id_usuario } = req.params;
+
+    const { anio } = req.body;
 
     const consulta = `SELECT 
     e.id_expediente,
@@ -121,10 +331,17 @@ const traerExpedientesRechazados = async (req, res) => {
     pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento,
     pe.comentario_pago_expediente AS asunto
     FROM expedientes e
-    JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-    WHERE e.id_empresa = ? AND pe.estado_de_pago_expediente = ?`;
+    JOIN pagos_expedientes pe 
+    ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp
+    ON emp.id_empresa = e.id_empresa
+    WHERE emp.id_usuario = ? 
+    AND pe.estado_de_pago_expediente = "rechazado"
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+    `;
 
-    const [respuesta] = await pool.query(consulta, [id_empresa, "rechazado"]);
+    const [respuesta] = await pool.query(consulta, [id_usuario, anio, anio]);
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -190,7 +407,9 @@ const registrarPagoExpediente = async (req, res) => {
     });
   } catch (error) {
     console.log("Error al subir comprobante:", error);
-    return res.status(500).json({ message: "Error al subir un comprobante, intentelo de nuevo mas tarde" });
+    return res.status(500).json({
+      message: "Error al subir un comprobante, intentelo de nuevo mas tarde",
+    });
   }
 };
 
@@ -229,11 +448,14 @@ const registrarNuevoPagoExpediente = async (req, res) => {
     });
   } catch (error) {
     console.log("Error al registrar nuevo pago:", error);
-    return res.status(500).json({ message: "Error en el servidor, intentelo de nuevo mas tarde" });
+    return res
+      .status(500)
+      .json({ message: "Error en el servidor, intentelo de nuevo mas tarde" });
   }
 };
 
 module.exports = {
+  get_mostrar_expedientes,
   traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,
