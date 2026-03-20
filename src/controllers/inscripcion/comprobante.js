@@ -9,9 +9,6 @@ const cargarComprobante = async (req, res) => {
 
   let tipo_tramite = "inscripcion";
 
-  console.log(tipo_tramite);
-  
-
   if (id_pago === "" || id_pago === undefined) {
     return res.status(400).json({ message: "No se envio el id pago" });
   }
@@ -120,7 +117,6 @@ const cargarComprobante = async (req, res) => {
         tipo_tramite = "reeinscripcion";
       }
       // }
-      console.log(tipo_tramite);
 
       // === Iniciar transacción ===
       connection = await pool.getConnection();

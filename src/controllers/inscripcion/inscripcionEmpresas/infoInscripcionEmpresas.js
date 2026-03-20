@@ -63,8 +63,6 @@ const inforEmpresa = async (req, res) => {
     SELECT 1 FROM empresas WHERE cuit_empresa = ? AND id_usuario != ?
     ) AS existe`;
 
-    console.log("id_usuario: " + id_usuario)
-
     const [rows] = await pool.query(consulta, [cuit_empresa, id_usuario]);
 
     // Si existe devuelve un error
