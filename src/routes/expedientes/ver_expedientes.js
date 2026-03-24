@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const {
+  getAnioYMes,
   getAllExpedientes,
   getInfoExpediente,
   estadoPagoExpediente,
@@ -26,6 +27,13 @@ const {
 const { validateInput } = require("../../middleware/validationMiddleware");
 
 const verifyToken = require("../../middleware/verifyToken");
+
+const expedientes_pagos = require("./expedientes_admin/expedientes_pagos");
+
+const expedientes_sin_pagos = require("./expedientes_admin/expedientes_sin_pagos");
+
+//Ruta para traer los años y meses de expedientes por tipo y subtipo
+router.post("/anio_y_meses", verifyToken, getAnioYMes);
 
 //Ruta para traer todos los expedientes en estado de revision
 router.post("/en_revision", verifyToken, getAllExpedientes);
@@ -80,5 +88,11 @@ router.put("/handle_activacion/:id_multa", verifyToken, handleActivacion);
 
 //Ruta para editar un expediente
 router.put("/editar/:id_expediente", verifyToken, editarExpediente);
+
+//Ruta para traer los expedientes pagos
+router.use("/pagos", verifyToken, expedientes_pagos);
+
+//Ruta para traer los expedientes impagos
+router.use("/sin_pagos", verifyToken, expedientes_sin_pagos);
 
 module.exports = router;
