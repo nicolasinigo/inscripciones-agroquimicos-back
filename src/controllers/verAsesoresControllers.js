@@ -1,116 +1,180 @@
 const pool = require("../config/db");
 const { paginacion } = require("../utils/paginacion/paginacion");
 
+const getAnioYMeses = async (req, res) => {
+  const { tipo } = req.body;
+
+  try {
+    let consulta = `SELECT 
+      anio,
+      JSON_ARRAYAGG(mes) AS meses
+    FROM (
+    SELECT DISTINCT
+    YEAR(a.fecha_creacion_asesor) AS anio,
+    MONTH(a.fecha_creacion_asesor) AS mes
+    FROM asesores a`;
+
+    if (tipo === "inscriptas") {
+      consulta =
+        consulta +
+        `-- pago aprobado del propio usuario
+    WHERE(
+    EXISTS (
+      SELECT 1
+      FROM pagos p
+      WHERE p.id_usuario = a.id_usuario
+      AND p.estado_de_pago = 'aprobado')
+      
+      OR
+
+    -- empresa relacionada con pago aprobado
+    EXISTS (
+      SELECT 1
+      FROM asesor_empresa ae
+      JOIN empresas e ON e.id_empresa = ae.id_empresa
+      JOIN pagos p ON p.id_usuario = e.id_usuario
+      WHERE ae.id_asesor = a.id_asesor
+      AND p.estado_de_pago = 'aprobado'))  `;
+    } else if (tipo === "no inscriptas") {
+      consulta =
+        consulta +
+        `-- pago aprobado del propio usuario
+    WHERE(
+    EXISTS (
+      SELECT 1
+      FROM pagos p
+      WHERE p.id_usuario = a.id_usuario
+      AND p.estado_de_pago != 'aprobado')
+ 
+      OR
+
+      -- empresa relacionada con pago aprobado
+    EXISTS (
+      SELECT 1
+      FROM asesor_empresa ae
+      JOIN empresas e ON e.id_empresa = ae.id_empresa
+      LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+      WHERE ae.id_asesor = a.id_asesor
+      AND p.estado_de_pago != 'aprobado'))`;
+    }
+
+    consulta =
+      consulta +
+      `) AS t
+	    GROUP BY anio`;
+
+    const [rows] = await pool.query(consulta);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer años y meses de asesores: " + error);
+    return res.status(500).json({
+      message: "Error al traer los años y meses intentelo de nuevo mas tarde",
+    });
+  }
+};
+
 //Consulta para traer los asesores inscriptos
 const verAsesoresInscriptos = async (req, res) => {
-  let { pagina } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     WITH asesores_ordenados AS (
-    SELECT 
-    a.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC
-    ) AS rn
-  FROM asesores a),
-  asesores_validos AS (
-  SELECT ao.id_asesor
-  FROM asesores_ordenados ao
-  WHERE ao.rn = 1
-  AND (
-    
-    -- pago aprobado del usuario
-    EXISTS (
-      SELECT 1
-      FROM pagos p
-      WHERE p.id_usuario = ao.id_usuario
-      AND p.estado_de_pago = 'aprobado'
-    )
-
-    OR
-
-    -- empresa vinculada con pago aprobado
-    EXISTS (
-        SELECT 1
-    FROM asesor_empresa ae
-    JOIN empresas e ON e.id_empresa = ae.id_empresa
-    JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE ae.id_asesor = ao.id_asesor
-    AND p.estado_de_pago = 'aprobado'
-    ))
-      )
-  SELECT 
-  CEIL(COUNT(*) / 10) AS total_paginas
-  FROM asesores_validos`;
-
-    const consulta = `WITH asesores_ordenados AS (
-  SELECT 
-    a.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC
-    ) AS rn
-  FROM asesores a)
-  SELECT
-  ao.id_asesor,
-  ao.nombre_y_apellido_asesor AS nombre,
-  -- ao.numero_matricula_asesor AS matricula,
-  ao.telefono_asesor AS telefono
-  -- ao.email_asesor AS email,
-  -- ao.titulo_asesor AS titulo,
-  -- ao.fecha_creacion_asesor
-  FROM asesores_ordenados ao
+   SELECT 1
+  FROM asesores a
+-- pago aprobado del propio usuario
   WHERE(
-  -- pago aprobado del propio usuario
   EXISTS (
     SELECT 1
     FROM pagos p
-    WHERE p.id_usuario = ao.id_usuario
+    WHERE p.id_usuario = a.id_usuario
     AND p.estado_de_pago = 'aprobado'
   )
-
   OR
-
   -- empresa relacionada con pago aprobado
   EXISTS (
     SELECT 1
     FROM asesor_empresa ae
     JOIN empresas e ON e.id_empresa = ae.id_empresa
     JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE ae.id_asesor = ao.id_asesor
+    WHERE ae.id_asesor = a.id_asesor
     AND p.estado_de_pago = 'aprobado'
   ))
-  ORDER BY ao.id_asesor
-    LIMIT 10 OFFSET ?`;
+   AND a.fecha_creacion_asesor >= CONCAT(?, '-03-01')
+    AND a.fecha_creacion_asesor < CONCAT(? + 1, '-03-01')`;
 
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
 
-    // if (respuesta.length === 0) {
-    //   return res
-    //     .status(404)
-    //     .json({ message: "No se encontraron asesores inscriptos" });
-    // }
+    let consulta = `SELECT
+  a.id_asesor,
+  a.nombre_y_apellido_asesor AS nombre,
+  a.telefono_asesor AS telefono
+  FROM asesores a
+-- pago aprobado del propio usuario
+  WHERE(
+  EXISTS (
+    SELECT 1
+    FROM pagos p
+    WHERE p.id_usuario = a.id_usuario
+    AND p.estado_de_pago = 'aprobado'
+  )
+  OR
+  -- empresa relacionada con pago aprobado
+  EXISTS (
+    SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = a.id_asesor
+    AND p.estado_de_pago = 'aprobado'
+  ))
+   AND a.fecha_creacion_asesor >= CONCAT(?, '-03-01')
+    AND a.fecha_creacion_asesor < CONCAT(? + 1, '-03-01')`;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
+    if (mes) {
+      consulta = consulta + ` AND MONTH(a.fecha_creacion_asesor) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(a.fecha_creacion_asesor) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND a.nombre_y_apellido_asesor LIKE ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND a.nombre_y_apellido_asesor LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consultaPaginas =
+      consultaPaginas +
+      ` )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM asesores_ordenados`;
+
+    consulta = consulta + ` LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    const [respuesta] = await pool.query(consulta, datos);
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas.length === 0) {
-    //   return res.status(400).json({ message: "Error al traer las paginas" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
-      empresas: respuesta,
+      asesores: respuesta,
       anterior,
       posterior,
     };
@@ -127,113 +191,105 @@ const verAsesoresInscriptos = async (req, res) => {
 
 //Consulta para traer los asesores no inscriptos
 const verAsesoresNoInscriptos = async (req, res) => {
-  let { pagina } = req.body;
+  let { pagina, anio, mes, nombre } = req?.body;
 
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     WITH asesores_ordenados AS (
-    SELECT 
-    a.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC
-    ) AS rn
-  FROM asesores a),
-  asesores_validos AS (
-  SELECT ao.id_asesor
-  FROM asesores_ordenados ao
-  WHERE(
-    
-    -- pago aprobado del usuario
-    EXISTS (
-      SELECT 1
-      FROM pagos p
-      WHERE p.id_usuario = ao.id_usuario
-      AND p.estado_de_pago != 'aprobado'
-    )
-
-    OR
-
-    -- empresa vinculada con pago aprobado
-    EXISTS (
    SELECT 1
-    FROM asesor_empresa ae
-    JOIN empresas e ON e.id_empresa = ae.id_empresa
-    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE ae.id_asesor = ao.id_asesor
-    AND p.estado_de_pago IS NULL OR p.estado_de_pago != 'aprobado'
-    ))
-      )
-  SELECT 
-  CEIL(COUNT(*) / 10) AS total_paginas
-  FROM asesores_validos`;
-
-    const consulta = `WITH asesores_ordenados AS (
-  SELECT 
-    a.*,
-    ROW_NUMBER() OVER (
-      PARTITION BY a.id_usuario
-      ORDER BY a.fecha_creacion_asesor DESC
-    ) AS rn
-  FROM asesores a)
-  SELECT
-  ao.id_asesor,
-  ao.nombre_y_apellido_asesor AS nombre,
-  -- ao.numero_matricula_asesor AS matricula,
-  ao.telefono_asesor AS telefono
-  -- ao.email_asesor AS email,
-  -- ao.titulo_asesor AS titulo,
-  -- ao.fecha_creacion_asesor
-  FROM asesores_ordenados ao
+  FROM asesores a
+-- pago aprobado del propio usuario
   WHERE(
-  -- pago aprobado del propio usuario
   EXISTS (
     SELECT 1
     FROM pagos p
-    WHERE p.id_usuario = ao.id_usuario
+    WHERE p.id_usuario = a.id_usuario
     AND p.estado_de_pago != 'aprobado'
   )
-
   OR
-
   -- empresa relacionada con pago aprobado
   EXISTS (
     SELECT 1
     FROM asesor_empresa ae
     JOIN empresas e ON e.id_empresa = ae.id_empresa
     LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-    WHERE ae.id_asesor = ao.id_asesor
-    AND p.estado_de_pago IS NULL OR p.estado_de_pago != 'aprobado'
+    WHERE ae.id_asesor = a.id_asesor
+    AND p.estado_de_pago != 'aprobado'
   ))
-  ORDER BY ao.id_asesor
-    LIMIT 10 OFFSET ?`;
+   AND a.fecha_creacion_asesor >= CONCAT(?, '-03-01')
+    AND a.fecha_creacion_asesor < CONCAT(? + 1, '-03-01')`;
 
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
 
-    // if (respuesta.length === 0) {
-    //   return res
-    //     .status(404)
-    //     .json({ message: "No se encontraron asesores no inscriptos" });
-    // }
+    let consulta = `
+  SELECT
+  a.id_asesor,
+  a.nombre_y_apellido_asesor AS nombre,
+  a.telefono_asesor AS telefono
+ FROM asesores a
+-- pago aprobado del propio usuario
+  WHERE(
+  EXISTS (
+    SELECT 1
+    FROM pagos p
+    WHERE p.id_usuario = a.id_usuario
+    AND p.estado_de_pago != 'aprobado'
+  )
+  OR
+  -- empresa relacionada con pago aprobado
+  EXISTS (
+    SELECT 1
+    FROM asesor_empresa ae
+    JOIN empresas e ON e.id_empresa = ae.id_empresa
+    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
+    WHERE ae.id_asesor = a.id_asesor
+    AND p.estado_de_pago != 'aprobado'
+  ))
+   AND a.fecha_creacion_asesor >= CONCAT(?, '-03-01')
+    AND a.fecha_creacion_asesor < CONCAT(? + 1, '-03-01')`;
 
-    const [resPaginas] = await pool.query(consultaPaginas);
+    if (mes) {
+      consulta = consulta + ` AND MONTH(a.fecha_creacion_asesor) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(a.fecha_creacion_asesor) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND a.nombre_y_apellido_asesor LIKE ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND a.nombre_y_apellido_asesor LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consultaPaginas =
+      consultaPaginas +
+      ` )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM asesores_ordenados`;
+
+    consulta = consulta + ` LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    const [respuesta] = await pool.query(consulta, datos);
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas.length === 0) {
-    //   return res.status(400).json({ message: "Error al traer las paginas" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
     let data = {
-      empresas: respuesta,
+      asesores: respuesta,
       anterior,
       posterior,
     };
@@ -332,6 +388,7 @@ const infoAsesor = async (req, res) => {
 };
 
 module.exports = {
+  getAnioYMeses,
   verAsesoresInscriptos,
   verAsesoresNoInscriptos,
   infoAsesor,
