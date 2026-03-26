@@ -7,12 +7,13 @@ const getAños = async (req, res) => {
   const { tipo } = req.params;
 
   try {
-    let consulta = `SELECT DISTINCT
-    CASE 
-    WHEN MONTH(u.fecha_creacion_usuario) >= 3 
-        THEN YEAR(u.fecha_creacion_usuario)
-        ELSE YEAR(u.fecha_creacion_usuario) - 1
-    END AS anio
+    let consulta = `SELECT 
+      anio,
+      JSON_ARRAYAGG(mes) AS meses
+    FROM (
+    SELECT DISTINCT
+    YEAR(u.fecha_creacion_usuario) AS anio,
+    MONTH(u.fecha_creacion_usuario) AS mes
     FROM usuarios u `;
 
     if (tipo === "empresa") {
@@ -28,6 +29,11 @@ const getAños = async (req, res) => {
         ` WHERE rol_usuario = "administrador" AND estado_usuario = 1`;
     }
 
+    consulta =
+      consulta +
+      ` ) AS t
+        GROUP BY anio`;
+
     const [rows] = await pool.query(consulta);
 
     return res.status(200).json(rows);
@@ -41,7 +47,7 @@ const getAños = async (req, res) => {
 
 // Obtener usuarios empresa
 const getUsuariosEmpresa = async (req, res) => {
-  let { pagina, anio } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
 
   if (!anio) {
     anio = new Date().getFullYear();
@@ -50,15 +56,18 @@ const getUsuariosEmpresa = async (req, res) => {
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     SELECT 
       CEIL(COUNT(*) / 10) AS total_paginas
     FROM usuarios u
     JOIN empresas e ON u.id_usuario = e.id_usuario
-    WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
-    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+    WHERE e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
 
-    const consulta = `
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
+
+    let consulta = `
     SELECT 
       u.id_usuario, 
       u.nombre_usuario,
@@ -68,14 +77,34 @@ const getUsuariosEmpresa = async (req, res) => {
       u.email_usuario
     FROM usuarios u
     JOIN empresas e ON u.id_usuario = e.id_usuario
-    WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
-    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')
-    ORDER BY u.id_usuario
+    WHERE e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
+
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
     LIMIT 10 OFFSET ?`;
 
-    const [resPaginas] = await pool.query(consultaPaginas, [anio, anio]);
+    datos.push(offset || 0);
 
-    const [respuesta] = await pool.query(consulta, [anio, anio, offset || 0]);
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
 
@@ -99,7 +128,7 @@ const getUsuariosEmpresa = async (req, res) => {
 
 // Obtener usuarios asesores
 const getUsuariosAsesores = async (req, res) => {
-  let { pagina, anio } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
 
   if (!anio) {
     anio = new Date().getFullYear();
@@ -108,7 +137,7 @@ const getUsuariosAsesores = async (req, res) => {
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     SELECT 
       CEIL(COUNT(*) / 10) AS total_paginas
     FROM usuarios u
@@ -116,7 +145,10 @@ const getUsuariosAsesores = async (req, res) => {
     WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
     AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
 
-    const consulta = `
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
+
+    let consulta = `
     SELECT 
       u.id_usuario, 
       u.nombre_usuario,
@@ -126,13 +158,33 @@ const getUsuariosAsesores = async (req, res) => {
     FROM usuarios u
     JOIN asesores a ON u.id_usuario = a.id_usuario
     WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
-    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')
-    ORDER BY u.id_usuario
+    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
     LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta, [anio, anio, offset || 0]);
+    datos.push(offset || 0);
 
-    const [resPaginas] = await pool.query(consultaPaginas, [anio, anio]);
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
 
@@ -156,7 +208,11 @@ const getUsuariosAsesores = async (req, res) => {
 
 // Obtener usuarios empleados
 const getUsuariosEmpleados = async (req, res) => {
-  let { pagina, anio } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
 
@@ -164,47 +220,61 @@ const getUsuariosEmpleados = async (req, res) => {
     let consultaPaginas = `
     SELECT
       CEIL(COUNT(*) / 10) AS total_paginas
-    FROM usuarios
+    FROM usuarios 
     WHERE rol_usuario = 'empleados'
     AND estado_usuario = 1
     `;
 
+    const datos = [];
+    const datos2 = [];
+
     let consulta = `
     SELECT
-      id_usuario,
-      nombre_usuario,
-      email_usuario
-    FROM usuarios
+      u.id_usuario,
+      u.nombre_usuario,
+      u.email_usuario
+    FROM usuarios u
     WHERE rol_usuario = 'empleados'
     AND estado_usuario = 1`;
 
-    let valores1 = [];
-
-    let valores2 = [];
-
     if (anio) {
+      consulta =
+        consulta +
+        ` AND u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
+        AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
       consultaPaginas =
         consultaPaginas +
         ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
         AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
-
-      valores1.push(anio, anio);
-
-      consulta =
-        consulta +
-        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
-        AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
-
-      valores2.push(anio, anio);
+      datos.push(anio, anio);
+      datos2.push(anio, anio);
     }
 
-    consulta = consulta + ` ORDER BY id_usuario LIMIT 10 OFFSET ?`;
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
 
-    valores2.push(offset || 0);
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
 
-    const [resPaginas] = await pool.query(consultaPaginas, valores1);
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
+    LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta, valores2);
+    datos.push(offset || 0);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
 
@@ -227,9 +297,14 @@ const getUsuariosEmpleados = async (req, res) => {
 };
 
 const getUsuariosAdministradores = async (req, res) => {
-  let { pagina, anio } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
+
   try {
     let consultaPaginas = `
     SELECT
@@ -239,43 +314,56 @@ const getUsuariosAdministradores = async (req, res) => {
     AND estado_usuario = 1
     `;
 
+    const datos = [];
+    const datos2 = [];
+
     let consulta = `
     SELECT
-      id_usuario,
-      nombre_usuario,
-      email_usuario
-    FROM usuarios
+      u.id_usuario,
+      u.nombre_usuario,
+      u.email_usuario
+    FROM usuarios u
     WHERE rol_usuario = 'administrador'
     AND estado_usuario = 1`;
 
-    let valores1 = [];
-
-    let valores2 = [];
-
     if (anio) {
+      consulta =
+        consulta +
+        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
+      AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
       consultaPaginas =
         consultaPaginas +
         ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
         AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
-
-      valores1.push(anio, anio);
-
-      consulta =
-        consulta +
-        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
-        AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
-
-      valores2.push(anio, anio);
+      datos.push(anio, anio);
+      datos2.push(anio, anio);
     }
 
-    consulta = consulta + ` ORDER BY id_usuario LIMIT 10 OFFSET ?`;
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
 
-    valores2.push(offset || 0);
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
 
-    const [resPaginas] = await pool.query(consultaPaginas, valores1);
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
+    LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta, valores2);
+    datos.push(offset || 0);
 
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
     const total_paginas = resPaginas[0].total_paginas;
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
