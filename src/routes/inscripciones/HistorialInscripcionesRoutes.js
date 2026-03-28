@@ -11,7 +11,7 @@ const {
 const verifyToken = require("../../middleware/verifyToken");
 
 //Ruta para traer todos los años a mostrar de historial
-router.get("/anios/:id_usuario", verifyToken, getAniosHistorial);
+router.post("/anios/:id_usuario", verifyToken, getAniosHistorial);
 
 router.post(
   "/usuario/:id_usuario",
