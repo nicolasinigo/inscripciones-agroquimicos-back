@@ -131,11 +131,7 @@ const get_cursos_proximos = async (req, res) => {
 };
 
 const get_cursos_realizados = async (req, res) => {
-  console.log("Entre a traer cursos realizados");
-
   let { anio, mes, nombre, pagina } = req.body;
-
-  console.log("nombre: " + nombre);
 
   if (!anio) {
     anio = new Date().getFullYear();
