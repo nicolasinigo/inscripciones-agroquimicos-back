@@ -177,8 +177,19 @@ const estadoExpediente = async (req, res) => {
 const estadoNotoficacionExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { estado_notificacion } = req.body;
+    const { estado_notificacion, numero_expediente, id_usuario } = req.body;
 
+    //con¿mprobanmos q el nuevo estado no es igual al actual para evitar movimientos innecesarios
+    const [estadoActual] = await pool.query("SELECT estado_notificacion FROM expedientes WHERE id_expediente = ?", [
+      id_expediente,
+    ]);
+    if (estadoActual[0].estado_notificacion === estado_notificacion) {
+      return res
+      .status(200)
+      .json({ message: "Estado de notificación actualizado" }); 
+    }
+
+    //actualizamos el estado de notificacion del expediente
     const consulta = `UPDATE expedientes 
     SET estado_notificacion = ?
     WHERE id_expediente = ?`;
@@ -193,6 +204,21 @@ const estadoNotoficacionExpediente = async (req, res) => {
         .status(400)
         .json({ message: "Error al actualizar el estado del expediente" });
     }
+
+    // registrar movimiento del cambio de estado de notificacion
+    const movimientoConsulta = `INSERT INTO movimientos_empleados (
+      id_empleado,
+      tipo_entidad,
+      id_entidad,
+      accion_realizada
+    ) VALUES (?,?,?,?)`;
+
+    await pool.query(movimientoConsulta, [
+      id_usuario,
+      "multa",
+      id_expediente,
+      `Cambio de estado de notificación del expediente N° ${numero_expediente} a ${estado_notificacion}`,
+    ]);
 
     return res
       .status(200)
@@ -209,7 +235,20 @@ const estadoNotoficacionExpediente = async (req, res) => {
 const cambiarMontoPagoExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { monto_pago_expediente } = req.body;
+    const { monto_pago_expediente, id_usuario, numero_expediente } = req.body;
+
+    //conmprobanmos q el nuevo monto no es igual al actual para evitar movimientos innecesarios
+    const [montoActual] = await pool.query("SELECT monto_pago_expediente FROM pagos_expedientes WHERE id_expediente = ?", [
+      id_expediente,
+    ]);
+
+    if (Math.floor(montoActual[0].monto_pago_expediente) === Math.floor(monto_pago_expediente)) {
+      return res
+      .status(200)
+      .json({ message: "Monto del expediente actualizado" }); 
+    }
+
+    //actualizamos el monto del pago del expediente
     const consulta = `UPDATE pagos_expedientes 
     SET monto_pago_expediente = ?
     WHERE id_expediente = ?`;
@@ -223,6 +262,22 @@ const cambiarMontoPagoExpediente = async (req, res) => {
         .status(400)
         .json({ message: "Error al actualizar el monto del expediente" });
     }
+
+    // registrar movimiento del cambio de monto
+      const movimientoConsulta = `INSERT INTO movimientos_empleados (
+      id_empleado,
+      tipo_entidad,
+      id_entidad,
+      accion_realizada
+    ) VALUES (?,?,?,?)`;
+
+    await pool.query(movimientoConsulta, [
+      id_usuario,
+      "multa",
+      id_expediente,
+      `Cambio de monto del expediente N° ${numero_expediente} a $${monto_pago_expediente}`,
+    ]);
+
     return res
       .status(200)
       .json({ message: "Monto del expediente actualizado" });
@@ -319,7 +374,7 @@ const createExpediente = async (req, res) => {
       asunto,
       monto,
     } = req.body;
-
+  
     // CALCULAR FECHA DE VENCIMIENTO = fecha_emision + 1 mes
     const fechaEmisionDate = new Date(fecha_emision);
     const fechaVencimiento = new Date(fechaEmisionDate);
@@ -361,15 +416,17 @@ const createExpediente = async (req, res) => {
     // Insertar el pago asociado al expediente
     const pagoConsulta = `INSERT INTO pagos_expedientes (
       id_expediente, 
+      nombre_comprobante,
       monto_pago_expediente, 
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
       comentario_pago_expediente
-      ) VALUES (?,?,?,?,?,?)`;
+      ) VALUES (?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
       id_expediente,
+      "sin comprobante",
       monto,
       "inicio",
       fechaVencimientoMySQL,
@@ -385,13 +442,15 @@ const createExpediente = async (req, res) => {
 
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
       id_empleado,
-      tabla_afectada,
+      tipo_entidad,
+      id_entidad,
       accion_realizada
-    ) VALUES (?,?,?)`;
+    ) VALUES (?,?,?,?)`;
 
     await pool.query(movimientoConsulta, [
       id_usuario,
-      "expedientes",
+      "multa",
+      id_expediente,
       `Creacion del expediente N° ${numero_expediente}-${letra}-${anio}`,
     ]);
 

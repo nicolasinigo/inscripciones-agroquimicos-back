@@ -2,10 +2,13 @@ const pool = require("../../config/db");
 
 // Controlador para obtener el historial de multas
 const getHistorialMultas = async (req, res) => {
-  try {
-    const { empresa } = req.query;
+    try {
+        const { empresa, anio, mes } = req.query;
+        console.log("Empresa:", empresa);
+        console.log("Año:", anio);
+        console.log("Mes:", mes);
 
-    let consulta = `
+        let consulta = `
         select 
             u.nombre_usuario, 
             me.accion_realizada,
@@ -23,39 +26,53 @@ const getHistorialMultas = async (req, res) => {
         where (me.tipo_entidad = "multa" or me.tipo_entidad = "comprobante_multa")
     `;
 
-    let params = [];
+        let params = [];
 
-    // 🔎 filtro por empresa
-    if (empresa) {
-      consulta += ` AND em.nombre_empresa LIKE ?`;
-      params.push(`%${empresa}%`);
-    }
+        // 🔎 filtro por empresa
+        if (empresa) {
+            consulta += ` AND em.nombre_empresa LIKE ?`;
+            params.push(`%${empresa}%`);
+        }
+        // 🔎 filtro por año
+        if (anio) {
+            consulta += ` AND YEAR(me.fecha_creacion_movimiento_empleado) = ?`;
+            params.push(anio);
+        }
+        // 🔎 filtro por mes
+        if (mes) {
+            consulta += ` AND MONTH(me.fecha_creacion_movimiento_empleado) = ?`;
+            params.push(mes);
+        }
 
-    consulta += `
+        consulta += `
         ORDER BY me.fecha_creacion_movimiento_empleado DESC
     `;
-    // si no se proporciona un filtro de empresa, limitar a los 50 registros más recientes
-    if(empresa==""){
-        consulta += `LIMIT 50`; 
+        // si no se proporciona un filtro de empresa, limitar a los 10 registros más recientes
+        if (empresa == "") {
+            consulta += `LIMIT 50`;
+        }
+
+        const [result] = await pool.query(consulta, params);
+
+        if (result.length === 0) {
+            return res.status(404).json({ message: "No se encontraron registros" });
+        }
+
+        res.json(result);
+
+    } catch (error) {
+        console.log("Error:", error.message);
+        res.status(500).json({ message: error.message });
     }
-
-    const [result] = await pool.query(consulta, params);
-
-    res.json(result);
-
-  } catch (error) {
-    console.log("Error:", error.message);
-    res.status(500).json({ message: error.message });
-  }
 };
 
 // controlador para obtener el historial de validar empresas
 
 const getHistorialValidarEmpresas = async (req, res) => {
-  try {
-    const { empresa } = req.query;
+    try {
+        const { empresa, anio, mes } = req.query;
 
-    let consulta = `
+        let consulta = `
         select 
             u.nombre_usuario, 
             e.nombre_empresa,
@@ -73,38 +90,57 @@ const getHistorialValidarEmpresas = async (req, res) => {
         or me.tipo_entidad="comprobante")
     `;
 
-    let params = [];
+        let params = [];
 
-    // 🔎 filtro por nombre de empresa
-    if (empresa) {
-      consulta += ` AND e.nombre_empresa LIKE ?`;
-      params.push(`%${empresa}%`);
-    }
+        // 🔎 filtro por nombre de empresa
+        if (empresa) {
+            consulta += ` AND e.nombre_empresa LIKE ?`;
+            params.push(`%${empresa}%`);
+        }
+        // 🔎 filtro por año
+        if (anio) {
+            consulta += ` AND YEAR(me.fecha_creacion_movimiento_empleado) = ?`;
+            params.push(anio);
+        }
+        // 🔎 filtro por mes
+        if (mes) {
+            consulta += ` AND MONTH(me.fecha_creacion_movimiento_empleado) = ?`;
+            params.push(mes);
+        }
 
-    consulta += `
+        consulta += `
         ORDER BY me.fecha_creacion_movimiento_empleado DESC
     `;
 
-    // si no se proporciona un filtro de empresa, limitar a los 50 registros más recientes
-    if(empresa==""){
-        consulta += `LIMIT 50`; 
+        // si no se proporciona un filtro de empresa, limitar a los 10 registros más recientes
+        if (empresa == "") {
+            consulta += `LIMIT 10`;
+        }
+
+        const [result] = await pool.query(consulta, params);
+
+        if (result.length === 0) {
+            return res.status(404).json({ message: "No se encontraron registros" });
+        }
+
+        res.json(result);
+
+    } catch (error) {
+        console.log("Error:", error.message);
+        res.status(500).json({ message: error.message });
     }
-
-    const [result] = await pool.query(consulta, params);
-
-    res.json(result);
-
-  } catch (error) {
-    console.log("Error:", error.message);
-    res.status(500).json({ message: error.message });
-  }
 };
 
 // controlador para obtener el historial de cursos de capacitación
 
-const getHistorialCursos = async (req, res)=>{
-    try{
-        const consulta = `
+const getHistorialCursos = async (req, res) => {
+    try {
+        const { empresa, anio, mes } = req.query;
+        console.log("Empresa:", empresa);
+        console.log("Año:", anio);
+        console.log("Mes:", mes);
+
+        let consulta = `
          select 
 	        u.nombre_usuario, 
 	        c.nombre_curso, 
@@ -114,19 +150,40 @@ const getHistorialCursos = async (req, res)=>{
         from movimientos_empleados me
         join usuarios u on u.id_usuario=me.id_empleado
         join cursos c on c.id_curso=me.id_entidad
-        where me.tipo_entidad="curso"
+        where me.tipo_entidad="curso"`
+
+        let params = [];
+
+        // 🔎 filtro por empresa
+        //filtros de búsqueda
+         if (empresa) {
+            consulta += ` AND c.nombre_curso LIKE ?`;
+            params.push(`%${empresa}%`);
+        }
+        // 🔎 filtro por año
+        if (anio) {
+            consulta += ` AND YEAR(c.fecha_inicio_curso) = ?`;
+            params.push(anio);
+        }
+        // 🔎 filtro por mes
+        if (mes) {
+            consulta += ` AND MONTH(c.fecha_inicio_curso) = ?`;
+            params.push(mes);
+        }
+
+        consulta += `
         ORDER BY me.fecha_creacion_movimiento_empleado DESC
-        limit 50;`
+    `;
 
-        const [result] = await pool.query(consulta);
+        const [result] = await pool.query(consulta, params);
 
-        if(result.length === 0){
-            return res.status(404).json({message: "No se encontraron movimientos de cursos de capacitación"});
+        if (result.length === 0) {
+            return res.status(404).json({ message: "No se encontraron registros" });
         }
         res.json(result);
     }
-    catch(error){
-        res.status(500).json({message: error.message});
+    catch (error) {
+        res.status(500).json({ message: error.message });
         console.log("Error: " + error.message);
     }
 };
