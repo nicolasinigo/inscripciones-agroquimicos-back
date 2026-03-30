@@ -4,7 +4,6 @@ const router = express.Router();
 const verifyToken = require("../../../middleware/verifyToken");
 
 const {
-  getAllMovimientos,
   getMovimientoPagos,
   getMovimientosDocumentos,
   getMovimientosComprobantes,
@@ -13,9 +12,6 @@ const {
   getMovimientosCursos,
   getMovmientosUsuarios,
 } = require("../../../controllers/vista_empleados/movimientos_empleados/movimiento_empleados_controller");
-
-//Ruta para traer todos los movimientos
-router.post("/", verifyToken, getAllMovimientos);
 
 //Ruta para traer todos los movimientos de tipo pago
 router.post("/pagos", verifyToken, getMovimientoPagos);
@@ -42,4 +38,4 @@ router.post("/cursos", verifyToken, getMovimientosCursos);
 //Ruta para traer todos los movimientos de tipo usuario
 router.post("/usuarios", verifyToken, getMovmientosUsuarios);
 
-module.exports = router
+module.exports = router;
