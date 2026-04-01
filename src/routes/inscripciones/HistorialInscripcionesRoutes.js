@@ -1,10 +1,23 @@
-const express=require("express")
-const Router=express.Router()
+const express = require("express");
+const router = express.Router();
 
-const {getHistorial}=require("../../controllers/HistorialInscripcionesControllers")
-const {idhistorialInscripciones}=require("../../validators/historialInscripcionesValidator")
-const verifyToken = require("../../middleware/verifyToken")
+const {
+  getAniosHistorial,
+  getHistorial,
+} = require("../../controllers/HistorialInscripcionesControllers");
+const {
+  idhistorialInscripciones,
+} = require("../../validators/historialInscripcionesValidator");
+const verifyToken = require("../../middleware/verifyToken");
 
-Router.get("/usuario/:id_usuario",verifyToken,idhistorialInscripciones,getHistorial)
+//Ruta para traer todos los años a mostrar de historial
+router.post("/anios/:id_usuario", verifyToken, getAniosHistorial);
 
-module.exports=Router
+router.post(
+  "/usuario/:id_usuario",
+  verifyToken,
+  idhistorialInscripciones,
+  getHistorial
+);
+
+module.exports = router;
