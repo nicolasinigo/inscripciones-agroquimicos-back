@@ -210,9 +210,9 @@ const getUsuariosAsesores = async (req, res) => {
 const getUsuariosEmpleados = async (req, res) => {
   let { pagina, anio, mes, nombre } = req?.body;
 
-  if (!anio) {
-    anio = new Date().getFullYear();
-  }
+  // if (!anio) {
+  //   anio = new Date().getFullYear();
+  // }
 
   let offset = (pagina - 1) * 10;
 
@@ -299,9 +299,9 @@ const getUsuariosEmpleados = async (req, res) => {
 const getUsuariosAdministradores = async (req, res) => {
   let { pagina, anio, mes, nombre } = req?.body;
 
-  if (!anio) {
-    anio = new Date().getFullYear();
-  }
+  // if (!anio) {
+  //   anio = new Date().getFullYear();
+  // }
 
   let offset = (pagina - 1) * 10;
 
@@ -319,10 +319,10 @@ const getUsuariosAdministradores = async (req, res) => {
 
     let consulta = `
     SELECT
-      u.id_usuario,
-      u.nombre_usuario,
-      u.email_usuario
-    FROM usuarios u
+      id_usuario,
+      nombre_usuario,
+      email_usuario
+    FROM usuarios 
     WHERE rol_usuario = 'administrador'
     AND estado_usuario = 1`;
 
@@ -340,23 +340,23 @@ const getUsuariosAdministradores = async (req, res) => {
     }
 
     if (mes) {
-      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consulta = consulta + ` AND MONTH(fecha_creacion_usuario) = ?`;
       consultaPaginas =
-        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+        consultaPaginas + ` AND MONTH(fecha_creacion_usuario) = ?`;
       datos.push(mes);
       datos2.push(mes);
     }
 
     if (nombre) {
-      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
-      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      consulta = consulta + ` AND nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND nombre_usuario LIKE ?`;
       datos.push(`%${nombre}%`);
       datos2.push(`%${nombre}%`);
     }
 
     consulta =
       consulta +
-      ` ORDER BY u.id_usuario
+      ` ORDER BY id_usuario
     LIMIT 10 OFFSET ?`;
 
     datos.push(offset || 0);
