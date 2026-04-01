@@ -117,12 +117,18 @@ const login = async (req, res) => {
     //Creo los valores de asesor
     let id_asesor;
 
+    let anio_actual = new Date().getFullYear();
+
     //Consulta para saber si el usuario tiene una empresa
     const consultaEmpresa = `SELECT e.id_empresa, e.tipo_empresa FROM empresas e
     JOIN usuarios u ON e.id_usuario = u.id_usuario
-    WHERE u.id_usuario = ?`;
+    WHERE u.id_usuario = ?
+    AND YEAR(e.fecha_creacion_empresa) = ?`;
 
-    const [respuestaEmpresa] = await pool.query(consultaEmpresa, [id_usuario]);
+    const [respuestaEmpresa] = await pool.query(consultaEmpresa, [
+      id_usuario,
+      anio_actual,
+    ]);
 
     //Si devuelve algo es porque si tiene una empresa
     if (respuestaEmpresa.length > 0) {
@@ -133,9 +139,13 @@ const login = async (req, res) => {
     //Consulta para saber si el usuario tiene un asesor
     const consultaAsesor = `SELECT a.id_asesor FROM asesores a
     JOIN usuarios u ON a.id_usuario = u.id_usuario
-    WHERE u.id_usuario = ?`;
+    WHERE u.id_usuario = ?
+    AND YEAR(a.fecha_creacion_asesor) = ?`;
 
-    const [respuestaAsesor] = await pool.query(consultaAsesor, [id_usuario]);
+    const [respuestaAsesor] = await pool.query(consultaAsesor, [
+      id_usuario,
+      anio_actual,
+    ]);
 
     //Si devuelve algo es porque si tiene un asesor
     if (respuestaAsesor.length > 0) {

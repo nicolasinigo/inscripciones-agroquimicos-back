@@ -2,12 +2,13 @@ const express = require("express");
 const router = express.Router();
 
 const {
+  get_mostrar_expedientes,
   traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,
   traerExpedientesRechazados,
   registrarPagoExpediente,
-  registrarNuevoPagoExpediente
+  registrarNuevoPagoExpediente,
 } = require("../../controllers/historialExpedienteControllers");
 
 const {
@@ -25,40 +26,42 @@ const verifyToken = require("../../middleware/verifyToken");
 const uploadPdf = require("../../middleware/uploadPDF");
 const manejarErrorMulter = require("../../middleware/erroresMulter");
 const upload = require("../../middleware/upload");
+//Ruta para traer que seccion de expedientes mostrar
+router.post("/get_mostrar/:id_empresa", verifyToken, get_mostrar_expedientes);
 
-//Ruta para traer los expedientes 
-router.get(
-  "/:id_empresa",
+//Ruta para traer los expedientes
+router.post(
+  "/presentarse/:id_usuario",
   verifyToken,
-  idhistorialExpedientes,
-  validateInput,
+  // idhistorialExpedientes,
+  // validateInput,
   traerExpedientes
 );
 
 //Ruta para traer los expedientes con pagos impagos
-router.get(
-  "/impagos/:id_empresa",
+router.post(
+  "/impagos/:id_usuario",
   verifyToken,
-  idhistorialExpedientes,
-  validateInput,
+  // idhistorialExpedientes,
+  // validateInput,
   traerExpedientesImpagos
 );
 
 //Ruta para traer los expedientes con pagos aprobados o en revision
-router.get(
-  "/pagados/:id_empresa",
+router.post(
+  "/pagados/:id_usuario",
   verifyToken,
-  idEstadoExpediente,
-  validateInput,
+  // idEstadoExpediente,
+  // validateInput,
   traerExpedientesPagados
 );
 
 //Ruta para traer los expedientes con pagos rechazados
-router.get(
-  "/rechazados/:id_empresa",
+router.post(
+  "/rechazados/:id_usuario",
   verifyToken,
-  idEstadoExpediente,
-  validateInput,
+  // idEstadoExpediente,
+  // validateInput,
   traerExpedientesRechazados
 );
 
