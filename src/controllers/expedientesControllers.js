@@ -1,8 +1,25 @@
 const pool = require("../config/db");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 //traer todos los expedientes
 const getAllExpedientes = async (req, res) => {
+  let { pagina } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
   try {
+    const consultaPaginas = `
+    SELECT CEIL(COUNT(*) / 10) as total_paginas 
+    FROM (
+    SELECT 1
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    GROUP BY e.id_expediente
+    ORDER BY e.fecha_emision DESC
+    ) AS expedientes;
+    `;
+
     const consulta = `
     SELECT 
       e.id_expediente,
@@ -25,10 +42,23 @@ const getAllExpedientes = async (req, res) => {
     JOIN empresas emp ON e.id_empresa = emp.id_empresa
     LEFT JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
     GROUP BY e.id_expediente
-    ORDER BY e.fecha_emision DESC;
+    ORDER BY e.id_expediente DESC
+    LIMIT 10 OFFSET ?
     `;
 
-    const [respuesta] = await pool.query(consulta);
+    const [respuesta] = await pool.query(consulta, [offset || 0]);
+
+    const [resPaginas] = await pool.query(consultaPaginas);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -36,7 +66,7 @@ const getAllExpedientes = async (req, res) => {
     //   });
     // }
 
-    return res.status(200).json(respuesta);
+    return res.status(200).json(data);
   } catch (error) {
     console.error(error);
     return res.status(500).json({
@@ -66,11 +96,11 @@ const getExpedientesImpagos = async (req, res) => {
       return res
         .status(404)
         .json({ message: "No se encontraron expedientes impagos" });
-      }
+    }
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes impagos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes impagos, intentelo de nuevo mas tarde",
@@ -119,7 +149,7 @@ WHERE e.id_expediente = ?
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer la informacion de un expediente: " + error);
     return res
       .status(500)
       .json({ message: "Error al traer la informacion del expediente" });
@@ -127,33 +157,51 @@ WHERE e.id_expediente = ?
 };
 
 //cambiar estado de pago de un expediente
-const estadoExpediente = async (req, res) => {
+const estadoPagoExpediente = async (req, res) => {
   try {
-    const { id_expediente } = req.params;
-    const { estado, comentario } = req.body;
+    const { id_pago_expediente } = req.params;
+    const { estado, comentario, id_empleado } = req.body;
 
-    let consulta = "";
+    let accion_realizada = "";
+
+    const consulta = `UPDATE pagos_expedientes 
+    SET 
+    estado_de_pago_expediente = ?,
+    comentario_pago_expediente = ?
+    WHERE id_pago_expediente = ?`;
 
     if (estado === "aprobado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'aprobado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
+      accion_realizada = `Comprobante-aprobado`;
     }
     if (estado === "rechazado") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'rechazado', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
-    }
-    if (estado === "impago") {
-      consulta = `UPDATE pagos_expedientes 
-    SET estado_de_pago_expediente = 'impago', comentario_pago_expediente = ?
-    WHERE id_expediente = ?`;
+      accion_realizada = "Comprobante-rechazado";
     }
 
     const [respuesta] = await pool.query(consulta, [
+      estado,
       comentario || "sin comentario",
-      id_expediente,
+      id_pago_expediente,
     ]);
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados (
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    const [resMovimiento] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "comprobante_multa",
+      accion_realizada,
+      id_pago_expediente,
+    ]);
+
+    if (resMovimiento.affectedRows === 0) {
+      return res.status(401).json({
+        message: "Error al crear el movimiento de tipo comprobante multa",
+      });
+    }
 
     if (respuesta.affectedRows === 0) {
       return res
@@ -165,7 +213,7 @@ const estadoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado del expediente actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al cambiar el estado de pago de un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -224,7 +272,7 @@ const estadoNotoficacionExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado de notificación actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al notificar el expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -282,7 +330,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Monto del expediente actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al cambiar el monto de un pago de un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el monto del expediente, intenelo de nuevo mas tarde",
@@ -294,7 +342,7 @@ const cambiarMontoPagoExpediente = async (req, res) => {
 const notificarExpediente = async (req, res) => {
   try {
     const { id_expediente } = req.params;
-    const { notificar } = req.body;
+    const { notificar, id_empleado } = req.body;
 
     const consulta = `UPDATE expedientes 
     SET notificar = ?
@@ -314,11 +362,33 @@ const notificarExpediente = async (req, res) => {
 
     await pool.query(constultaNotificacion, [id_expediente]);
 
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)`;
+
+    let accion;
+
+    if (notificar === 0) {
+      accion = "cancelacion de la notificacion";
+    } else if (notificar === 1) {
+      accion = "multa notificada";
+    }
+
+    await pool.query(consultaMovimiento, [
+      id_empleado,
+      "multa",
+      accion,
+      id_expediente,
+    ]);
+
     return res
       .status(200)
       .json({ message: "Estado de notificación actualizado" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al notificar un expediente: " + error);
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -331,27 +401,43 @@ const traerTodosExpedientesEmpresa = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
-    const consulta = `SELECT
+    const consulta = `SELECT *
+FROM (
+    SELECT 
         e.id_expediente,
         e.numero_expediente,
         e.codigo_expediente,
         e.letra,
         e.anio,
         e.fecha_emision,
-        e.estado_notificacion
-      FROM expedientes e
-      WHERE e.id_empresa = ? and notificar = 1`;
+        e.estado_notificacion,
+        u.nombre_usuario,
+        me.fecha_creacion_movimiento_empleado,
+        ROW_NUMBER() OVER (
+            PARTITION BY e.id_expediente
+            ORDER BY me.fecha_creacion_movimiento_empleado DESC
+        ) AS rn
+    FROM expedientes e
+    LEFT JOIN movimientos_empleados me
+        ON me.id_entidad = e.id_expediente
+        AND me.tipo_entidad = 'multa'
+    LEFT JOIN usuarios u 
+        ON u.id_usuario = me.id_empleado
+    WHERE e.id_empresa = 6
+      AND e.notificar = 1
+) t
+WHERE rn = 1 OR rn IS NULL;`;
     const [respuesta] = await pool.query(consulta, [id_empresa]);
 
-    if (respuesta.length === 0) {
-      return res.status(404).json({
-        message: "No se encontraron expedientes asociados a esta empresa",
-      });
-    }
+    // if (respuesta.length === 0) {
+    //   return res.status(404).json({
+    //     message: "No se encontraron expedientes asociados a esta empresa",
+    //   });
+    // }
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer todos los expedientes de una empresa: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes de la empresa, intentelo nuevamente mas tarde",
@@ -421,7 +507,8 @@ const createExpediente = async (req, res) => {
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
-      comentario_pago_expediente
+      comentario_pago_expediente,
+      nombre_comprobante
       ) VALUES (?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
@@ -432,6 +519,7 @@ const createExpediente = async (req, res) => {
       fechaVencimientoMySQL,
       null,
       "sin comentario",
+      "",
     ]);
 
     if (respuestaPago.affectedRows === 0) {
@@ -439,6 +527,8 @@ const createExpediente = async (req, res) => {
         .status(400)
         .json({ message: "Error al crear el pago del expediente" });
     }
+
+    const id_pago_expediente = respuestaPago.insertId;
 
     const movimientoConsulta = `INSERT INTO movimientos_empleados (
       id_empleado,
@@ -458,7 +548,7 @@ const createExpediente = async (req, res) => {
       .status(201)
       .json({ message: "Expediente creado correctamente " });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al crear un expediente: " + error);
     return res.status(500).json({
       message: "Error al crear el expediente, intenelo de nuevo mas tarde",
     });
@@ -513,15 +603,137 @@ const getBuscadorExpedientes = async (req, res) => {
   }
 };
 
+const handleActivacion = async (req, res) => {
+  const { id_multa } = req.params;
+  const { estado, accion, id_empleado } = req.body;
+  try {
+    const consulta = `UPDATE expedientes
+    SET estado_expediente = ?
+    WHERE id_expediente = ?`;
+
+    const [rows] = await pool.query(consulta, [estado, id_multa]);
+
+    if (rows.affectedRows === 0) {
+      return res.status(400).json({ message: `Error al ${accion} la multa` });
+    }
+
+    const consultaMovmimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES(?,?,?,?)`;
+
+    const [rowsMovimiento] = await pool.query(consultaMovmimiento, [
+      id_empleado,
+      "multa",
+      `${accion}-multa`,
+      id_multa,
+    ]);
+
+    if (rowsMovimiento.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ message: "Error al crear el movimiento del empleado" });
+    }
+
+    let accion2;
+
+    if (accion === "activar") {
+      accion2 = "activada";
+    } else if (accion === "desactivar") {
+      accion2 = "desactivada";
+    }
+
+    return res.status(200).json({ message: `Multa ${accion2} con exito` });
+  } catch (error) {
+    console.log(`Error al ${accion} el expediente: ` + error);
+    return res.status(500).json({
+      message: `Error al ${accion} el expediente, intentelo de nuevo mas tarde`,
+    });
+  }
+};
+
+const editarExpediente = async (req, res) => {
+  const { id_expediente } = req.params;
+  const {
+    letra,
+    numero_expediente,
+    codigo_expediente,
+    anio,
+    estado_notificacion,
+    asunto,
+    id_empleado,
+  } = req.body;
+
+  try {
+    const consulta = `UPDATE expedientes SET
+    letra = ?,
+    numero_expediente = ?,
+    codigo_expediente = ?,
+    anio = ?,
+    estado_notificacion = ?,
+    asunto = ?
+    WHERE id_expediente = ?
+    `;
+
+    const consultaMovimiento = `INSERT INTO movimientos_empleados(
+    id_empleado,
+    tipo_entidad,
+    accion_realizada,
+    id_entidad
+    ) VALUES (?,?,?,?)
+    `;
+
+    const [rows] = await pool.query(consulta, [
+      letra,
+      numero_expediente,
+      codigo_expediente,
+      anio,
+      estado_notificacion,
+      asunto,
+      id_expediente,
+    ]);
+
+    const [rowsMovimientos] = await pool.query(consultaMovimiento, [
+      id_empleado,
+      "multa",
+      "editar-multa",
+      id_expediente,
+    ]);
+
+    if (rows.affectedRows === 0) {
+      return res.status(400).json({ message: "Error al editar el expediente" });
+    }
+
+    if (rowsMovimientos.affectedRows === 0) {
+      return res
+        .status(400)
+        .json({ message: "Error al crear el movimiento del empleado" });
+    }
+
+    return res
+      .status(200)
+      .json({ message: "Expediente actualizado con exito" });
+  } catch (error) {
+    console.log("Error al editar el expediente, error: " + error);
+    return res.status(500).json({
+      message: "Error al editar el expediente, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
 module.exports = {
   getAllExpedientes,
   getExpedientesImpagos,
   getInfoExpediente,
-  estadoExpediente,
+  estadoPagoExpediente,
   estadoNotoficacionExpediente,
   cambiarMontoPagoExpediente,
   traerTodosExpedientesEmpresa,
   createExpediente,
   notificarExpediente,
   getBuscadorExpedientes,
+  handleActivacion,
+  editarExpediente,
 };

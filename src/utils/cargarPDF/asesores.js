@@ -5,6 +5,9 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
   const id_documento = req.headers["x-id_documento"];
 
+  console.log("id_usuario: " + id_usuario);
+  console.log("id_documento: " + id_documento);
+
   let connection;
 
   try {
@@ -38,10 +41,15 @@ const cargarDeclaracionAsesor = async (req, res) => {
       const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_empresa DESC
+          LIMIT 1
+          `;
 
       const consultaAsesor = `SELECT id_asesor FROM asesores 
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_asesor DESC
+          LIMIT 1`;
 
       const [respuestaEmpresa] = await pool.query(consultarEmpresa, [
         id_usuario,
@@ -53,10 +61,14 @@ const cargarDeclaracionAsesor = async (req, res) => {
       let id_empresa;
 
       if (respuestaEmpresa.length > 0) {
+        console.log("Es una empresa");
+
         id_empresa = respuestaEmpresa[0].id_empresa;
       }
 
       if (respuestaAsesor.length > 0) {
+        console.log("Es un asesor");
+
         id_asesor = respuestaAsesor[0].id_asesor;
       }
 
@@ -67,7 +79,7 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
       const [respuestaTieneAutorizacion] = await pool.query(
         consultaTieneAutorizacion,
-        [id_asesor, id_empresa],
+        [id_asesor, id_empresa]
       );
 
       let tipo_tramite;
@@ -82,7 +94,7 @@ const cargarDeclaracionAsesor = async (req, res) => {
       if (!id_empresa && !id_asesor) {
         throw Object.assign(
           new Error("No se encontró empresa ni asesor para el usuario"),
-          { status: 404 },
+          { status: 404 }
         );
       }
 
@@ -96,8 +108,11 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
       const [respuestaAutorizacion] = await connection.query(
         consultaAutorizacion,
-        [id_empresa, id_asesor, tipo_tramite],
+        [id_empresa, id_asesor, tipo_tramite]
       );
+
+      console.log("respuesta autorizacion: " + respuestaAutorizacion);
+      
 
       if (respuestaAutorizacion.affectedRows === 0) {
         throw Object.assign(new Error(`Error al crear la autorizacion`), {
@@ -120,6 +135,9 @@ const cargarDeclaracionAsesor = async (req, res) => {
         ruta,
       ]);
 
+      console.log("Respuesta documento: " + respuestaDocumento);
+      
+
       if (respuestaDocumento.affectedRows === 0) {
         throw Object.assign(new Error(`Erro al crear el documento`), {
           status: 400,
@@ -128,6 +146,8 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
       // === AQUI: si llegamos hasta acá sin errores hacemos COMMIT ===
       await connection.commit(); // <-- COMMIT
+      console.log("Documento cargado con exito");
+      
       return res.status(200).json({
         message: "Archivo cargado y registrado correctamente",
       });

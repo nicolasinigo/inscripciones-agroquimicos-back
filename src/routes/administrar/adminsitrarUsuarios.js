@@ -36,10 +36,10 @@ router.post("/empleados",
 
 //Ruta para actualizar un usuario empleado
 router.put(
-  "/update/empleados/:id_empleado",
+  "/update/empleados/:id_usuario",
   verifyToken,
   updateUsuarioEmpleadoValidator,
-  validateInput,
+  // validateInput,
   updateUsuarioEmpleado
 );
 

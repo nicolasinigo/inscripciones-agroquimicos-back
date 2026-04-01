@@ -39,10 +39,14 @@ const cargarToxicologicaRoja = async (req, res) => {
       const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_empresa DESC
+          LIMIT 1`;
 
       const consultaAsesor = `SELECT id_asesor FROM asesores 
-          WHERE id_usuario = ?`;
+          WHERE id_usuario = ?
+          ORDER BY id_asesor DESC
+          LIMIT 1`;
 
       const [respuestaEmpresa] = await pool.query(consultarEmpresa, [
         id_usuario,

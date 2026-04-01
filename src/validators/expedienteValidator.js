@@ -2,7 +2,7 @@ const {body,param} = require('express-validator');
 
 const estadoExpedienteValidator = [
 
-    param('id_expediente') //valida el campo id_expediente en el params
+    param('id_pago_expediente') //valida el campo id_expediente en el params
         .notEmpty().withMessage("El campo 'id_expediente' es obligatorio")//para que no este vacio
         .isInt({min:1}).withMessage("El campo 'id_expediente' debe ser un número entero"),//debe ser un numero entero mayor a 0
 

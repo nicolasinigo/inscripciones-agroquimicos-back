@@ -66,7 +66,7 @@ const register = async (req, res) => {
       return res.status(500).json({ message: "Error al registrarse" });
     }
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al registrarse: " + error);
     return res.status(500).json({ message: "Error al registrarse" });
   }
 };
@@ -159,7 +159,7 @@ const login = async (req, res) => {
 
     return res.status(200).json({ message: `Login exitoso`, token });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al iniciar sesion: " + error);
     return res.status(500).json({ message: "Error al iniciar sesion" });
   }
 };
@@ -277,7 +277,7 @@ const cambioPasswordRecuperado = async (req, res) => {
       .status(400)
       .json({ message: "Contraseña actualizada con exito" });
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al recuperar contrseña: " + error);
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Token expirado" });
     }

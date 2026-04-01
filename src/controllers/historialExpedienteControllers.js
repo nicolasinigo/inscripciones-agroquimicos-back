@@ -26,7 +26,7 @@ const traerExpedientes = async (req, res) => {
     // }
     return res.status(200).json(respuestaExpediente);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes: " + error);
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes, intentelo nuevamente mas tarde",
@@ -48,9 +48,9 @@ const traerExpedientesImpagos = async (req, res) => {
               pe.estado_de_pago_expediente AS estado
           FROM expedientes e
           JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-          WHERE e.id_empresa=? and pe.estado_de_pago_expediente=?`;
+          WHERE e.id_empresa=? and pe.estado_de_pago_expediente="impago"`;
 
-    const [respuesta] = await pool.query(consulta, [id_empresa, "impago"]);
+    const [respuesta] = await pool.query(consulta, [id_empresa]);
 
     // if (respuesta.length === 0) {
     //   return res.status(404).json({
@@ -60,7 +60,7 @@ const traerExpedientesImpagos = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes impagos: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes impagos intentelo nuevamente mas tarde",
@@ -86,7 +86,7 @@ const traerExpedientesPagados = async (req, res) => {
               pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento 
           FROM expedientes e
           JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
-          WHERE e.id_empresa=8 AND pe.estado_de_pago_expediente = "en revision" 
+          WHERE e.id_empresa=? AND pe.estado_de_pago_expediente = "en revision" 
           ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
 
     const [respuesta] = await pool.query(consulta, [id_empresa, "en revision"]);
@@ -100,7 +100,7 @@ const traerExpedientesPagados = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Erro: " + error);
+    console.log("Error al traer los expedientes pagados: " + error);
     return res.status(500).json({
       message:
         "Error al traer los expedientes pagados o en revision intentelo nuevamente mas tarde",
@@ -134,7 +134,7 @@ const traerExpedientesRechazados = async (req, res) => {
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error: " + error);
+    console.log("Error al traer los expedientes rechazados: " + error);
     return res.status(500).json({
       message:
         "Error al intentar traer los expedientes rechazados intentalo de nuevo mas tarde",
@@ -152,14 +152,15 @@ const registrarPagoExpediente = async (req, res) => {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const linkComprobante = req.supabaseData.rutaBucket;
+    const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
+    const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
 
     // ✅ Primero verificamos si existe un pago impago para este expediente
     const [pago] = await pool.query(
       `SELECT id_pago_expediente 
              FROM pagos_expedientes 
              WHERE id_expediente = ? AND estado_de_pago_expediente = 'impago'`,
-      [id_expediente],
+      [id_expediente]
     );
 
     if (pago.length === 0) {
@@ -175,20 +176,21 @@ const registrarPagoExpediente = async (req, res) => {
             UPDATE pagos_expedientes
             SET 
                 link_comprobante_expediente = ?,
-                estado_de_pago_expediente = 'en revision'
+                estado_de_pago_expediente = 'en revision',
+                nombre_comprobante = ?
             WHERE id_pago_expediente = ?
         `;
 
-    await pool.query(updatePago, [linkComprobante, id_pago]);
+    await pool.query(updatePago, [ruta, nombre_archivo, id_pago]);
 
     return res.json({
       message: "Comprobante cargado y pago puesto en revisión",
       id_pago,
-      linkComprobante,
+      ruta,
     });
   } catch (error) {
     console.log("Error al subir comprobante:", error);
-    return res.status(500).json({ message: "Error en el servidor" });
+    return res.status(500).json({ message: "Error al subir un comprobante, intentelo de nuevo mas tarde" });
   }
 };
 
@@ -227,7 +229,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
     });
   } catch (error) {
     console.log("Error al registrar nuevo pago:", error);
-    return res.status(500).json({ message: "Error en el servidor" });
+    return res.status(500).json({ message: "Error en el servidor, intentelo de nuevo mas tarde" });
   }
 };
 

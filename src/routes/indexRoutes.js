@@ -12,10 +12,11 @@ const validar = require("./validaciones/index");
 const inscripcion = require("./inscripciones/index");
 const certificados = require("./descargarCertificadoRoutes");
 const CrearPagoRouter = require("./CrearPagoRouter");
-const general = require("./generales/index")
-const buscar = require("./buscar/buscarEntidades")
+const general = require("./generales/index");
+const buscar = require("./buscar/buscarEntidades");
 const mailGlobal = require("./mailGlobal/index");
-const historial = require("./historial/Historial");
+const movimientos_empleados = require("./vista_empleados/movimientos_empleados/index");
+const indexPagos = require("./vista_empleados/pagos/index");
 
 router.use("/ver", ver_empresas_asesores);
 router.use("/expedientes", expedientes);
@@ -27,10 +28,10 @@ router.use("/validar", validar);
 router.use("/inscripcion", inscripcion);
 router.use("/certificados", certificados);
 router.use("/pagar", CrearPagoRouter);
-router.use("/general",general)
-router.use("/buscar",buscar)
+router.use("/general", general);
+router.use("/buscar", buscar);
 router.use("/enviar", mailGlobal);
-router.use("/historial", historial);
-
+router.use("/movimientos_empleados", movimientos_empleados);
+router.use("/pagos", indexPagos);
 
 module.exports = router;

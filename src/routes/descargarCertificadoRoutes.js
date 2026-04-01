@@ -11,7 +11,7 @@ const {
 const { validarCampos } = require("../middleware/validarCampos");
 const verifyToken = require("../middleware/verifyToken");
 
-router.get(
+router.post(
   "/empresa/:id_empresa",
   verifyToken,
   certificadoEmpresaValidator,
