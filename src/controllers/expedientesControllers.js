@@ -1,6 +1,71 @@
 const pool = require("../config/db");
 const { paginacion } = require("../utils/paginacion/paginacion");
 
+//Traer los años y meses disponibles de expedientes por tipo y sub tipo
+const getAnioYMes = async (req, res) => {
+  let { tipo, subtipo } = req.body;
+
+  if (!tipo) {
+    tipo = "pagos";
+  }
+
+  if (!subtipo) {
+    subtipo = "en revision";
+  }
+
+  try {
+    let consulta = `SELECT 
+        anio,
+        JSON_ARRAYAGG(mes) AS meses
+    FROM (
+    SELECT DISTINCT
+        YEAR(e.fecha_creacion_expediente) AS anio,
+        MONTH(e.fecha_creacion_expediente) AS mes
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    JOIN pagos_expedientes pe 
+    ON pe.id_expediente = e.id_expediente`;
+
+    if (tipo === "pagos") {
+      consulta =
+        consulta +
+        `  AND pe.estado_de_pago_expediente NOT IN ("inicio", "notificación")
+    -- 👇 condición para traer el expediente
+    WHERE EXISTS (
+    SELECT 1
+    FROM pagos_expedientes pe2
+    WHERE pe2.id_expediente = e.id_expediente
+    AND pe2.estado_de_pago_expediente = ?)`;
+    } else if (tipo === "sin pagos") {
+      consulta =
+        consulta +
+        `  AND pe.estado_de_pago_expediente = ?
+      WHERE NOT EXISTS (
+	    SELECT 1
+	    FROM pagos_expedientes pe2
+	    WHERE pe2.id_expediente = e.id_expediente
+      AND pe2.estado_de_pago_expediente NOT IN ("inicio", "notificación"))`;
+    }
+
+    consulta =
+      consulta +
+      `    ) t
+    GROUP BY anio
+    ORDER BY anio DESC`;
+
+    const [rows] = await pool.query(consulta, [subtipo]);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log(
+      "Error al traer el año y mes de expedientes por tipo y sub tipo: " + error
+    );
+    return res.status(500).json({
+      message: "Error al traer los años y meses, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
 //traer todos los expedientes
 const getAllExpedientes = async (req, res) => {
   let { pagina } = req.body;
@@ -213,7 +278,9 @@ const estadoPagoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Estado del expediente actualizado" });
   } catch (error) {
-    console.log("Error al cambiar el estado de pago de un expediente: " + error);
+    console.log(
+      "Error al cambiar el estado de pago de un expediente: " + error
+    );
     return res.status(500).json({
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
@@ -275,7 +342,9 @@ const cambiarMontoPagoExpediente = async (req, res) => {
       .status(200)
       .json({ message: "Monto del expediente actualizado" });
   } catch (error) {
-    console.log("Error al cambiar el monto de un pago de un expediente: " + error);
+    console.log(
+      "Error al cambiar el monto de un pago de un expediente: " + error
+    );
     return res.status(500).json({
       message:
         "Error al cambiar el monto del expediente, intenelo de nuevo mas tarde",
@@ -382,7 +451,9 @@ WHERE rn = 1 OR rn IS NULL;`;
 
     return res.status(200).json(respuesta);
   } catch (error) {
-    console.log("Error al traer todos los expedientes de una empresa: " + error);
+    console.log(
+      "Error al traer todos los expedientes de una empresa: " + error
+    );
     return res.status(500).json({
       message:
         "Ocurrio un error al traer los expedientes de la empresa, intentelo nuevamente mas tarde",
@@ -667,6 +738,7 @@ const editarExpediente = async (req, res) => {
 };
 
 module.exports = {
+  getAnioYMes,
   getAllExpedientes,
   getExpedientesImpagos,
   getInfoExpediente,
