@@ -5,9 +5,6 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
   const id_documento = req.headers["x-id_documento"];
 
-  console.log("id_usuario: " + id_usuario);
-  console.log("id_documento: " + id_documento);
-
   let connection;
 
   try {
@@ -61,14 +58,10 @@ const cargarDeclaracionAsesor = async (req, res) => {
       let id_empresa;
 
       if (respuestaEmpresa.length > 0) {
-        console.log("Es una empresa");
-
         id_empresa = respuestaEmpresa[0].id_empresa;
       }
 
       if (respuestaAsesor.length > 0) {
-        console.log("Es un asesor");
-
         id_asesor = respuestaAsesor[0].id_asesor;
       }
 
@@ -111,9 +104,6 @@ const cargarDeclaracionAsesor = async (req, res) => {
         [id_empresa, id_asesor, tipo_tramite]
       );
 
-      console.log("respuesta autorizacion: " + respuestaAutorizacion);
-      
-
       if (respuestaAutorizacion.affectedRows === 0) {
         throw Object.assign(new Error(`Error al crear la autorizacion`), {
           status: 500,
@@ -135,9 +125,6 @@ const cargarDeclaracionAsesor = async (req, res) => {
         ruta,
       ]);
 
-      console.log("Respuesta documento: " + respuestaDocumento);
-      
-
       if (respuestaDocumento.affectedRows === 0) {
         throw Object.assign(new Error(`Erro al crear el documento`), {
           status: 400,
@@ -146,8 +133,7 @@ const cargarDeclaracionAsesor = async (req, res) => {
 
       // === AQUI: si llegamos hasta acá sin errores hacemos COMMIT ===
       await connection.commit(); // <-- COMMIT
-      console.log("Documento cargado con exito");
-      
+
       return res.status(200).json({
         message: "Archivo cargado y registrado correctamente",
       });

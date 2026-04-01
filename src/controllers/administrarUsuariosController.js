@@ -2,51 +2,111 @@ const pool = require("../config/db");
 const { generarHash } = require("../utils/hashUtils");
 const { paginacion } = require("../utils/paginacion/paginacion");
 
+//Obtener los años disponibles para la busqueda
+const getAños = async (req, res) => {
+  const { tipo } = req.params;
+
+  try {
+    let consulta = `SELECT 
+      anio,
+      JSON_ARRAYAGG(mes) AS meses
+    FROM (
+    SELECT DISTINCT
+    YEAR(u.fecha_creacion_usuario) AS anio,
+    MONTH(u.fecha_creacion_usuario) AS mes
+    FROM usuarios u `;
+
+    if (tipo === "empresa") {
+      consulta = consulta + ` JOIN empresas e ON u.id_usuario = e.id_usuario`;
+    } else if (tipo === "asesor") {
+      consulta = consulta + ` JOIN asesores a ON u.id_usuario = a.id_usuario`;
+    } else if (tipo === "empleado") {
+      consulta =
+        consulta + ` WHERE rol_usuario = "empleados" AND estado_usuario = 1`;
+    } else if (tipo === "administrador") {
+      consulta =
+        consulta +
+        ` WHERE rol_usuario = "administrador" AND estado_usuario = 1`;
+    }
+
+    consulta =
+      consulta +
+      ` ) AS t
+        GROUP BY anio`;
+
+    const [rows] = await pool.query(consulta);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer los años disponibles en usuarios: " + error);
+    return res
+      .status(500)
+      .json({ message: "Error al traer los años disponibles" });
+  }
+};
+
 // Obtener usuarios empresa
 const getUsuariosEmpresa = async (req, res) => {
-  let { pagina } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     SELECT 
       CEIL(COUNT(*) / 10) AS total_paginas
     FROM usuarios u
     JOIN empresas e ON u.id_usuario = e.id_usuario
-    `;
+    WHERE e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
 
-    const consulta = `SELECT 
-          u.id_usuario, 
-          u.nombre_usuario,
-          e.id_empresa, 
-          e.nombre_empresa,
-          e.tipo_empresa,
-          u.email_usuario
-          FROM usuarios u
-          JOIN empresas e ON u.id_usuario = e.id_usuario
-          ORDER BY u.id_usuario
-          LIMIT 10 OFFSET ?`;
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
 
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
+    let consulta = `
+    SELECT 
+      u.id_usuario, 
+      u.nombre_usuario,
+      e.id_empresa as id_entidad, 
+      e.nombre_empresa as nombre_entidad, 
+      e.tipo_empresa,
+      u.email_usuario
+    FROM usuarios u
+    JOIN empresas e ON u.id_usuario = e.id_usuario
+    WHERE e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
 
-    // if (respuesta.length === 0) {
-    //   return res
-    //     .status(404)
-    //     .json({ message: "No se encontraron usuarios con empresas" });
-    // }
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
 
-    const [resPaginas] = await pool.query(consultaPaginas);
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
+    LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas.length === 0) {
-    //   return res.status(400).json({ message: "Error al traer las paginas" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -68,48 +128,65 @@ const getUsuariosEmpresa = async (req, res) => {
 
 // Obtener usuarios asesores
 const getUsuariosAsesores = async (req, res) => {
-  let { pagina } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     SELECT 
       CEIL(COUNT(*) / 10) AS total_paginas
     FROM usuarios u
-    JOIN asesores a ON u.id_usuario = a.id_usuario;
-    `;
+    JOIN asesores a ON u.id_usuario = a.id_usuario
+    WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
+    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
 
-    const consulta = `SELECT 
-          u.id_usuario, 
-          u.nombre_usuario,
-          a.id_asesor, 
-          a.nombre_y_apellido_asesor, 
-          a.email_asesor
-          FROM usuarios u
-          JOIN asesores a ON u.id_usuario = a.id_usuario
-          ORDER BY u.id_usuario
-          LIMIT 10 OFFSET ?`;
+    const datos = [anio, anio];
+    const datos2 = [anio, anio];
 
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
+    let consulta = `
+    SELECT 
+      u.id_usuario, 
+      u.nombre_usuario,
+      a.id_asesor as id_entidad, 
+      a.nombre_y_apellido_asesor as nombre_entidad, 
+      a.email_asesor
+    FROM usuarios u
+    JOIN asesores a ON u.id_usuario = a.id_usuario
+    WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
+    AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
 
-    // if (respuesta.length === 0) {
-    //   return res
-    //     .status(404)
-    //     .json({ message: "No se encontrar usuarios con asesores" });
-    // }
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
 
-    const [resPaginas] = await pool.query(consultaPaginas);
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
+    LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas.length === 0) {
-    //   return res.status(400).json({ message: "Error al traer las paginas" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -131,45 +208,75 @@ const getUsuariosAsesores = async (req, res) => {
 
 // Obtener usuarios empleados
 const getUsuariosEmpleados = async (req, res) => {
-  let { pagina } = req?.body;
+  let { pagina, anio, mes, nombre } = req?.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
   let offset = (pagina - 1) * 10;
 
   try {
-    const consultaPaginas = `
+    let consultaPaginas = `
     SELECT
       CEIL(COUNT(*) / 10) AS total_paginas
-    FROM usuarios
-    WHERE rol_usuario = 'empleados' AND estado_usuario=1`;
+    FROM usuarios 
+    WHERE rol_usuario = 'empleados'
+    AND estado_usuario = 1
+    `;
 
-    const consulta = `SELECT
-    id_usuario,
-    nombre_usuario,
-    email_usuario
-    FROM usuarios
-    WHERE rol_usuario = "empleados" AND estado_usuario = 1
-    ORDER BY id_usuario
+    const datos = [];
+    const datos2 = [];
+
+    let consulta = `
+    SELECT
+      u.id_usuario,
+      u.nombre_usuario,
+      u.email_usuario
+    FROM usuarios u
+    WHERE rol_usuario = 'empleados'
+    AND estado_usuario = 1`;
+
+    if (anio) {
+      consulta =
+        consulta +
+        ` AND u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
+        AND u.fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+      consultaPaginas =
+        consultaPaginas +
+        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
+        AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+      datos.push(anio, anio);
+      datos2.push(anio, anio);
+    }
+
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
     LIMIT 10 OFFSET ?`;
 
-    const [respuesta] = await pool.query(consulta, [offset || 0]);
+    datos.push(offset || 0);
 
-    // if (respuesta.length === 0) {
-    //   return res
-    //     .status(404)
-    //     .json({ message: "No se encontraron usuarios como empleados" });
-    // }
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
 
-    const [resPaginas] = await pool.query(consultaPaginas);
+    const [respuesta] = await pool.query(consulta, datos);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas.length === 0) {
-    //   return res.status(400).json({ message: "Error al traer las paginas" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -189,43 +296,92 @@ const getUsuariosEmpleados = async (req, res) => {
   }
 };
 
-//SE LA DEJA CREADA PARA USO POSTERIORES PERO NO SE USA AHORA
-//Actualizar usuario empresa o asesores
-const updateUsuario = (req, res) => {
-  const { id_usuario } = req.params;
+const getUsuariosAdministradores = async (req, res) => {
+  let { pagina, anio, mes, nombre } = req?.body;
 
-  const { nombre_usuario, contraseña_usuario, email_usuario } = req.body;
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
 
-  // Verificar si el usuario existe
-  const consulta = `select * from usuarios where id_usuario = ?`;
+  let offset = (pagina - 1) * 10;
 
-  pool.query(consulta, [id_usuario], (error, results) => {
-    if (error) {
-      console.error("Error al buscar el usuario:", error);
-      return res.status(500).json({ message: "Error en el servidor" });
-    } else if (results.length === 0) {
-      return res.status(404).json({ message: "Usuario no encontrado" });
+  try {
+    let consultaPaginas = `
+    SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+    FROM usuarios
+    WHERE rol_usuario = 'administrador'
+    AND estado_usuario = 1
+    `;
+
+    const datos = [];
+    const datos2 = [];
+
+    let consulta = `
+    SELECT
+      u.id_usuario,
+      u.nombre_usuario,
+      u.email_usuario
+    FROM usuarios u
+    WHERE rol_usuario = 'administrador'
+    AND estado_usuario = 1`;
+
+    if (anio) {
+      consulta =
+        consulta +
+        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
+      AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+      consultaPaginas =
+        consultaPaginas +
+        ` AND fecha_creacion_usuario >= CONCAT(?, '-03-01')
+        AND fecha_creacion_usuario < CONCAT(? + 1, '-03-01')`;
+      datos.push(anio, anio);
+      datos2.push(anio, anio);
     }
 
-    // Actualizar el usuario
-    const consultaUpdate = `update usuarios set 
-            nombre_usuario = ?, 
-            contrasena_usuario = ?, 
-            email_usuario = ?
-            where id_usuario = ?`;
+    if (mes) {
+      consulta = consulta + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      consultaPaginas =
+        consultaPaginas + ` AND MONTH(u.fecha_creacion_usuario) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
 
-    pool.query(
-      consultaUpdate,
-      [nombre_usuario, contraseña_usuario, email_usuario, id_usuario],
-      (error2, results2) => {
-        if (error2) {
-          console.error("Error al actualizar el usuario:", error2);
-          return res.status(500).json({ message: "Error en el servidor" });
-        }
-        res.status(200).json({ message: "Usuario actualizado correctamente" });
-      }
-    );
-  });
+    if (nombre) {
+      consulta = consulta + ` AND u.nombre_usuario LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND u.nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY u.id_usuario
+    LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const [respuesta] = await pool.query(consulta, datos);
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      usuarios: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log("Error al traer los usuarios administradores: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los usuarios administradores, intentelo de nuevo mas tarde",
+    });
+  }
 };
 
 // Actualizar usuario empleados por administrador o empleado
@@ -472,9 +628,11 @@ const deleteUsuarioEmpleado = async (req, res) => {
 };
 
 module.exports = {
+  getAños,
   getUsuariosEmpresa,
   getUsuariosAsesores,
   getUsuariosEmpleados,
+  getUsuariosAdministradores,
   updateUsuarioEmpleado,
   createUsuarioEmpleado,
   deleteUsuarioEmpleado,
