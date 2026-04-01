@@ -3,9 +3,58 @@ const fs = require("fs");
 const path = require("path");
 const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
 
+const getCertificados = async (req, res) => {
+  try {
+    const { id_usuario } = req.params;
+
+    const { tipo } = req.body;
+
+    const current_year = new Date().getFullYear();
+
+    let consulta;
+
+    if (tipo === "empresa") {
+      consulta = `SELECT
+      YEAR(e.fecha_creacion_empresa) AS anio,
+      a.id_asesor,
+      a.nombre_y_apellido_asesor
+      FROM empresas e
+      JOIN asesor_empresa ae ON ae.id_empresa = e.id_empresa
+      JOIN asesores a ON a.id_asesor = ae.id_asesor
+      WHERE e.id_usuario = ?
+      AND YEAR(e.fecha_creacion_empresa) = ?`;
+    } else if (tipo === "asesor") {
+      consulta = `SELECT
+      YEAR(a.fecha_creacion_asesor) AS anio
+      FROM asesores a
+      WHERE a.id_usuario = ?
+      AND YEAR(a.fecha_creacion_asesor) = ?
+      `;
+    } else {
+      return res.status(400).json({ message: "Tipo incorrecto" });
+    }
+
+    const [rows] = await pool.query(consulta, [id_usuario, current_year]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "No se encontraron certificados asociados a la empresa",
+      });
+    }
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer los certificados: " + error);
+    return res.status(500).json({
+      message: "Error al traer los certificados, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+//Descargar certificado de empresa
 const descargarCertificado = async (req, res) => {
   try {
-    const { id_empresa } = req.params;
+    const { id_usuario } = req.params;
 
     const { anio2, id_asesor } = req.body;
 
@@ -20,10 +69,7 @@ const descargarCertificado = async (req, res) => {
                 e.id_empresa as registro_empresa,
                 a.nombre_y_apellido_asesor as asesor_tecnico,
                 a.id_asesor as registro_asesor,
-                YEAR(e.fecha_creacion_empresa) as periodo_habilitacion,
-                e.id_empresa,
-                e.id_usuario,
-                a.id_asesor
+                YEAR(e.fecha_creacion_empresa) as periodo_habilitacion
             from empresas e 
             join asesor_empresa ae on ae.id_empresa=e.id_empresa
             join asesores a on a.id_asesor=ae.id_asesor
@@ -33,7 +79,7 @@ const descargarCertificado = async (req, res) => {
         `;
 
     //Ejecutar query
-    const [rows] = await pool.query(consulta, [id_empresa, anio2, id_asesor]);
+    const [rows] = await pool.query(consulta, [id_usuario, anio2, id_asesor]);
     if (rows.length === 0) {
       return res.status(404).json({ message: "No se encontraron datos" });
     }
@@ -140,7 +186,9 @@ const descargarCertificado = async (req, res) => {
 
 const descargarCertificadoAsesor = async (req, res) => {
   try {
-    const { id_asesor } = req.params;
+    const { id_usuario } = req.params;
+
+    const { anio2 } = req.body;
 
     //Consulta SQL real
     const consulta = `
@@ -149,14 +197,14 @@ const descargarCertificadoAsesor = async (req, res) => {
             a.dni_asesor as dni,
             a.domicilio_asesor as direccion,
             a.id_asesor as registro,
-            au.fecha_creacion_autorizacion as periodo_habilitacion
+            YEAR(a.fecha_creacion_asesor) as periodo_habilitacion
             from asesores a 
-            join autorizaciones au on au.id_asesor=a.id_asesor
-            where a.id_asesor=?
+            WHERE a.id_usuario = ? 
+            AND YEAR(a.fecha_creacion_asesor) = ?
         `;
 
     //Ejecutar query
-    const [rows] = await pool.query(consulta, [id_asesor]);
+    const [rows] = await pool.query(consulta, [id_usuario, anio2]);
     if (rows.length === 0) {
       return res.status(404).json({ message: "No se encontraron datos" });
     }
@@ -185,8 +233,10 @@ const descargarCertificadoAsesor = async (req, res) => {
     const fechaPeriodo = new Date(datos.periodo_habilitacion);
     const periodoFormateado = fechaPeriodo.toISOString().split("T")[0];
 
+    const anio = datos.periodo_habilitacion;
+
     const anioActual = new Date().getFullYear();
-    const validoHasta = (anioActual + 1).toString();
+    const validoHasta = (datos.periodo_habilitacion + 1).toString();
 
     //Ingresa datos dentro del PDF
     page.drawText(datos.razon_social, {
@@ -220,7 +270,7 @@ const descargarCertificadoAsesor = async (req, res) => {
       size: 20,
       font: fontBold,
     }); //N° REGISTRO
-    page.drawText(periodoFormateado, {
+    page.drawText(`${anio}`, {
       x: 320,
       y: 122,
       size: 20,
@@ -252,4 +302,5 @@ const descargarCertificadoAsesor = async (req, res) => {
 module.exports = {
   descargarCertificado,
   descargarCertificadoAsesor,
+  getCertificados,
 };
