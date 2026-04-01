@@ -11,15 +11,7 @@ const getMovimientosDocumentos = async (req, res) => {
     let consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
 FROM (
- SELECT
-	me.id_movimiento_empleado,
-    ue.nombre_usuario AS empleado,
-    me.tipo_entidad,
-    DATE_FORMAT(
-    CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
-    '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
-    me.accion_realizada,
-    CONCAT(d.nombre_documento, ' - ', e.nombre_empresa) AS entidad_afectada 
+ SELECT 1
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'documento'
 -- 👤 Empleado que realizó el movimiento
@@ -38,7 +30,9 @@ FROM (
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
     CONCAT(d.nombre_documento, ' - ', e.nombre_empresa) AS entidad_afectada ,
-    d.id_documento AS id_entidad
+    d.id_documento AS id_entidad,
+    e.nombre_empresa AS nombre_entidad,
+    d.estado_revision_documento AS estado_entidad 
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'documento'
 -- 👤 Empleado que realizó el movimiento
@@ -127,13 +121,7 @@ const getMovimientosComprobantes = async (req, res) => {
     let consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
 FROM (
-SELECT
-	me.id_movimiento_empleado,
-    ue.nombre_usuario AS empleado,
-    me.tipo_entidad,
-    me.fecha_creacion_movimiento_empleado,
-    me.accion_realizada,
-    CONCAT(d.nombre_documento, ' - ', e.nombre_empresa) AS entidad_afectada 
+SELECT 1
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'documento'
 -- 👤 Empleado que realizó el movimiento
@@ -157,7 +145,9 @@ SELECT
         COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor)
     ) AS entidad_afectada,
     d.id_documento AS id_entidad,
-    d.id_autorizacion
+    d.id_autorizacion,
+    e.nombre_empresa AS nombre_entidad,
+    d.estado_revision_documento AS estado_entidad 
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'comprobante'
 -- 👤 Empleado que realizó el movimiento
@@ -271,7 +261,9 @@ SELECT
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
     e.nombre_empresa AS entidad_afectada,
-    ex.id_expediente AS id_entidad 
+    ex.id_expediente AS id_entidad,
+    ex.numero_expediente,
+    ex.estado_notificacion AS estado_entidad 
     FROM movimientos_empleados me
     LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad AND tipo_entidad = 'multa'
 -- 👤 Empleado que realizó el movimiento
@@ -382,7 +374,11 @@ WHERE tipo_entidad = "comprobante_multa"`;
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
     CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada,
-    pe.id_pago_expediente AS id_entidad
+    pe.id_pago_expediente AS id_entidad,
+    exp.numero_expediente,
+    exp.estado_notificacion AS estado_entidad,
+    pe.monto_pago_expediente,
+    pe.estado_de_pago_expediente
 FROM movimientos_empleados me
 LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
 LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
@@ -612,7 +608,10 @@ FROM (
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
     c.nombre_curso AS entidad_afectada,
-    c.id_curso AS id_entidad 
+    c.id_curso AS id_entidad,
+    DATE_FORMAT(
+    CONVERT_TZ(c.fecha_inicio_curso, '+00:00', '-03:00'),'%d/%m/%Y'
+    ) AS fecha_inicio_curso
     FROM movimientos_empleados me
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
