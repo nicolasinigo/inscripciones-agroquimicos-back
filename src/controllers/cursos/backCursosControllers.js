@@ -1,4 +1,5 @@
 const pool = require("../../config/db");
+const { paginacion } = require("../../utils/paginacion/paginacion");
 
 const getCursos = async (req, res) => {
   try {
@@ -26,6 +27,194 @@ const getCursos = async (req, res) => {
     console.log("Error al traer todos los cursos: " + error);
     return res.status(500).json({
       message: "Error al traer los cursos intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const get_anios_y_meses = async (req, res) => {
+  try {
+    const consulta = `SELECT 
+      anio,
+      JSON_ARRAYAGG(mes) AS meses
+    FROM (
+    SELECT DISTINCT
+    YEAR(fecha_inicio_curso) AS anio,
+    MONTH(fecha_inicio_curso) AS mes
+    FROM cursos ) AS t
+    GROUP BY anio `;
+
+    const [rows] = await pool.query(consulta);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer los años y meses de cursos: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los años y meses de cursos, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const get_cursos_proximos = async (req, res) => {
+  const { nombre, pagina } = req.body;
+
+  const current_date = new Date();
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    let consultaPaginas = `WITH cursos_filtradas AS (
+    SELECT 1
+    FROM cursos
+    WHERE estado_curso = 1
+    AND DATE(fecha_inicio_curso) >= ? `;
+
+    const datos = [current_date];
+
+    const datos2 = [current_date];
+
+    let consulta = `SELECT
+        id_curso,
+        nombre_curso,
+        link_imagen_curso,
+        descripcion_curso,
+        duracion_curso,
+        modalidad_curso,
+        DATE_FORMAT(fecha_inicio_curso, '%d/%m/%Y') AS fecha_inicio_curso
+    FROM cursos
+    WHERE estado_curso = 1
+    AND DATE(fecha_inicio_curso) >= ? `;
+
+    if (nombre) {
+      consulta = consulta + ` AND nombre_curso LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND nombre_curso LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY fecha_inicio_curso ASC
+    LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    consultaPaginas =
+      consultaPaginas +
+      ` )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM cursos_filtradas`;
+
+    const [respuesta] = await pool.query(consulta, datos);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      cursos: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log("Error al traer los cursos proximos a realizarse: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los cursos proximos a realizarse, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const get_cursos_realizados = async (req, res) => {
+  let { anio, mes, nombre, pagina } = req.body;
+
+  if (!anio) {
+    anio = new Date().getFullYear();
+  }
+
+  const current_date = new Date().toISOString().slice(0, 10);
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    let consultaPaginas = `WITH cursos_filtradas AS (
+    SELECT 1
+    FROM cursos
+    WHERE estado_curso = 1
+    AND DATE(fecha_inicio_curso) < ?
+    AND fecha_inicio_curso >= CONCAT(?, '-03-01')
+    AND fecha_inicio_curso <  CONCAT(? + 1, '-03-01') `;
+
+    const datos = [current_date, anio, anio];
+    const datos2 = [current_date, anio, anio];
+
+    let consulta = `SELECT
+        id_curso,
+        nombre_curso,
+        link_imagen_curso,
+        descripcion_curso,
+        duracion_curso,
+        modalidad_curso,
+        DATE_FORMAT(fecha_inicio_curso, '%d/%m/%Y') AS fecha_inicio_curso
+    FROM cursos
+    WHERE estado_curso = 1
+    AND DATE(fecha_inicio_curso) < ? 
+    AND fecha_inicio_curso >= CONCAT(?, '-03-01')
+    AND fecha_inicio_curso <  CONCAT(? + 1, '-03-01')`;
+
+    if (mes) {
+      consulta = consulta + ` AND MONTH(fecha_inicio_curso) = ?`;
+      consultaPaginas = consultaPaginas + ` AND MONTH(fecha_inicio_curso) = ?`;
+      datos.push(mes);
+      datos2.push(mes);
+    }
+
+    if (nombre) {
+      consulta = consulta + ` AND nombre_curso LIKE ?`;
+      consultaPaginas = consultaPaginas + ` AND nombre_curso LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta =
+      consulta +
+      ` ORDER BY fecha_inicio_curso ASC
+    LIMIT 10 OFFSET ?`;
+
+    datos.push(offset || 0);
+
+    consultaPaginas =
+      consultaPaginas +
+      ` )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM cursos_filtradas`;
+
+    const [respuesta] = await pool.query(consulta, datos);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      cursos: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log("Error al traer los cursos ya realizados: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer los cursos ya realizados, intentelo de nuevo mas tarde",
     });
   }
 };
@@ -250,7 +439,9 @@ const handleActivacionCurso = async (req, res) => {
 };
 
 module.exports = {
-  getCursos,
+  get_anios_y_meses,
+  get_cursos_proximos,
+  get_cursos_realizados,
   getOneCurso,
   createCursos,
   updateCursos,
