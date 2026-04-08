@@ -492,8 +492,7 @@ FROM (
         AND me.tipo_entidad = 'multa'
     LEFT JOIN usuarios u 
         ON u.id_usuario = me.id_empleado
-    WHERE e.id_empresa = 6
-      AND e.notificar = 1
+    WHERE e.id_empresa = ?
 ) t
 WHERE rn = 1 OR rn IS NULL;`;
     const [respuesta] = await pool.query(consulta, [id_empresa]);

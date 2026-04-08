@@ -76,12 +76,20 @@ ORDER BY a.nombre_y_apellido_asesor;`;
 };
 
 const getAllEmpresas = async (req, res) => {
+  const current_year = new Date().getFullYear();
+
   try {
     const consulta = `SELECT 
       id_empresa,
       nombre_empresa
-      FROM empresas`;
-    const [respuesta] = await pool.query(consulta);
+      FROM empresas
+      WHERE fecha_creacion_empresa >= CONCAT(?, '-03-01')
+      AND fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
+
+    const [respuesta] = await pool.query(consulta, [
+      current_year,
+      current_year,
+    ]);
 
     if (respuesta.length === 0) {
       return res
