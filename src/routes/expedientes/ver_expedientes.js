@@ -15,6 +15,8 @@ const {
   getBuscadorExpedientes,
   handleActivacion,
   editarExpediente,
+  getAllExpedientes2,
+  getAnioYMes2,
 } = require("../../controllers/expedientesControllers");
 
 const {
@@ -34,6 +36,12 @@ const expedientes_sin_pagos = require("./expedientes_admin/expedientes_sin_pagos
 
 //Ruta para traer los años y meses de expedientes por tipo y subtipo
 router.post("/anio_y_meses", verifyToken, getAnioYMes);
+
+//Ruta para traer los años y meses de expedientes sin importar tipos
+router.get("/anio_y_meses2", verifyToken, getAnioYMes2);
+
+//Ruta para traer todos los expedientes sin importar tipos
+router.post("/get_all_expedientes", verifyToken, getAllExpedientes2);
 
 //Ruta para traer todos los expedientes en estado de revision
 router.post("/en_revision", verifyToken, getAllExpedientes);
