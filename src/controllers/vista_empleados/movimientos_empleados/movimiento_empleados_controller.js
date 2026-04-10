@@ -237,13 +237,7 @@ const getMovimientosMultas = async (req, res) => {
     let consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
 FROM (
-SELECT
-	me.id_movimiento_empleado,
-    ue.nombre_usuario AS empleado,
-    me.tipo_entidad,
-    me.fecha_creacion_movimiento_empleado,
-    me.accion_realizada,
-    e.nombre_empresa AS entidad_afectada 
+SELECT 1 
     FROM movimientos_empleados me
     LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad AND tipo_entidad = 'multa'
 -- 👤 Empleado que realizó el movimiento
@@ -263,9 +257,12 @@ SELECT
     e.nombre_empresa AS entidad_afectada,
     ex.id_expediente AS id_entidad,
     ex.numero_expediente,
-    ex.estado_notificacion AS estado_entidad 
+    ex.estado_notificacion AS estado_entidad,
+    pe.monto_pago_expediente,
+    pe.estado_de_pago_expediente 
     FROM movimientos_empleados me
     LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad AND tipo_entidad = 'multa'
+    LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad 
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
     ON ue.id_usuario = me.id_empleado
@@ -351,13 +348,7 @@ const getMovimientosComprobantesMultas = async (req, res) => {
     let consultaPaginas = `
     SELECT CEIL(COUNT(*) / 10) AS total_paginas
 FROM (
-SELECT
-	me.id_movimiento_empleado,
-    ue.nombre_usuario AS empleado,
-    me.tipo_entidad,
-    DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
-    me.accion_realizada,
-    CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada 
+SELECT 1
 FROM movimientos_empleados me
 LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
 LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
@@ -377,11 +368,8 @@ WHERE tipo_entidad = "comprobante_multa"`;
     pe.id_pago_expediente AS id_entidad,
     exp.numero_expediente,
     exp.estado_notificacion AS estado_entidad,
-    pe.monto_pago_expediente,
-    pe.estado_de_pago_expediente
 FROM movimientos_empleados me
 LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
-LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
 LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
 LEFT JOIN empresas ep ON ep.id_empresa = exp.id_empresa
 WHERE tipo_entidad = "comprobante_multa"
@@ -428,6 +416,159 @@ WHERE tipo_entidad = "comprobante_multa"
     `;
 
     consultaPaginas += `) AS movimientos`;
+
+    datos.push(offset || 0);
+
+    const [rows] = await pool.query(consulta, datos);
+
+    const [resPaginas] = await pool.query(consultaPaginas, datos2);
+
+    const total_paginas = resPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      movimientos: rows,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
+  } catch (error) {
+    console.log(
+      "Error al traer los movimientos de tipo comprobante multa: " + error
+    );
+    return res.status(500).json({
+      message:
+        "Error al traer todos los movimientos de tipo comprobante multa, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const getMovimientosMultasYComprobantes = async (req, res) => {
+  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    let consultaPaginas = `
+    SELECT CEIL(COUNT(*) / 10) AS total_paginas
+    FROM (
+    -- multas
+    SELECT
+    me.fecha_creacion_movimiento_empleado,
+    ue.nombre_usuario
+    FROM movimientos_empleados me
+    LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'multa'
+    LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
+    LEFT JOIN empresas e ON ex.id_empresa = e.id_empresa
+    WHERE me.tipo_entidad = 'multa'
+
+  UNION ALL
+
+    -- comprobantes de multa
+    SELECT
+    me.fecha_creacion_movimiento_empleado,
+    ue.nombre_usuario
+    FROM movimientos_empleados me
+    LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'comprobante_multa'
+    LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'comprobante_multa'
+    LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
+    LEFT JOIN empresas ep ON ep.id_empresa = exp.id_empresa
+    WHERE me.tipo_entidad = 'comprobante_multa'
+) AS total`;
+
+    let consulta = `
+    SELECT *
+    FROM (
+    SELECT
+      ue.nombre_usuario AS empleado,
+      me.accion_realizada,
+      DATE_FORMAT(
+        CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
+        '%d/%m/%Y %H:%i'
+      ) AS fecha_creacion_movimiento,
+      me.fecha_creacion_movimiento_empleado AS fecha_raw,
+      ex.numero_expediente,
+      e.nombre_empresa AS entidad_afectada,
+      ex.estado_notificacion AS estado_entidad,
+      pe.monto_pago_expediente,
+      pe.estado_de_pago_expediente
+    FROM movimientos_empleados me
+    LEFT JOIN expedientes ex ON ex.id_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'multa'
+    LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad
+    LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
+    LEFT JOIN empresas e ON ex.id_empresa = e.id_empresa
+    WHERE me.tipo_entidad = 'multa'
+
+  UNION ALL
+
+    SELECT
+      ue.nombre_usuario AS empleado,
+      me.accion_realizada,
+      DATE_FORMAT(
+        CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
+        '%d/%m/%Y %H:%i'
+      ) AS fecha_creacion_movimiento,
+      me.fecha_creacion_movimiento_empleado AS fecha_raw,
+      exp.numero_expediente,
+      CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada,
+      exp.estado_notificacion AS estado_entidad,
+      pe.monto_pago_expediente,
+      pe.estado_de_pago_expediente
+    FROM movimientos_empleados me
+    LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'comprobante_multa'
+    LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad 
+    AND me.tipo_entidad = 'comprobante_multa'
+    LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
+    LEFT JOIN empresas ep ON ep.id_empresa = exp.id_empresa
+    WHERE me.tipo_entidad = 'comprobante_multa'
+  ) AS total`;
+
+    let datos = [];
+    let datos2 = [];
+
+    if (fecha_inicio && fecha_fin) {
+      consulta += `
+      WHERE fecha_raw >= ?
+      AND fecha_raw < DATE_ADD(?, INTERVAL 1 DAY)`;
+      consultaPaginas += `
+      WHERE fecha_creacion_movimiento_empleado >= ?
+      AND fecha_creacion_movimiento_empleado < DATE_ADD(?, INTERVAL 1 DAY)`;
+      datos.push(fecha_inicio, fecha_fin);
+      datos2.push(fecha_inicio, fecha_fin);
+    } else {
+      const date = new Date();
+      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      consulta += `
+      WHERE fecha_raw >= ?
+      AND fecha_raw < ?`;
+      consultaPaginas += `
+      WHERE fecha_creacion_movimiento_empleado >= ?
+      AND fecha_creacion_movimiento_empleado < ?`;
+      datos.push(fecha_inicio, fecha_fin);
+      datos2.push(fecha_inicio, fecha_fin);
+    }
+
+    if (nombre) {
+      consulta += `
+      AND empleado LIKE ?`;
+      consultaPaginas += `
+      AND nombre_usuario LIKE ?`;
+      datos.push(`%${nombre}%`);
+      datos2.push(`%${nombre}%`);
+    }
+
+    consulta += `
+    ORDER BY fecha_raw DESC
+    LIMIT 10 OFFSET ?
+    `;
 
     datos.push(offset || 0);
 
@@ -820,6 +961,7 @@ module.exports = {
   getMovimientosComprobantes,
   getMovimientosDocumentos,
   getMovimientosComprobantesMultas,
+  getMovimientosMultasYComprobantes,
   getMovimientosMultas,
   getMovmientosUsuarios,
   getMovimientosCursos,

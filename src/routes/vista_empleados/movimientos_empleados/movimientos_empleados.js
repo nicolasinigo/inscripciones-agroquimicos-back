@@ -9,6 +9,7 @@ const {
   getMovimientosComprobantes,
   getMovimientosMultas,
   getMovimientosComprobantesMultas,
+  getMovimientosMultasYComprobantes,
   getMovimientosCursos,
   getMovmientosUsuarios,
 } = require("../../../controllers/vista_empleados/movimientos_empleados/movimiento_empleados_controller");
@@ -30,6 +31,13 @@ router.post(
   "/comprobantes_multas",
   verifyToken,
   getMovimientosComprobantesMultas
+);
+
+//Ruta para traer todos los movimientos conjunto de multas y comprobantes de multas
+router.post(
+  "/multas_y_comprobantes",
+  verifyToken,
+  getMovimientosMultasYComprobantes
 );
 
 //Ruta para traer todos los movimientos de tipo curso
