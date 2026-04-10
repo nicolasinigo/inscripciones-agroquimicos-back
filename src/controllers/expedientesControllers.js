@@ -171,13 +171,13 @@ AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%
     consulta =
       consulta +
       ` GROUP BY e.id_expediente
-        ORDER BY e.id_expediente DESC
-        LIMIT 10 OFFSET ?`;
+      ORDER BY e.id_expediente DESC
+      LIMIT 10 OFFSET ?`;
 
     consultaPaginas =
       consultaPaginas +
       ` GROUP BY e.id_expediente
-    ) AS expedientes`;
+      ) AS expedientes`;
 
     datos.push(offset || 0);
 
@@ -197,12 +197,8 @@ AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%
 
     return res.status(200).json(data);
   } catch (error) {
-    console.log(
-      "Error al traer los expedientes impagos en administracion: " + error
-    );
-    return res
-      .status(500)
-      .json({ message: "Error al traer los expedientes impagos" });
+    console.log("Error al traer los expedientes en administracion: " + error);
+    return res.status(500).json({ message: "Error al traer los expedientes " });
   }
 };
 
