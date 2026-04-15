@@ -54,8 +54,6 @@ const inforAsesores = async (req, res) => {
       );
     }
 
-    
-
     // === AQUI: obtengo una conexión del pool y comienzo la transacción ===
     connection = await pool.getConnection();
     await connection.beginTransaction(); // <-- BEGIN TRANSACTION
@@ -141,9 +139,9 @@ const inforAsesores = async (req, res) => {
     // === AQUI: si llegamos hasta acá sin errores hacemos COMMIT ===
     await connection.commit(); // <-- COMMIT
 
-    return res
-      .status(201)
-      .json({ message: "Datos del asesor cargados con exito" });
+    return res.status(201).json({
+      message: "Datos del asesor cargados con exito",
+    });
   } catch (err) {
     // Log interno para debug
     console.error("inforAsesores error:", err);

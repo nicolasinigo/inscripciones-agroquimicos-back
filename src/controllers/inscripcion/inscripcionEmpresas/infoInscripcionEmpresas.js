@@ -151,6 +151,10 @@ const inforEmpresa = async (req, res) => {
 const infoAsesores = async (req, res) => {
   let connection;
 
+  let asesores2 = [];
+
+  let nombre_y_apellido_asesor2;
+
   try {
     //Recibo el id del usuario que esta realizando la consulta
     const { id_usuario } = req.params;
@@ -238,6 +242,7 @@ const infoAsesores = async (req, res) => {
         } = asesor;
 
         nombre_y_apellido_asesor = quitarAcentos(nombre_y_apellido_asesor);
+        nombre_y_apellido_asesor2 = nombre_y_apellido_asesor;
         dni_asesor = quitarEspacios(quitarSimbolos(dni_asesor));
         telefono_asesor = quitarEspacios(quitarSimbolos(telefono_asesor));
         domicilio_asesor = quitarAcentos(domicilio_asesor);
@@ -330,6 +335,8 @@ const infoAsesores = async (req, res) => {
         }
       }
 
+      asesores2.push({ nombre_y_apellido_asesor2, id_asesor });
+
       //Suma uno mas al contador
       contador++;
     }
@@ -339,9 +346,10 @@ const infoAsesores = async (req, res) => {
 
     //Si el contador es igual a la cantidad de asesores a cargar sigue con exito
     if (contador === contadorMax) {
-      return res
-        .status(201)
-        .json({ message: "Datos del asesor cargados con exito" });
+      return res.status(201).json({
+        message: "Datos del asesor cargados con exito",
+        asesores: asesores2,
+      });
     } else {
       throw Object.assign(
         new Error(
@@ -351,6 +359,9 @@ const infoAsesores = async (req, res) => {
       );
     }
   } catch (err) {
+    console.log(
+      "Error al cargar la info de los asesores de una empresa: " + err
+    );
     if (connection) await connection.rollback(); // revierte todos los cambios
     const status = err.status || 500;
     return res.status(status).json({ message: err.message });
