@@ -58,12 +58,17 @@ const inforEmpresa = async (req, res) => {
     provincia_titular = quitarAcentos(provincia_titular);
     telefono_titular = quitarEspacios(quitarSimbolos(telefono_titular));
     titular_empresa = quitarAcentos(titular_empresa);
+
+    const current_year = new Date().getFullYear()
+
     // Consulta para saber si la empresa que intenta cargar ya existe
     const consulta = `SELECT EXISTS(
     SELECT 1 FROM empresas WHERE cuit_empresa = ? AND id_usuario != ?
+    AND fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND fecha_creacion_empresa < CONCAT(? + 1, '-03-01')
     ) AS existe`;
 
-    const [rows] = await pool.query(consulta, [cuit_empresa, id_usuario]);
+    const [rows] = await pool.query(consulta, [cuit_empresa, id_usuario,current_year,current_year]);
 
     // Si existe devuelve un error
     if (rows[0].existe) {
@@ -335,7 +340,10 @@ const infoAsesores = async (req, res) => {
         }
       }
 
-      asesores2.push({ nombre_y_apellido_asesor2, id_asesor });
+      asesores2.push({
+        nombre_y_apellido_asesor: nombre_y_apellido_asesor2,
+        id_asesor,
+      });
 
       //Suma uno mas al contador
       contador++;

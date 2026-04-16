@@ -35,11 +35,26 @@ const inforAsesores = async (req, res) => {
     );
     titulo_otorgado_asesor = quitarAcentos(titulo_otorgado_asesor);
 
-    const consultaExiste = `SELECT nombre_y_apellido_asesor, id_asesor FROM asesores
-      WHERE id_usuario = ?`;
+    const current_year = new Date().getFullYear();
+
+    const consultaExiste = `SELECT nombre_y_apellido_asesor, id_asesor
+    FROM asesores 
+    WHERE numero_matricula_asesor = ? 
+    AND (
+      id_usuario IS NULL 
+      OR id_usuario != ?
+    )
+    AND fecha_creacion_asesor >= CONCAT(?, '-03-01')
+    AND fecha_creacion_asesor < CONCAT(? + 1, '-03-01')
+    LIMIT 1`;
 
     // ⚠️ pasar params como array
-    const [respuestaExiste] = await pool.query(consultaExiste, [id_usuario]);
+    const [respuestaExiste] = await pool.query(consultaExiste, [
+      numero_matricula_asesor,
+      id_usuario,
+      current_year,
+      current_year,
+    ]);
 
     if (respuestaExiste.length > 0) {
       const { nombre_y_apellido_asesor, id_asesor } = respuestaExiste[0];

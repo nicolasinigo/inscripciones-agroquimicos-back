@@ -34,13 +34,9 @@ const estadoInscripcion = async (req, res) => {
       const { id_empresa, tipo_empresa, anio } = resEmpresa[0];
 
       if (anio === currentYear) {
-        const tTotal = Date.now(); // 🔥 total del bloque
-
         tipo = `empresa_${tipo_empresa}`;
         mostrar = "asesores";
 
-        // 🔎 medir asesores check
-        const tAsesoresCheck = Date.now();
         const [resAsesores] = await pool.query(
           `SELECT 1 FROM asesor_empresa WHERE id_empresa = ? LIMIT 1`,
           [id_empresa]
@@ -49,7 +45,6 @@ const estadoInscripcion = async (req, res) => {
         if (resAsesores.length > 0) mostrar = "cargar";
 
         // 🔥 PROMISE.ALL (todo en paralelo)
-        const tParalelo = Date.now();
 
         const [
           [resDocumentos],
