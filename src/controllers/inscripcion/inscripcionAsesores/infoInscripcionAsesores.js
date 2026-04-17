@@ -8,6 +8,8 @@ const {
 const inforAsesores = async (req, res) => {
   let connection;
 
+  let id_asesor2;
+
   try {
     const { id_usuario } = req.params;
 
@@ -105,6 +107,7 @@ const inforAsesores = async (req, res) => {
     }
 
     const id_asesor = respuestaAsesor.insertId;
+    id_asesor2 = respuestaAsesor.insertId;
 
     if (Array.isArray(empresas) && empresas.length > 0) {
       for (const empresa of empresas) {
@@ -156,6 +159,7 @@ const inforAsesores = async (req, res) => {
 
     return res.status(201).json({
       message: "Datos del asesor cargados con exito",
+      id_asesor: id_asesor2,
     });
   } catch (err) {
     // Log interno para debug
