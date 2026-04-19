@@ -32,6 +32,8 @@ const getCursos = async (req, res) => {
 };
 
 const get_anios_y_meses = async (req, res) => {
+  const current_date = new Date().toISOString().slice(0, 10);
+
   try {
     const consulta = `SELECT 
       anio,
@@ -40,10 +42,11 @@ const get_anios_y_meses = async (req, res) => {
     SELECT DISTINCT
     YEAR(fecha_inicio_curso) AS anio,
     MONTH(fecha_inicio_curso) AS mes
-    FROM cursos ) AS t
+    FROM cursos 
+    WHERE DATE(fecha_inicio_curso) < ? ) AS t
     GROUP BY anio `;
 
-    const [rows] = await pool.query(consulta);
+    const [rows] = await pool.query(consulta, [current_date]);
 
     return res.status(200).json(rows);
   } catch (error) {

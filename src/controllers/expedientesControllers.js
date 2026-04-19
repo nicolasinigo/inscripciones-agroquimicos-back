@@ -718,8 +718,7 @@ const createExpediente = async (req, res) => {
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
-      comentario_pago_expediente,
-      nombre_comprobante
+      comentario_pago_expediente
       ) VALUES (?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
@@ -730,7 +729,6 @@ const createExpediente = async (req, res) => {
       fechaVencimientoMySQL,
       null,
       "sin comentario",
-      "",
     ]);
 
     if (respuestaPago.affectedRows === 0) {

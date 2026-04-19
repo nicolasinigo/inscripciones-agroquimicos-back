@@ -80,13 +80,20 @@ const getAllEmpresas = async (req, res) => {
 
   try {
     const consulta = `SELECT 
-      id_empresa,
-      nombre_empresa
-      FROM empresas
-      WHERE fecha_creacion_empresa >= CONCAT(?, '-03-01')
-      AND fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
+        e.id_empresa,
+        e.nombre_empresa
+    FROM empresas e
+    JOIN pagos p ON p.id_usuario = e.id_usuario 
+    WHERE e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')
+    AND p.fecha_creacion_pago >= CONCAT(?, '-03-01')
+    AND p.fecha_creacion_pago < CONCAT(? + 1, '-03-01')
+    AND p.estado_de_pago = "aprobado"
+    ORDER BY p.fecha_creacion_pago desc`;
 
     const [respuesta] = await pool.query(consulta, [
+      current_year,
+      current_year,
       current_year,
       current_year,
     ]);
