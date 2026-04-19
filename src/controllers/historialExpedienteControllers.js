@@ -5,8 +5,6 @@ const get_mostrar_expedientes = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
-    const { id_usuario } = req.body;
-
     let presentar = false;
     let impagos = false;
     let pagados = false;
@@ -125,22 +123,10 @@ const get_mostrar_expedientes = async (req, res) => {
       );
     `;
 
-    const consultaAnios = `SELECT DISTINCT
-  CASE 
-    WHEN MONTH(ex.fecha_creacion_expediente) < 3 
-      THEN YEAR(ex.fecha_creacion_expediente) - 1
-    ELSE YEAR(ex.fecha_creacion_expediente)
-  END AS anio
-  FROM expedientes ex
-  JOIN empresas e ON ex.id_empresa = e.id_empresa 
-  WHERE e.id_usuario = ?;
-    `;
-
     const [rowsPresentar] = await pool.query(consultaPresentar, [id_empresa]);
     const [rowsImpagos] = await pool.query(consultaImpagos, [id_empresa]);
     const [rowsPagados] = await pool.query(consultaPagados, [id_empresa]);
     const [rowsRechazados] = await pool.query(consultaRechazados, [id_empresa]);
-    const [rowsAnios] = await pool.query(consultaAnios, [id_usuario]);
 
     if (rowsPresentar.length > 0) {
       presentar = true;
@@ -157,13 +143,82 @@ const get_mostrar_expedientes = async (req, res) => {
       impagos,
       pagados,
       rechazados,
-      anios: rowsAnios,
     });
   } catch (error) {
     console.log("Error al traer que expediente mostrar primero: " + error);
     return res.status(500).json({
       message:
         "Error al traer que expediente mostrar primero, intentelo de nuevo mas tarde",
+    });
+  }
+};
+
+const get_anios = async (req, res) => {
+  try {
+    const { id_usuario } = req.params;
+    const { tipo } = req.body;
+
+    let consulta;
+
+    if (tipo === "presentar") {
+      consulta = `SELECT DISTINCT
+      CASE 
+        WHEN MONTH(e.fecha_creacion_expediente) < 3 
+          THEN YEAR(e.fecha_creacion_expediente) - 1
+        ELSE YEAR(e.fecha_creacion_expediente)
+      END AS anio
+      FROM expedientes e
+      JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+      JOIN empresas emp ON emp.id_empresa = e.id_empresa
+      WHERE emp.id_usuario = ?
+      AND e.notificar = 1
+      AND pe.estado_de_pago_expediente = 'notificación'`;
+    } else if (tipo === "impagos") {
+      consulta = `SELECT DISTINCT
+      CASE 
+        WHEN MONTH(e.fecha_creacion_expediente) < 3 
+          THEN YEAR(e.fecha_creacion_expediente) - 1
+        ELSE YEAR(e.fecha_creacion_expediente)
+      END AS anio
+    FROM expedientes e
+    JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp ON emp.id_empresa = e.id_empresa
+    WHERE emp.id_usuario = ?
+    AND pe.estado_de_pago_expediente = 'impago'`;
+    } else if (tipo === "pagados") {
+      consulta = `SELECT DISTINCT
+      CASE 
+        WHEN MONTH(e.fecha_creacion_expediente) < 3 
+          THEN YEAR(e.fecha_creacion_expediente) - 1
+        ELSE YEAR(e.fecha_creacion_expediente)
+      END AS anio
+      FROM expedientes e
+      JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+      JOIN empresas emp ON emp.id_empresa = e.id_empresa
+      WHERE emp.id_usuario = ?
+      AND pe.estado_de_pago_expediente = 'en revision'`;
+    } else if (tipo === "rechazados") {
+      consulta = `SELECT DISTINCT
+      CASE 
+        WHEN MONTH(e.fecha_creacion_expediente) < 3 
+          THEN YEAR(e.fecha_creacion_expediente) - 1
+        ELSE YEAR(e.fecha_creacion_expediente)
+      END AS anio
+      FROM expedientes e
+      JOIN pagos_expedientes pe ON e.id_expediente = pe.id_expediente
+      JOIN empresas emp ON emp.id_empresa = e.id_empresa
+      WHERE emp.id_usuario = ?
+      AND pe.estado_de_pago_expediente = 'rechazado'`;
+    }
+
+    const [rows] = await pool.query(consulta, [id_usuario]);
+
+    return res.status(200).json(rows);
+  } catch (error) {
+    console.log("Error al traer años a mostrar por expedientes: " + error);
+    return res.status(500).json({
+      message:
+        "Error al traer años a mostrar por expedientes, intentelo de nuevo mas tarde",
     });
   }
 };
@@ -456,6 +511,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
 
 module.exports = {
   get_mostrar_expedientes,
+  get_anios,
   traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,

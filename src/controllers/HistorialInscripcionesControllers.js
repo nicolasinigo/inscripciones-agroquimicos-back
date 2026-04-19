@@ -6,7 +6,13 @@ const getAniosHistorial = async (req, res) => {
 
   const { pagina } = req.body;
 
-  let offset = (pagina - 1) * 2;
+  let offset;
+
+  if (pagina === 0) {
+    offset = pagina;
+  } else {
+    offset = (pagina - 1) * 2;
+  }
 
   try {
     const consultaPaginas = `
@@ -26,7 +32,9 @@ const getAniosHistorial = async (req, res) => {
       CEIL(COUNT(*) / 2) AS total_paginas
     FROM anios_filtrados`;
 
-    const consulta = `
+    const datos = [id_usuario];
+
+    let consulta = `
     SELECT DISTINCT
       YEAR(p.fecha_creacion_pago) AS anio
     FROM pagos p 
@@ -37,11 +45,16 @@ const getAniosHistorial = async (req, res) => {
     WHERE u.id_usuario = ?
     AND p.estado_de_pago = 'aprobado'
 	  AND YEAR(p.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa)
-    ORDER BY anio DESC
-    LIMIT 2 OFFSET ?
-    `;
+    ORDER BY anio DESC`;
 
-    const [respuesta] = await pool.query(consulta, [id_usuario, offset || 0]);
+    if (offset != 0) {
+      consulta += `
+      LIMIT 2 OFFSET ?
+      `;
+      datos.push(offset || 0);
+    }
+
+    const [respuesta] = await pool.query(consulta, datos);
 
     const [resPaginas] = await pool.query(consultaPaginas, [id_usuario]);
 
@@ -70,6 +83,8 @@ const getAniosHistorial = async (req, res) => {
       anterior,
       posterior,
     };
+
+    console.log(data);
 
     return res.status(200).json(data);
   } catch (error) {

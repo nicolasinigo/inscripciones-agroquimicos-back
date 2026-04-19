@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
   get_mostrar_expedientes,
+  get_anios,
   traerExpedientes,
   traerExpedientesImpagos,
   traerExpedientesPagados,
@@ -28,6 +29,9 @@ const manejarErrorMulter = require("../../middleware/erroresMulter");
 const upload = require("../../middleware/upload");
 //Ruta para traer que seccion de expedientes mostrar
 router.post("/get_mostrar/:id_empresa", verifyToken, get_mostrar_expedientes);
+
+//Ruta para traer los años de info dependiendo del tipo
+router.post("/get_anios/:id_usuario", verifyToken, get_anios);
 
 //Ruta para traer los expedientes
 router.post(
