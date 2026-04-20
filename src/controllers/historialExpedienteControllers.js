@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const path = require("path");
+const { paginacion } = require("../utils/paginacion/paginacion");
 
 const get_mostrar_expedientes = async (req, res) => {
   try {
@@ -225,10 +226,29 @@ const get_anios = async (req, res) => {
 
 //traer expedientes a presentarse
 const traerExpedientes = async (req, res) => {
-  try {
-    const { id_usuario } = req.params;
+  const { id_usuario } = req.params;
 
-    const { anio } = req.body;
+  const { pagina, anio } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    const consultaPaginas = `
+    WITH expedientes_filtrados AS (
+    SELECT 1
+    FROM expedientes e 
+    JOIN pagos_expedientes pe 
+      ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp
+      ON emp.id_empresa = e.id_empresa
+    WHERE emp.id_usuario = ?
+    AND e.notificar = 1
+    AND pe.estado_de_pago_expediente = 'notificación'
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+      ) SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+      FROM expedientes_filtrados`;
 
     const consultaExpediente = `SELECT 
       e.numero_expediente AS numero,
@@ -248,18 +268,30 @@ const traerExpedientes = async (req, res) => {
 
     const current_year = new Date().getFullYear();
 
-    const [respuestaExpediente] = await pool.query(consultaExpediente, [
+    const [respuestaPaginas] = await pool.query(consultaPaginas, [
       id_usuario,
       anio || current_year,
       anio || current_year,
     ]);
 
-    // if (respuestaExpediente.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No se encontraron expedientes asociados a esta empresa",
-    //   });
-    // }
-    return res.status(200).json(respuestaExpediente);
+    const [respuesta] = await pool.query(consultaExpediente, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+      offset || 0,
+    ]);
+
+    const total_paginas = respuestaPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
     console.log("Error al traer los expedientes: " + error);
     return res.status(500).json({
@@ -271,10 +303,27 @@ const traerExpedientes = async (req, res) => {
 
 //traer expedientes impagos
 const traerExpedientesImpagos = async (req, res) => {
-  try {
-    const { id_usuario } = req.params;
+  const { id_usuario } = req.params;
 
-    const { anio } = req.body;
+  const { pagina, anio } = req.body;
+
+  let offset = (pagina - 1) * 10;
+  try {
+    const consultaPaginas = `
+    WITH expedientes_filtrados AS (
+      SELECT 1
+      FROM expedientes e
+      JOIN pagos_expedientes pe 
+      ON e.id_expediente = pe.id_expediente
+      JOIN empresas emp
+      ON emp.id_empresa = e.id_empresa
+      WHERE emp.id_usuario=? 
+      AND pe.estado_de_pago_expediente="impago"
+      AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+      AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+      ) SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+      FROM expedientes_filtrados`;
 
     const consulta = `SELECT
               e.id_expediente,
@@ -291,23 +340,35 @@ const traerExpedientesImpagos = async (req, res) => {
           WHERE emp.id_usuario=? 
           AND pe.estado_de_pago_expediente="impago"
           AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
-          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
+          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+          LIMIT 10 OFFSET ?`;
 
     const current_year = new Date().getFullYear();
 
-    const [respuesta] = await pool.query(consulta, [
+    const [respuestaPaginas] = await pool.query(consultaPaginas, [
       id_usuario,
       anio || current_year,
       anio || current_year,
     ]);
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No se encontraron expedientes impagos para esta empresa",
-    //   });
-    // }
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+      offset || 0,
+    ]);
 
-    return res.status(200).json(respuesta);
+    const total_paginas = respuestaPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
     console.log("Error al traer los expedientes impagos: " + error);
     return res.status(500).json({
@@ -319,10 +380,29 @@ const traerExpedientesImpagos = async (req, res) => {
 
 //traer expedientes pagados o en revision
 const traerExpedientesPagados = async (req, res) => {
-  try {
-    const { id_usuario } = req.params;
+  const { id_usuario } = req.params;
 
-    const { anio } = req.body;
+  const { pagina, anio } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    const consultaPaginas = `
+    WITH expedientes_filtrados AS (
+    SELECT 1 
+          FROM expedientes e
+          JOIN pagos_expedientes pe 
+          ON e.id_expediente = pe.id_expediente
+          JOIN empresas emp
+          ON emp.id_empresa = e.id_empresa
+          WHERE emp.id_usuario = ? 
+          AND pe.estado_de_pago_expediente = "en revision" 
+          AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+          ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC
+      ) SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+      FROM expedientes_filtrados`;
 
     const consulta = `SELECT
               e.id_expediente,
@@ -348,20 +428,30 @@ const traerExpedientesPagados = async (req, res) => {
 
     const current_year = new Date().getFullYear();
 
-    const [respuesta] = await pool.query(consulta, [
+    const [respuestaPaginas] = await pool.query(consultaPaginas, [
       id_usuario,
       anio || current_year,
       anio || current_year,
     ]);
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message:
-    //       "No se encontraron expedientes pagados o en revision para esta empresa",
-    //   });
-    // }
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+      offset || 0,
+    ]);
 
-    return res.status(200).json(respuesta);
+    const total_paginas = respuestaPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
     console.log("Error al traer los expedientes pagados: " + error);
     return res.status(500).json({
@@ -373,10 +463,28 @@ const traerExpedientesPagados = async (req, res) => {
 
 //traer expedientes rechazados
 const traerExpedientesRechazados = async (req, res) => {
-  try {
-    const { id_usuario } = req.params;
+  const { id_usuario } = req.params;
 
-    const { anio } = req.body;
+  const { pagina, anio } = req.body;
+
+  let offset = (pagina - 1) * 10;
+
+  try {
+    const consultaPaginas = `
+    WITH expedientes_filtrados AS (
+      SELECT 1
+    FROM expedientes e
+    JOIN pagos_expedientes pe 
+    ON e.id_expediente = pe.id_expediente
+    JOIN empresas emp
+    ON emp.id_empresa = e.id_empresa
+    WHERE emp.id_usuario = ? 
+    AND pe.estado_de_pago_expediente = "rechazado"
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+      ) SELECT
+      CEIL(COUNT(*) / 10) AS total_paginas
+      FROM expedientes_filtrados`;
 
     const consulta = `SELECT 
     e.id_expediente,
@@ -396,15 +504,32 @@ const traerExpedientesRechazados = async (req, res) => {
     AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
     `;
 
-    const [respuesta] = await pool.query(consulta, [id_usuario, anio, anio]);
+    const current_year = new Date().getFullYear();
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No se encontraron expedientes rechazados para esta empresa",
-    //   });
-    // }
+    const [respuestaPaginas] = await pool.query(consultaPaginas, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+    ]);
 
-    return res.status(200).json(respuesta);
+    const [respuesta] = await pool.query(consulta, [
+      id_usuario,
+      anio || current_year,
+      anio || current_year,
+      offset || 0,
+    ]);
+
+    const total_paginas = respuestaPaginas[0].total_paginas;
+
+    const { anterior, posterior } = paginacion(offset, total_paginas);
+
+    let data = {
+      expedientes: respuesta,
+      anterior,
+      posterior,
+    };
+
+    return res.status(200).json(data);
   } catch (error) {
     console.log("Error al traer los expedientes rechazados: " + error);
     return res.status(500).json({
