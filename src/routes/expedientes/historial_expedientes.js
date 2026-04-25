@@ -84,7 +84,9 @@ router.post(
 router.post(
   "/registrarPago/:id_expediente",
   verifyToken,
-  uploadComprobante.single("comprobante"),
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
   registrarNuevoPagoExpediente
 );
 

@@ -421,7 +421,9 @@ const traerExpedientesPagados = async (req, res) => {
           JOIN empresas emp
           ON emp.id_empresa = e.id_empresa
           WHERE emp.id_usuario = ? 
-          AND pe.estado_de_pago_expediente = "en revision" 
+         AND (
+            pe.estado_de_pago_expediente = "en revision"
+            OR pe.estado_de_pago_expediente = "aprobado")
           AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
           AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
           ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
@@ -613,13 +615,15 @@ const registrarNuevoPagoExpediente = async (req, res) => {
         fecha_creacion_pago_expediente, 
         fecha_vencimiento_pago_expediente, 
         estado_de_pago_expediente,
-        link_comprobante_expediente)
-      VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?)
+        link_comprobante_expediente,
+        nombre_comprobante)
+      VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?,?)
     `;
 
     const [result] = await pool.query(nuevoPagoQuery, [
       id_expediente,
       linkComprobante,
+      req.file.originalname,
     ]);
     return res.status(201).json({
       message: "Nuevo pago registrado y puesto en revisión",
