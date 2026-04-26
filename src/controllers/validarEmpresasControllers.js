@@ -23,12 +23,14 @@ const getEmpresasDocumentosRevision = async (req, res) => {
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p 
         ON p.id_usuario = e.id_usuario
+
     WHERE NOT EXISTS (
         SELECT 1
         FROM pagos px
         WHERE px.id_usuario = e.id_usuario
-          AND px.estado_de_pago = 'aprobado'
-          AND YEAR(px.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa)
+          AND (px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa))
+          OR p.id_pago is not null
     )
     GROUP BY
         e.id_usuario,
@@ -57,8 +59,9 @@ asesores_sin_pago AS (
         SELECT 1
         FROM pagos px
         WHERE px.id_usuario = s.id_usuario
-          AND px.estado_de_pago = 'aprobado'
-          AND YEAR(px.fecha_creacion_pago) = YEAR(s.fecha_creacion_asesor)
+          AND (px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(s.fecha_creacion_asesor))
+          OR p.id_pago is not null
     )
     GROUP BY
         s.id_usuario,
@@ -80,58 +83,66 @@ ORDER BY id_entidad
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No se encontraron empresas con documentos a validar",
-    //   });
-    // }
-
     const consultaPaginas = `
-    SELECT CEIL(COUNT(*) / 10) AS total_paginas
-     FROM (
-  -- Documentos de empresas
-    SELECT
-        e.id_usuario,
-        e.id_empresa AS id_entidad,
-        e.nombre_empresa AS nombre_entidad,
-        'empresa' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
-        p.estado_de_pago
+    WITH entidades_filtradas AS (
+ WITH empresas_sin_pago AS (
+    SELECT 1
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    LEFT JOIN pagos p ON p.id_usuario = e.id_usuario
-	WHERE (
-    p.fecha_creacion_pago IS NULL
-	OR YEAR(e.fecha_creacion_empresa) != YEAR(p.fecha_creacion_pago)
-	OR p.id_usuario IS NULL
-	)
-	AND p.estado_de_pago IS NULL
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa,p.estado_de_pago
-  
-    UNION ALL
-  
-    -- Documentos de asesores
-    SELECT
-        s.id_usuario,
-        s.id_asesor AS id_entidad,
-        s.nombre_y_apellido_asesor AS nombre_entidad,
-        'asesor' AS tipo,
-        MAX(a.fecha_creacion_autorizacion) AS ultima_autorizacion,
-        p.estado_de_pago
+    LEFT JOIN pagos p 
+        ON p.id_usuario = e.id_usuario
+
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM pagos px
+        WHERE px.id_usuario = e.id_usuario
+          AND (px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(e.fecha_creacion_empresa))
+          OR p.id_pago is not null
+    )
+    GROUP BY
+        e.id_usuario,
+        e.id_empresa,
+        e.nombre_empresa,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago),
+        YEAR(e.fecha_creacion_empresa)
+),
+
+asesores_sin_pago AS (
+    SELECT 1
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN pagos p ON p.id_usuario = s.id_usuario
-    WHERE (
-    p.fecha_creacion_pago IS NULL
-	OR YEAR(s.fecha_creacion_asesor) != YEAR(p.fecha_creacion_pago)
-	OR p.id_usuario IS NULL
-	)
-	AND p.estado_de_pago IS NULL
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor,p.estado_de_pago
-  ) AS union_result
-  ORDER BY id_entidad`;
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM pagos px
+        WHERE px.id_usuario = s.id_usuario
+          AND (px.estado_de_pago = 'aprobado'
+          AND YEAR(px.fecha_creacion_pago) = YEAR(s.fecha_creacion_asesor))
+          OR p.id_pago is not null
+    )
+    GROUP BY
+        s.id_usuario,
+        s.id_asesor,
+        s.nombre_y_apellido_asesor,
+        p.estado_de_pago,
+        YEAR(p.fecha_creacion_pago),
+        YEAR(s.fecha_creacion_asesor)
+)
+
+SELECT *
+FROM (
+    SELECT * FROM empresas_sin_pago
+    UNION ALL
+    SELECT * FROM asesores_sin_pago
+) AS union_result
+    )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM entidades_filtradas`;
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
@@ -140,10 +151,6 @@ ORDER BY id_entidad
     if (resPaginas.length === 0) {
       return res.status(400).json({ message: "Error al traer las paginas" });
     }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
@@ -213,51 +220,43 @@ const getEmpresasComprobantesRevision = async (req, res) => {
 
     const [respuesta] = await pool.query(consulta, [offset || 0]);
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No se encontraron empresas con comprobantes en revision",
-    //   });
-    // }
-
     const consultaPaginas = `
-    SELECT CEIL(COUNT(*) / 10) AS total_paginas
-    FROM (
-    -- Documentos de empresas (comprobante_de_pago)
-    SELECT
-        e.id_usuario
+    WITH entidades_filtradas AS (
+ WITH empresas_con_pago AS (
+SELECT 1
     FROM empresas e
     JOIN autorizaciones a ON a.id_empresa = e.id_empresa
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    WHERE d.estado_revision_documento = 'en revision'
-    OR d.estado_revision_documento = "rechazado"
+    WHERE (d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa
+    GROUP BY e.id_usuario, e.id_empresa, e.nombre_empresa,d.id_pago),
 
-    UNION ALL
-
-    -- Documentos de asesores (comprobante_de_pago)
-    SELECT
-        s.id_usuario
+asesores_con_pago AS (
+SELECT 1
     FROM asesores s
     JOIN autorizaciones a ON a.id_asesor = s.id_asesor
     JOIN documentos d ON d.id_autorizacion = a.id_autorizacion
-    WHERE d.estado_revision_documento = 'en revision'
-    OR d.estado_revision_documento = "rechazado"
+    WHERE (d.estado_revision_documento = 'en revision'
+    OR d.estado_revision_documento = "rechazado")
       AND d.tipo_documento = 'comprobante_de_pago'
-    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor
-    ) AS total_union`;
+    GROUP BY s.id_usuario, s.id_asesor, s.nombre_y_apellido_asesor,d.id_pago
+)
+
+SELECT *
+FROM (
+    SELECT * FROM empresas_con_pago
+    UNION ALL
+    SELECT * FROM asesores_con_pago
+) AS union_result
+    )
+    SELECT
+    CEIL(COUNT(*) / 10) AS total_paginas
+    FROM entidades_filtradas`;
 
     const [resPaginas] = await pool.query(consultaPaginas);
 
     const total_paginas = resPaginas[0].total_paginas;
-
-    // if (resPaginas?.length === 0) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
-
-    // if (offset > total_paginas * 10 || offset === total_paginas * 10) {
-    //   return res.status(400).json({ message: "Pagina inexistente" });
-    // }
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
