@@ -7,8 +7,8 @@ const getInfoDocumento = async (req, res) => {
     //Falta probar el monto
     const consulta = `SELECT
     d.nombre_documento,
-    e.nombre_empresa,
-    e.id_usuario,
+    COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor) AS nombre_empresa,
+    COALESCE(e.id_usuario,ase.id_usuario) AS id_usuario,
     DATE_FORMAT(me.fecha_creacion_movimiento_empleado, '%d/%m/%Y %H:%i') AS fecha_creacion, 
     d.estado_revision_documento,
     (
@@ -30,7 +30,8 @@ const getInfoDocumento = async (req, res) => {
     FROM movimientos_empleados me
     JOIN documentos d ON d.id_documento = me.id_entidad
     JOIN autorizaciones a ON a.id_autorizacion= d.id_autorizacion
-    JOIN empresas e ON e.id_empresa = a.id_empresa
+    LEFT JOIN empresas e ON e.id_empresa = a.id_empresa
+	LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor 
     WHERE d.id_documento = ?
     LIMIT 1;`;
 

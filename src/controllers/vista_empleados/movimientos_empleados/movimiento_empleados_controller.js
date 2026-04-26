@@ -18,7 +18,8 @@ FROM (
 	LEFT JOIN usuarios ue 
     ON ue.id_usuario = me.id_empleado
     LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
-    LEFT JOIN empresas e ON a.id_empresa = e.id_empresa 
+    LEFT JOIN empresas e ON a.id_empresa = e.id_empresa
+    LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor 
     WHERE tipo_entidad = "documento"`;
 
     let consulta = `SELECT
@@ -29,9 +30,13 @@ FROM (
     CONVERT_TZ(me.fecha_creacion_movimiento_empleado, '+00:00', '-03:00'),
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
-    CONCAT(d.nombre_documento, ' - ', e.nombre_empresa) AS entidad_afectada ,
+    CONCAT(
+      d.nombre_documento, 
+      ' - ', 
+      COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor)
+    ) AS entidad_afectada,
     d.id_documento AS id_entidad,
-    e.nombre_empresa AS nombre_entidad,
+    COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor) AS nombre_entidad,
     d.estado_revision_documento AS estado_entidad 
     FROM movimientos_empleados me
     LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'documento'
@@ -40,6 +45,7 @@ FROM (
     ON ue.id_usuario = me.id_empleado
     LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN empresas e ON a.id_empresa = e.id_empresa 
+    LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
     WHERE tipo_entidad = "documento"
     `;
 
@@ -129,7 +135,8 @@ SELECT 1
     ON ue.id_usuario = me.id_empleado
     LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN empresas e ON a.id_empresa = e.id_empresa 
-    WHERE tipo_entidad = "comprobante"`;
+    LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
+    WHERE tipo_entidad = "comprobantes"`;
 
     let consulta = `SELECT
 	me.id_movimiento_empleado,
@@ -140,23 +147,23 @@ SELECT 1
     '%d/%m/%Y %H:%i') AS fecha_creacion_movimiento,
     me.accion_realizada,
       CONCAT(
-        d.nombre_documento,
-        ' - ',
+        d.nombre_documento, 
+        ' - ', 
         COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor)
     ) AS entidad_afectada,
     d.id_documento AS id_entidad,
     d.id_autorizacion,
-    e.nombre_empresa AS nombre_entidad,
+    COALESCE(e.nombre_empresa, ase.nombre_y_apellido_asesor) AS nombre_entidad,
     d.estado_revision_documento AS estado_entidad 
     FROM movimientos_empleados me
-    LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'comprobante'
+    LEFT JOIN documentos d ON d.id_documento = me.id_entidad AND tipo_entidad = 'comprobantes'
 -- 👤 Empleado que realizó el movimiento
 	LEFT JOIN usuarios ue 
     ON ue.id_usuario = me.id_empleado
     LEFT JOIN autorizaciones a ON d.id_autorizacion = a.id_autorizacion
     LEFT JOIN empresas e ON a.id_empresa = e.id_empresa
-	LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
-    WHERE tipo_entidad = "comprobante"
+	  LEFT JOIN asesores ase ON ase.id_asesor = a.id_asesor
+    WHERE tipo_entidad = "comprobantes"
     `;
 
     let datos = [];
