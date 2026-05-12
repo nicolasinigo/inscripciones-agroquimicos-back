@@ -17,6 +17,7 @@ const buscar = require("./buscar/buscarEntidades");
 const mailGlobal = require("./mailGlobal/index");
 const movimientos_empleados = require("./vista_empleados/movimientos_empleados/index");
 const indexPagos = require("./vista_empleados/pagos/index");
+const ingresosRoutes = require("./ingresos/ingresosRoutes");
 
 router.use("/ver", ver_empresas_asesores);
 router.use("/expedientes", expedientes);
@@ -33,5 +34,6 @@ router.use("/buscar", buscar);
 router.use("/enviar", mailGlobal);
 router.use("/movimientos_empleados", movimientos_empleados);
 router.use("/pagos", indexPagos);
+router.use("/ingresos", ingresosRoutes);
 
 module.exports = router;
