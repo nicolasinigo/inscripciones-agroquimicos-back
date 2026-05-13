@@ -1,7 +1,6 @@
 const pool = require("../../config/db");
 
 const getIngresos = async (req, res) => {
-    console.log("Buscando ingresos...")
     try {
 
         const { mes, anio } = req.query;
