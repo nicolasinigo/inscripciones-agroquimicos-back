@@ -408,11 +408,15 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     let consultaUpdate = `
   UPDATE usuarios 
   SET nombre_usuario = ?, 
-      email_usuario = ?,
-      estado_usuario = ?
+      email_usuario = ?
 `;
 
-    let paramsUpdate = [nombre_usuario, email_usuario, estado_usuario || ""];
+    let paramsUpdate = [nombre_usuario, email_usuario];
+
+    if (estado_usuario) {
+      consultaUpdate += `, estado_usuario = ?`;
+      paramsUpdate.push(estado_usuario);
+    }
 
     if (contrasena_usuario) {
       consultaUpdate += `, contrasena_usuario = ?`;
@@ -424,14 +428,14 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
 
     const [respuestaUpdate] = await connection.query(
       consultaUpdate,
-      paramsUpdate
+      paramsUpdate,
     );
 
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(
         new Error("Ocurrió un error al actualizar el usuario o no existe"),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -450,7 +454,7 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     if (!respuestaMovimientos || respuestaMovimientos.affectedRows === 0) {
       throw Object.assign(
         new Error("Ocurrió un error al crear el movimiento del usuario"),
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -462,7 +466,7 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
         "Usuario actualizado con éxito y movimiento registrado en la base de datos",
     });
   } catch (error) {
-    console.error("Error:", error);
+    console.error("Error al actualizar un usuario:", error);
 
     // ❌ Revertir si algo falló
     if (connection) await connection.rollback();

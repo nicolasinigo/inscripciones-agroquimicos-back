@@ -84,12 +84,10 @@ const getAniosHistorial = async (req, res) => {
       posterior,
     };
 
-    console.log(data);
-
     return res.status(200).json(data);
   } catch (error) {
     console.log(
-      "Error al traer todos los años para mostrar en el historial: " + error
+      "Error al traer todos los años para mostrar en el historial: " + error,
     );
     return res.status(500).json({
       message:
