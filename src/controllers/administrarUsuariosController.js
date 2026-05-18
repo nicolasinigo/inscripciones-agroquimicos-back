@@ -53,6 +53,10 @@ const getUsuariosEmpresa = async (req, res) => {
     anio = new Date().getFullYear();
   }
 
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -114,6 +118,8 @@ const getUsuariosEmpresa = async (req, res) => {
       usuarios: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);
@@ -132,6 +138,10 @@ const getUsuariosAsesores = async (req, res) => {
 
   if (!anio) {
     anio = new Date().getFullYear();
+  }
+
+  if (!mes) {
+    mes = new Date().getMonth();
   }
 
   let offset = (pagina - 1) * 10;
@@ -194,6 +204,8 @@ const getUsuariosAsesores = async (req, res) => {
       usuarios: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);
@@ -428,14 +440,14 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
 
     const [respuestaUpdate] = await connection.query(
       consultaUpdate,
-      paramsUpdate,
+      paramsUpdate
     );
 
     if (!respuestaUpdate || respuestaUpdate.affectedRows === 0) {
       // lanzamos para que se haga rollback en el catch
       throw Object.assign(
         new Error("Ocurrió un error al actualizar el usuario o no existe"),
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -454,7 +466,7 @@ const updateUsuarioEmpleado = async (req, res, callback) => {
     if (!respuestaMovimientos || respuestaMovimientos.affectedRows === 0) {
       throw Object.assign(
         new Error("Ocurrió un error al crear el movimiento del usuario"),
-        { status: 500 },
+        { status: 500 }
       );
     }
 

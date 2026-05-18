@@ -3,7 +3,7 @@ const { paginacion } = require("../../../utils/paginacion/paginacion");
 
 //Traer todos los movimientos con tipo documento
 const getMovimientosDocumentos = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -63,8 +63,8 @@ FROM (
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -105,6 +105,8 @@ FROM (
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -119,7 +121,7 @@ FROM (
 
 //Traer todos los movimientos con tipo comprobante
 const getMovimientosComprobantes = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -180,8 +182,8 @@ SELECT 1
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -222,6 +224,8 @@ SELECT 1
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -236,7 +240,7 @@ SELECT 1
 
 //Traer todos los movimientos con tipo multa
 const getMovimientosMultas = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -291,8 +295,8 @@ SELECT 1
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -333,6 +337,8 @@ SELECT 1
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -347,7 +353,7 @@ SELECT 1
 
 //Traer todos los movimientos con tipo comprobante_multa
 const getMovimientosComprobantesMultas = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -374,9 +380,10 @@ WHERE tipo_entidad = "comprobante_multa"`;
     CONCAT(pe.nombre_comprobante, ' - ', ep.nombre_empresa) AS entidad_afectada,
     pe.id_pago_expediente AS id_entidad,
     exp.numero_expediente,
-    exp.estado_notificacion AS estado_entidad,
+    exp.estado_notificacion AS estado_entidad
 FROM movimientos_empleados me
 LEFT JOIN expedientes exp ON exp.id_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
+LEFT JOIN pagos_expedientes pe ON pe.id_pago_expediente = me.id_entidad AND me.tipo_entidad = 'comprobante_multa'
 LEFT JOIN usuarios ue ON ue.id_usuario = me.id_empleado
 LEFT JOIN empresas ep ON ep.id_empresa = exp.id_empresa
 WHERE tipo_entidad = "comprobante_multa"
@@ -396,8 +403,8 @@ WHERE tipo_entidad = "comprobante_multa"
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -438,6 +445,8 @@ WHERE tipo_entidad = "comprobante_multa"
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -453,7 +462,7 @@ WHERE tipo_entidad = "comprobante_multa"
 };
 
 const getMovimientosMultasYComprobantes = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -551,8 +560,8 @@ const getMovimientosMultasYComprobantes = async (req, res) => {
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       WHERE fecha_raw >= ?
       AND fecha_raw < ?`;
@@ -591,6 +600,8 @@ const getMovimientosMultasYComprobantes = async (req, res) => {
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -607,7 +618,7 @@ const getMovimientosMultasYComprobantes = async (req, res) => {
 
 //Traer todos los movimientos con tipo usuario
 const getMovmientosUsuarios = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -668,8 +679,8 @@ FROM (
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -710,6 +721,8 @@ FROM (
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -724,7 +737,7 @@ FROM (
 
 //Traer todos los movimientos de los cursos
 const getMovimientosCursos = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -782,8 +795,8 @@ FROM (
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -824,6 +837,8 @@ FROM (
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);
@@ -838,7 +853,7 @@ FROM (
 
 //Traer todos los momivientos de tipo pago
 const getMovimientoPagos = async (req, res) => {
-  const { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
+  let { fecha_inicio, fecha_fin, nombre, pagina } = req.body;
 
   let offset = (pagina - 1) * 10;
 
@@ -910,8 +925,8 @@ SELECT
       datos2.push(fecha_inicio, fecha_fin);
     } else {
       const date = new Date();
-      const fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
-      const fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      fecha_inicio = new Date(date.getFullYear(), date.getMonth(), 1);
+      fecha_fin = new Date(date.getFullYear(), date.getMonth() + 1, 1);
       consulta += `
       AND me.fecha_creacion_movimiento_empleado >= ?
       AND me.fecha_creacion_movimiento_empleado < ?`;
@@ -952,6 +967,8 @@ SELECT
       movimientos: rows,
       anterior,
       posterior,
+      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
+      fecha_fin: fecha_fin.toISOString().split("T")[0],
     };
 
     return res.status(200).json(data);

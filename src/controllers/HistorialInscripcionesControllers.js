@@ -87,7 +87,7 @@ const getAniosHistorial = async (req, res) => {
     return res.status(200).json(data);
   } catch (error) {
     console.log(
-      "Error al traer todos los años para mostrar en el historial: " + error,
+      "Error al traer todos los años para mostrar en el historial: " + error
     );
     return res.status(500).json({
       message:
@@ -101,6 +101,10 @@ const getHistorial = async (req, res) => {
     const { id_usuario } = req.params;
 
     let { anio } = req.body;
+
+    if (!anio) {
+      anio = new Date().getFullYear();
+    }
 
     let consulta = `
   SELECT 
@@ -118,14 +122,6 @@ const getHistorial = async (req, res) => {
 
     if (anio) {
       consulta = consulta + ` AND YEAR(p.fecha_creacion_pago) = ?`;
-    } else if (!anio) {
-      const current_year = new Date().getFullYear();
-      consulta =
-        consulta +
-        `AND (
-        YEAR(p.fecha_creacion_pago) = ${current_year}
-        OR YEAR(p.fecha_creacion_pago) = ${current_year - 1}
-        )`;
     }
 
     consulta = consulta + ` ORDER BY p.fecha_creacion_pago DESC`;
@@ -138,7 +134,7 @@ const getHistorial = async (req, res) => {
     //   });
     // }
 
-    return res.status(200).json(rows);
+    return res.status(200).json({ rows, anio });
   } catch (error) {
     console.log("Error al traer el historial de inscripciones: ", error);
     return res.status(500).json({

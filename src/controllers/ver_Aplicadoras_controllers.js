@@ -59,6 +59,10 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
     anio = new Date().getFullYear();
   }
 
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -128,6 +132,8 @@ const getAplicadorasAutorizadasEsteAnio = async (req, res) => {
       empresas: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);
@@ -147,6 +153,11 @@ const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
   if (!anio) {
     anio = new Date().getFullYear();
   }
+
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -225,6 +236,8 @@ const getAplicadorasAutorizadasaniosanteriores = async (req, res) => {
       empresas: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);

@@ -82,6 +82,10 @@ const verAsesoresInscriptos = async (req, res) => {
     anio = new Date().getFullYear();
   }
 
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -177,6 +181,8 @@ const verAsesoresInscriptos = async (req, res) => {
       asesores: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);
@@ -196,6 +202,10 @@ const verAsesoresNoInscriptos = async (req, res) => {
   if (!anio) {
     anio = new Date().getFullYear();
   }
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -292,6 +302,8 @@ const verAsesoresNoInscriptos = async (req, res) => {
       asesores: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);

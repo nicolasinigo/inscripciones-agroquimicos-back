@@ -106,6 +106,10 @@ const getAllExpedientes2 = async (req, res) => {
     anio = new Date().getFullYear();
   }
 
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   let offset = (pagina - 1) * 10;
 
   try {
@@ -193,6 +197,8 @@ AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%
       expedientes: rows,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);

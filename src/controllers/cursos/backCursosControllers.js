@@ -140,6 +140,10 @@ const get_cursos_realizados = async (req, res) => {
     anio = new Date().getFullYear();
   }
 
+  if (!mes) {
+    mes = new Date().getMonth();
+  }
+
   const current_date = new Date().toISOString().slice(0, 10);
 
   let offset = (pagina - 1) * 10;
@@ -210,6 +214,8 @@ const get_cursos_realizados = async (req, res) => {
       cursos: respuesta,
       anterior,
       posterior,
+      anio,
+      mes,
     };
 
     return res.status(200).json(data);
