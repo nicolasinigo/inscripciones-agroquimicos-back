@@ -101,12 +101,17 @@ FROM (
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -220,12 +225,17 @@ SELECT 1
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -333,12 +343,17 @@ SELECT 1
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -441,12 +456,17 @@ WHERE tipo_entidad = "comprobante_multa"
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -596,12 +616,17 @@ const getMovimientosMultasYComprobantes = async (req, res) => {
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -717,12 +742,17 @@ FROM (
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -833,12 +863,17 @@ FROM (
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
 
     return res.status(200).json(data);
@@ -963,13 +998,19 @@ SELECT
 
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
+    if (fecha_inicio instanceof Date) {
+      fecha_inicio = fecha_inicio.toISOString().split("T")[0];
+      fecha_fin = fecha_fin.toISOString().split("T")[0];
+    }
+
     let data = {
       movimientos: rows,
       anterior,
       posterior,
-      fecha_inicio: fecha_inicio.toISOString().split("T")[0],
-      fecha_fin: fecha_fin.toISOString().split("T")[0],
+      fecha_inicio,
+      fecha_fin,
     };
+
 
     return res.status(200).json(data);
   } catch (error) {
