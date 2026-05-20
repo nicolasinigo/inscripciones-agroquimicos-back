@@ -58,6 +58,43 @@ const getIngresos = async (req, res) => {
     }
 }
 
+//traer meses disponibles sin repetirlos
+const getMesesDisponibles = async (req, res) => {
+    console.log("Buscando meses disponibles...")
+    try {
+        const [rows] = await pool.query(`
+            select DISTINCT MONTH(fecha_creacion_movimiento_empleado) as mes
+            from movimientos_empleados
+            where tipo_entidad in ("multa", "comprobante_multa")
+        `)
+        res.status(200).json(rows)
+    } catch (error) {
+        console.error('Error al buscar los meses disponibles:', error)
+        res.status(500).json({ error: 'Error al buscar los meses disponibles' })
+    }
+}
+
+//traer años disponibles sin repetirlos
+const getAñosDisponibles = async (req, res) => {
+    console.log("Buscando años disponibles...")
+    try {
+        const [rows] = await pool.query(`
+            select DISTINCT YEAR(fecha_creacion_movimiento_empleado) as anio
+            from movimientos_empleados
+            where tipo_entidad in ("multa", "comprobante_multa")
+        `)
+        console.log("Años disponibles obtenidos:", rows)
+        res.status(200).json(rows)
+    }
+    catch (error) {
+        console.error('Error al buscar los años disponibles:', error)
+        res.status(500).json({ error: 'Error al buscar los años disponibles' })
+    }
+}
+
+
 module.exports = {
-    getIngresos
+    getIngresos,
+    getMesesDisponibles,
+    getAñosDisponibles
 }
