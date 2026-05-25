@@ -164,7 +164,7 @@ const getUsuariosAsesores = async (req, res) => {
       u.nombre_usuario,
       a.id_asesor as id_entidad, 
       a.nombre_y_apellido_asesor as nombre_entidad, 
-      a.email_asesor
+      u.email_usuario
     FROM usuarios u
     JOIN asesores a ON u.id_usuario = a.id_usuario
     WHERE u.fecha_creacion_usuario >= CONCAT(?, '-03-01')
