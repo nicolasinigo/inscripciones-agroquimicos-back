@@ -1,8 +1,9 @@
 const fs = require("fs");
-const { supabase } = require("../config/supabase");
+const path = require("path");
 const pool = require("../config/db");
 
 const uploadPdf = async (req, res, next) => {
+
   try {
     const id_documento = req.headers["x-id_documento"];
 
@@ -30,9 +31,6 @@ const uploadPdf = async (req, res, next) => {
     const folder = folderMap[tipo];
     if (!folder) throw new Error("Tipo de documento inválido");
 
-    const filePath = req.file.path;
-    const fileData = fs.readFileSync(filePath);
-
     if (id_documento) {
       const consulta = `
       SELECT nombre_documento
@@ -40,6 +38,10 @@ const uploadPdf = async (req, res, next) => {
       WHERE id_documento = ?`;
 
       const [rows] = await pool.query(consulta, [id_documento]);
+
+      if (!rows.length) {
+        throw new Error("No se encontró el documento");
+      }
 
       fileName = rows[0].nombre_documento;
 
@@ -55,31 +57,86 @@ const uploadPdf = async (req, res, next) => {
           fileName = `${fileName}-v1`;
         }
       }
+      // Nos aseguramos de que tenga .pdf
+      if (!fileName.toLowerCase().endsWith(".pdf")) {
+        fileName += ".pdf";
+      }
+
     } else {
-      fileName = req.file.originalname.replace(".pdf", "") + ".pdf";
+      fileName = req.file.originalname;
+
+      // Nos aseguramos de que tenga .pdf
+      if (!fileName.toLowerCase().endsWith(".pdf")) {
+        fileName += ".pdf";
+      }
     }
 
-    const { data, error } = await supabase.storage
-      .from("documentos")
-      .upload(`${folder}/${fileName}`, fileData, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
+    // --------------------------------
+    // Crear carpeta destino
+    // --------------------------------
 
-    fs.unlinkSync(filePath);
+    const carpetaDocumentos = path.join(
+      __dirname,
+      "..",
+      "documentos"
+    );
 
-    if (error) throw error;
+    const carpetaDestino = path.join(
+      carpetaDocumentos,
+      folder
+    );
 
-    req.supabaseData = {
+    fs.mkdirSync(carpetaDestino, { recursive: true });
+
+    // --------------------------------
+    // Ruta final del archivo
+    // --------------------------------
+
+    const rutaDestino = path.join(
+      carpetaDestino,
+      fileName
+    );
+
+    console.log("📁 Guardando archivo en:");
+    console.log(rutaDestino);
+
+    // --------------------------------
+    // Mover archivo desde tmp/
+    // --------------------------------
+
+    fs.renameSync(
+      req.file.path,
+      rutaDestino
+    );
+
+    console.log("✅ Archivo guardado correctamente");
+
+    // --------------------------------
+    // Guardar información para el controller
+    // --------------------------------
+
+    req.documentData = {
       folder,
       fileName,
       rutaBucket: `${folder}/${fileName}`,
     };
 
+
     next();
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error("❌ Error en uploadPdf:", err);
+
+    // Intentar eliminar archivo temporal
+    if (
+      req.file?.path &&
+      fs.existsSync(req.file.path)
+    ) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    res.status(500).json({
+      error: err.message
+    });
   }
 };
 

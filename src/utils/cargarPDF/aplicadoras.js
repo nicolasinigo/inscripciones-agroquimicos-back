@@ -34,8 +34,8 @@ const cargarDeclaracionAplicadora = async (req, res) => {
       }
     }
     {
-      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
-      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
+      const ruta = req.documentData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.documentData.fileName; // nombre limpio del archivo
 
       const consultarEmpresa = `SELECT id_empresa FROM empresas
           WHERE id_usuario = ?

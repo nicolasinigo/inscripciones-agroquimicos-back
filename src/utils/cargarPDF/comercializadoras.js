@@ -110,8 +110,8 @@ const cargarDeclaracionComercializadora = async (req, res) => {
 
       const id_autorizacion = respuestaAutorizacion.insertId;
 
-      const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
-      const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
+      const ruta = req.documentData.rutaBucket; // ruta interna en el bucket
+      const nombre_archivo = req.documentData.fileName; // nombre limpio del archivo
 
       const consultaDocumento = `INSERT INTO documentos
       (id_autorizacion, tipo_documento, estado_revision_documento,

@@ -41,8 +41,8 @@ const cargarComprobante = async (req, res) => {
     //   }
     // }
     // {
-    const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
-    const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
+    const ruta = req.documentData.rutaBucket; // ruta interna en el bucket
+    const nombre_archivo = req.documentData.fileName; // nombre limpio del archivo
 
     // Buscar si es empresa
     const consultaEmpresa = `SELECT id_empresa FROM empresas WHERE id_usuario = ? ORDER BY id_empresa DESC LIMIT 1`;
