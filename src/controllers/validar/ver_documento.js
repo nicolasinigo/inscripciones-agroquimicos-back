@@ -1,5 +1,7 @@
 const { supabase } = require("../../config/supabase");
 const pool = require("../../config/db");
+const path = require("path");
+const fs = require("fs");
 
 const getDocumento = async (req, res) => {
   try {
@@ -13,18 +15,37 @@ const getDocumento = async (req, res) => {
       return res.status(404).json({ message: "Documento no encontrado" });
     }
 
-    const rutaBucket = rows[0].link_documento; // ej: "asesores/miarchivo.pdf"
+    const rutaDocumento = rows[0].link_documento; // ej: "asesores/miarchivo.pdf"
 
-    // Creamos URL temporal (firma por 5 minutos)
-    const { data, error } = await supabase.storage
-      .from("documentos")
-      .createSignedUrl(rutaBucket, 300); // 300 segundos = 5 minutos
+    if (!rutaDocumento) {
+      return res.status(404).json({
+        message: "El documento no tiene una ruta registrada",
+      });
+    }
 
-    if (error) throw error;
+    // Ruta de la carpeta documentos
+    const rutaBase = path.join(__dirname, "..", "..", "documentos");
 
-    res.json({ url: data.signedUrl });
+    // Ruta completa del archivo
+    const rutaArchivo = path.join(
+      rutaBase,
+      rutaDocumento
+    );
+
+    // Verificar que exista
+    if (!fs.existsSync(rutaArchivo)) {
+      return res.status(404).json({
+        message: "El archivo no existe en el servidor",
+      });
+    }
+
+    // Enviar PDF
+    res.setHeader("Content-Type", "application/pdf");
+
+    res.sendFile(rutaArchivo);
+
   } catch (err) {
-    console.error(err);
+    console.error("❌ Error al obtener documento:", err);
     res.status(500).json({ message: "Error interno del servidor" });
   }
 };
