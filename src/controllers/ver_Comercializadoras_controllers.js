@@ -53,29 +53,37 @@ const getAnioYMeses = async (req, res) => {
 
 //Consulta para traer todas las empresas comercializadoras inscriptas
 const getComercializadorasAutorizadasEsteAnio = async (req, res) => {
-  let { pagina, anio, mes, nombre } = req?.body;
+  let {
+    pagina,
+    anio,
+    //mes,
+    nombre
+  } = req?.body;
 
   if (!anio) {
     anio = new Date().getFullYear();
   }
 
-  if (!mes) {
+  /*if (!mes) {
     mes = new Date().getMonth();
-  }
+  }*/
 
   let offset = (pagina - 1) * 10;
 
   try {
     let consultaPaginas = `
     WITH empresas_filtradas AS (
-    SELECT 1
+    SELECT e.*
     FROM empresas e
     JOIN pagos p ON e.id_usuario = p.id_usuario
     WHERE p.estado_de_pago = 'aprobado'
-    AND e.tipo_empresa = 'comercializadora'
-    AND YEAR(e.fecha_creacion_empresa) = YEAR(p.fecha_creacion_pago)
-    AND e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
-    AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
+      AND e.tipo_empresa = 'comercializadora'
+      AND YEAR(e.fecha_creacion_empresa) = YEAR(p.fecha_creacion_pago)
+      AND e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
+      AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')
+    )
+    SELECT CEIL(COUNT(*) / 10) AS total_paginas
+    FROM empresas_filtradas`;
 
     const datos = [anio, anio];
     const datos2 = [anio, anio];
@@ -95,13 +103,13 @@ const getComercializadorasAutorizadasEsteAnio = async (req, res) => {
     AND e.fecha_creacion_empresa >= CONCAT(?, '-03-01')
     AND e.fecha_creacion_empresa < CONCAT(? + 1, '-03-01')`;
 
-    if (mes) {
+    /*if (mes) {
       consulta = consulta + ` AND MONTH(e.fecha_creacion_empresa) = ?`;
       consultaPaginas =
         consultaPaginas + ` AND MONTH(e.fecha_creacion_empresa) = ?`;
       datos.push(mes);
       datos2.push(mes);
-    }
+    }*/
 
     if (nombre) {
       consulta = consulta + ` AND e.nombre_empresa LIKE ?`;
@@ -110,12 +118,12 @@ const getComercializadorasAutorizadasEsteAnio = async (req, res) => {
       datos2.push(`%${nombre}%`);
     }
 
-    consultaPaginas =
+    /*consultaPaginas =
       consultaPaginas +
       ` )
     SELECT
     CEIL(COUNT(*) / 10) AS total_paginas
-    FROM empresas_filtradas`;
+    FROM empresas_filtradas`;*/
 
     consulta = consulta + ` LIMIT 10 OFFSET ?`;
 
@@ -133,7 +141,7 @@ const getComercializadorasAutorizadasEsteAnio = async (req, res) => {
       anterior,
       posterior,
       anio,
-      mes,
+      //mes,
     };
 
     return res.status(200).json(data);
