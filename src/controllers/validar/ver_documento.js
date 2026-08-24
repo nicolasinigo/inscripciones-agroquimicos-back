@@ -38,14 +38,12 @@ const getDocumento = async (req, res) => {
         message: "El archivo no existe en el servidor",
       });
     }
-
     // Enviar PDF
     res.setHeader("Content-Type", "application/pdf");
 
     res.sendFile(rutaArchivo);
 
   } catch (err) {
-    console.error("❌ Error al obtener documento:", err);
     res.status(500).json({ message: "Error interno del servidor" });
   }
 };
