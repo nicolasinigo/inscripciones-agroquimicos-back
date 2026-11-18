@@ -65,6 +65,10 @@ const cargarToxicologicaRoja = async (req, res) => {
         id_asesor = respuestaAsesor[0].id_asesor;
       }
 
+      if(!id_empresa && !id_asesor){
+        return res.status(400).json({message: "No se encontró empresa ni asesor para este usuario"})
+      }
+
       const consultaTieneAutorizacion = `SELECT EXISTS(
       SELECT 1 FROM autorizaciones
       WHERE id_asesor = ? OR id_empresa = ?

@@ -107,6 +107,15 @@ const declaracionComercializadoras = async (req, res) => {
   const page = pdfDoc.getPages()[0];
 
   // Definir coordenadas X e Y aproximada a su posicion
+  //✅ agregar lugar como San miguel de tucuman y la fecha actual
+  page.drawText("San Miguel de Tucumán" + " " + new Date().toLocaleDateString(), {
+    x: 155,
+    y: 657,
+    size: 10,
+    color: rgb(0, 0, 0),
+  });
+
+  //✅ Tipo de tramite: Inscripcion o Reinscripcion
   if (tipo_autorizacion === "inscripcion") {
     //✅ Tipo de tramite: Inscripcion
     page.drawText("X", { x: 250, y: 632, size: 10, color: rgb(0, 0, 0) });
@@ -115,6 +124,7 @@ const declaracionComercializadoras = async (req, res) => {
     page.drawText("X", { x: 360, y: 632, size: 10, color: rgb(0, 0, 0) });
   }
 
+  //✅ Tipo comercializador: Distribuidor, Expendedor, Formulador o Depósito
   if (subtipo_empresa === "distribuidor") {
     //✅ Tipo comercializador: Distribuidor
     page.drawText("X", { x: 255, y: 605, size: 10, color: rgb(0, 0, 0) });

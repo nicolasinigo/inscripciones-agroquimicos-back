@@ -26,6 +26,8 @@ const uploadPdf = async (req, res, next) => {
       declaracion_CIAZT: "CIAZT",
       comprobante: "comprobantes",
       comprobante_multa: "comprobantes_multa",
+      contrato_societario_estatuto: "contrato_societario_estatuto",
+      habilitacion_municipal_comunal: "habilitacion_municipal_comunal"
     };
 
     const folder = folderMap[tipo];
@@ -96,9 +98,6 @@ const uploadPdf = async (req, res, next) => {
       carpetaDestino,
       fileName
     );
-
-    console.log("📁 Guardando archivo en:");
-    console.log(rutaDestino);
 
     // --------------------------------
     // Mover archivo desde tmp/

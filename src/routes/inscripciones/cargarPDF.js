@@ -12,6 +12,8 @@ const {
   cargarPlanillaStock,
   cargarToxicologicaRoja,
   cargarDeclaracionCIAZT,
+  cargarContratoSocietarioEstatuto,
+  cargarHabilitacionMunicipalComunal,
   cargarComprobante,
 } = require("../../controllers/inscripcion/inscripcionEmpresas/cargarDocumentosEmpresas");
 const uploadPdf = require("../../middleware/uploadPDF");
@@ -76,6 +78,24 @@ router.post(
   uploadPdf,
   cargarDeclaracionCIAZT,
 );
+
+router.post(
+  "/pdf/contratoSocietarioEstatuto/:id_usuario",
+  verifyToken,
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarContratoSocietarioEstatuto,
+)
+
+router.post(
+  "/pdf/cargarHabilitacionMunicipalComunal/:id_usuario",
+  verifyToken,
+  upload.single("pdf"),
+  manejarErrorMulter,
+  uploadPdf,
+  cargarHabilitacionMunicipalComunal,
+)
 
 //Ruta para cargar el pdf de comrpobante de pago
 router.post(

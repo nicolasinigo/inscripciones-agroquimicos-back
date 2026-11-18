@@ -108,6 +108,15 @@ const declaracionAplicadoras = async (req, res) => {
   const page = pdfDoc.getPages()[0];
 
   // Definir coordenadas X e Y aproximada a su posicion
+  //✅ agregar lugar como San miguel de tucuman y la fecha actual
+  page.drawText("San Miguel de Tucumán" + " " + new Date().toLocaleDateString(), {
+    x: 155,
+    y: 655,
+    size: 10,
+    color: rgb(0, 0, 0),
+  });
+
+  //✅ Tipo de tramite: Inscripcion o Reinscripcion
   if (tipo_autorizacion === "inscripcion") {
     //✅ Tipo de tramite: Inscripcion
     page.drawText("X", { x: 241, y: 630, size: 10, color: rgb(0, 0, 0) });
@@ -116,6 +125,7 @@ const declaracionAplicadoras = async (req, res) => {
     page.drawText("X", { x: 352, y: 630, size: 10, color: rgb(0, 0, 0) });
   }
 
+  //✅ Tipo aplicador: Terrestre o Aereo
   if (subtipo_empresa === "terrestre") {
     //✅ Tipo aplicador: Tipo de apicador terrestre
     page.drawText("X", { x: 236, y: 604, size: 10, color: rgb(0, 0, 0) });

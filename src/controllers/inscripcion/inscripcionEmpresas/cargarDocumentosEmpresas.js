@@ -10,6 +10,10 @@ const cargarPlanillaStock = require("../../../utils/cargarPDF/planillaStock")
 
 const cargarDeclaracionCIAZT = require("../../../utils/cargarPDF/CIAZT")
 
+const cargarContratoSocietarioEstatuto = require("../../../utils/cargarPDF/contratoSocietarioEstatuto")
+
+const cargarHabilitacionMunicipalComunal = require("../../../utils/cargarPDF/habilitacionMunicipalComunal")
+
 const cargarComprobante = require("../comprobante")
 
 module.exports = {
@@ -19,5 +23,7 @@ module.exports = {
   cargarPlanillaStock,
   cargarToxicologicaRoja,
   cargarDeclaracionCIAZT,
+  cargarContratoSocietarioEstatuto,
+  cargarHabilitacionMunicipalComunal,
   cargarComprobante
 };
