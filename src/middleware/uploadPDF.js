@@ -11,6 +11,7 @@ const uploadPdf = async (req, res, next) => {
 
     if (!req.file) throw new Error("No se recibió archivo");
 
+
     const tipo = req.body?.tipo || req.headers["x-tipo"];
     if (!tipo) throw new Error("No se recibió el tipo de documento");
 
@@ -33,9 +34,11 @@ const uploadPdf = async (req, res, next) => {
     const folder = folderMap[tipo];
     if (!folder) throw new Error("Tipo de documento inválido");
 
+    let oldLinkDocumento = null;
+
     if (id_documento) {
       const consulta = `
-      SELECT nombre_documento
+      SELECT nombre_documento, link_documento
       FROM documentos
       WHERE id_documento = ?`;
 
@@ -45,29 +48,26 @@ const uploadPdf = async (req, res, next) => {
         throw new Error("No se encontró el documento");
       }
 
-      fileName = rows[0].nombre_documento;
+      oldLinkDocumento = rows[0].link_documento;
+      fileName = req.file.originalname;
 
       if (tipo === "comprobante") {
+        const ext = path.extname(fileName);
+        const baseName = ext ? fileName.slice(0, -ext.length) : fileName;
         const regex = /-v(\d+)$/;
-        const match = fileName.match(regex);
+        const match = baseName.match(regex);
 
-        if (match) {
-          const numeroActual = parseInt(match[1], 10);
+        const versionedBase = match
+          ? baseName.replace(regex, `-v${parseInt(match[1], 10) + 1}`)
+          : `${baseName}-v1`;
 
-          fileName = fileName.replace(regex, `-v${numeroActual + 1}`);
-        } else {
-          fileName = `${fileName}-v1`;
-        }
-      }
-      // Nos aseguramos de que tenga .pdf
-      if (!fileName.toLowerCase().endsWith(".pdf")) {
+        fileName = `${versionedBase}.pdf`;
+      } else if (!fileName.toLowerCase().endsWith(".pdf")) {
         fileName += ".pdf";
       }
-
     } else {
       fileName = req.file.originalname;
 
-      // Nos aseguramos de que tenga .pdf
       if (!fileName.toLowerCase().endsWith(".pdf")) {
         fileName += ".pdf";
       }
@@ -108,8 +108,6 @@ const uploadPdf = async (req, res, next) => {
       rutaDestino
     );
 
-    console.log("✅ Archivo guardado correctamente");
-
     // --------------------------------
     // Guardar información para el controller
     // --------------------------------
@@ -118,12 +116,12 @@ const uploadPdf = async (req, res, next) => {
       folder,
       fileName,
       rutaBucket: `${folder}/${fileName}`,
+      oldLinkDocumento,
     };
 
 
     next();
   } catch (err) {
-    console.error("❌ Error en uploadPdf:", err);
 
     // Intentar eliminar archivo temporal
     if (
