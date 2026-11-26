@@ -528,6 +528,7 @@ const getComprobantesEmpresa = async (req, res) => {
 
 const updateEstadoDocumento = async (req, res) => {
   let connection;
+
   try {
     const { id_documento } = req.params;
     const {
@@ -535,80 +536,50 @@ const updateEstadoDocumento = async (req, res) => {
       tipo_documento,
       nuevoEstado,
       comentario_documento,
-      id_usuario,
-      id_pago,
     } = req.body;
+
+    if (!id_documento) {
+      return res.status(400).json({
+        message: "Falta el id_documento en los parámetros",
+      });
+    }
+
+    if (!id_empleado || !tipo_documento || !nuevoEstado) {
+      return res.status(400).json({
+        message: "Faltan datos obligatorios (id_empleado, tipo_documento, nuevoEstado)",
+      });
+    }
 
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
-    // ✅ Actualizar el estado del documento
+    // 1. Actualizar estado y comentario del documento
     const consultaUpdate = `
-    UPDATE documentos 
-    SET estado_revision_documento = ?, 
-    comentario_documento = ?
-    WHERE id_documento = ?;
+      UPDATE documentos
+      SET estado_revision_documento = ?,
+          comentario_documento = ?
+      WHERE id_documento = ?
     `;
 
     const [respuestaUpdate] = await connection.query(consultaUpdate, [
       nuevoEstado,
-      comentario_documento,
+      comentario_documento ?? null,
       id_documento,
     ]);
 
     if (respuestaUpdate.affectedRows === 0) {
-      throw new Error("No se encontró el documento o no se pudo actualizar");
+      throw Object.assign(
+        new Error("No se encontró el documento o no se pudo actualizar"),
+        { status: 404 }
+      );
     }
 
-    if (id_pago) {
-      //Consulta para saber si tiene todos los comprobantes aprobados
-      const consultaAprobados = `SELECT EXISTS (
-        SELECT 1
-        FROM pagos p
-        JOIN documentos d ON d.id_pago = p.id_pago
-        WHERE d.estado_revision_documento = 'aprobado'
-        AND p.id_pago = ?
-        ) AS aprobados;`;
-
-      const [rowsAprobados] = await connection.query(consultaAprobados, [
-        id_pago,
-      ]);
-
-      let cambiarEstado;
-
-      if (rowsAprobados[0].aprobados === 1) {
-        //CAMBIAR A ESTADO PAGADO
-        const consultaEstadoPago = `
-          UPDATE pagos
-          SET estado_de_pago = 'aprobado'
-          WHERE id_pago = ?`;
-
-        const estado = await connection.query(consultaEstadoPago, id_pago);
-
-        cambiarEstado = [estado];
-      } else {
-        //CAMBIAR A ESTADO PAGADO
-        const consultaEstadoPago = `
-          UPDATE pagos
-          SET estado_de_pago = 'en revision'
-          WHERE id_pago = ?`;
-
-        const estado = await connection.query(consultaEstadoPago, id_pago);
-
-        cambiarEstado = [estado];
-      }
-
-      if (cambiarEstado && cambiarEstado.affectedRows === 0) {
-        throw new Error("No se pudo cambiar el estado del pago");
-      }
-    }
-
-    // ✅ Crear movimiento del empleado
+    // 2. Registrar movimiento del empleado
     const accion = `${tipo_documento}-${nuevoEstado}`;
 
     const consultaMovimiento = `
-      INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada,id_entidad)
-      VALUES (?, ?, ?,?);
+      INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada, id_entidad)
+      VALUES (?, ?, ?, ?)
     `;
 
     const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
@@ -619,31 +590,123 @@ const updateEstadoDocumento = async (req, res) => {
     ]);
 
     if (respuestaMovimiento.affectedRows === 0) {
-      throw new Error("No se pudo registrar el movimiento del empleado");
+      throw Object.assign(
+        new Error("No se pudo registrar el movimiento del empleado"),
+        { status: 500 }
+      );
     }
 
-    // ✅ Confirmar si todo salió bien
     await connection.commit();
 
     return res.status(200).json({
       message: "Documento actualizado y movimiento registrado con éxito",
     });
   } catch (error) {
-    console.error("Error:", error);
-
-    // ❌ Revertir si algo falló
     if (connection) await connection.rollback();
+    console.error("Error en updateEstadoDocumento:", error);
 
-    return res.status(500).json({
+    const status = error.status || 500;
+    return res.status(status).json({
       message:
-        "Error al actualizar el estado del documento. Inténtalo nuevamente más tarde.",
+        status === 500
+          ? "Error al actualizar el estado del documento. Inténtalo nuevamente más tarde."
+          : error.message,
       error: error.message,
     });
   } finally {
-    // 🔚 Liberar la conexión siempre
     if (connection) connection.release();
   }
 };
+
+const updateEstadoPago = async (req, res) => {
+  let connection;
+
+  try {
+    const { id_pago } = req.params;
+    const {
+      id_empleado,
+      nuevoEstado,
+      nombre_empresa
+    } = req.body;
+
+    if (!id_pago) {
+      return res.status(400).json({
+        message: "Falta el id_pago en los parámetros",
+      });
+    }
+
+    if (!id_empleado || !nuevoEstado) {
+      return res.status(400).json({
+        message: "Faltan datos obligatorios (id_empleado, nuevoEstado)",
+      });
+    }
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    // 1. Actualizar el estado del pago
+    const consultaUpdatePago = `
+      UPDATE pagos
+      SET estado_de_pago = ?
+      WHERE id_pago = ?
+    `;
+
+    const [respuestaUpdate] = await connection.query(consultaUpdatePago, [
+      nuevoEstado,
+      id_pago,
+    ]);
+
+    if (respuestaUpdate.affectedRows === 0) {
+      throw Object.assign(
+        new Error("No se encontró el pago o no se pudo actualizar"),
+        { status: 404 }
+      );
+    }
+
+    // 2. Registrar movimiento del empleado
+    const accion = `pago-${nuevoEstado} para certificado de ${nombre_empresa} `;
+
+    const consultaMovimiento = `
+      INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada, id_entidad)
+      VALUES (?, ?, ?, ?)
+    `;
+
+    const [respuestaMovimiento] = await connection.query(consultaMovimiento, [
+      id_empleado,
+      "pago",
+      accion,
+      id_pago,
+    ]);
+
+    if (respuestaMovimiento.affectedRows === 0) {
+      throw Object.assign(
+        new Error("No se pudo registrar el movimiento del empleado"),
+        { status: 500 }
+      );
+    }
+
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Empresa Autorizada con exito",
+    });
+  } catch (error) {
+    if (connection) await connection.rollback();
+    console.error("Error en updateEstadoPago:", error);
+
+    const status = error.status || 500;
+    return res.status(status).json({
+      message:
+        status === 500
+          ? "Error al actualizar el estado del pago. Inténtalo nuevamente más tarde."
+          : error.message,
+      error: error.message,
+    });
+  } finally {
+    if (connection) connection.release();
+  }
+};
+
 
 const getAllDocumentosByEntidad = async (req, res) => {
   const { id_entidad } = req.params;
@@ -725,5 +788,6 @@ module.exports = {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
+  updateEstadoPago,
   getAllDocumentosByEntidad,
 };

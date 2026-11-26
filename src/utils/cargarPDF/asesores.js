@@ -124,22 +124,48 @@ const cargarDeclaracionAsesor = async (req, res) => {
     connection = await pool.getConnection();
     await connection.beginTransaction(); // <-- BEGIN TRANSACTION
 
-    const consultaAutorizacion = `INSERT INTO autorizaciones
-    (id_empresa, id_asesor, tipo_tramite)
-    VALUES (?,?,?)`;
+    // Buscar autorización existente de este año calendario (por empresa o asesor)
+    const consultaAutorizacionAnual = `
+      SELECT id_autorizacion
+      FROM autorizaciones
+      WHERE (
+        (? IS NOT NULL AND id_empresa = ?)
+        OR (? IS NOT NULL AND id_asesor = ?)
+      )
+        AND fecha_creacion_autorizacion >= MAKEDATE(YEAR(CURDATE()), 1)
+        AND fecha_creacion_autorizacion < MAKEDATE(YEAR(CURDATE()) + 1, 1)
+      ORDER BY id_autorizacion DESC
+      LIMIT 1
+    `;
 
-    const [respuestaAutorizacion] = await connection.query(
-      consultaAutorizacion,
-      [id_empresa, id_asesor, tipo_tramite],
+    const [rowsAutorizacionAnual] = await connection.query(
+      consultaAutorizacionAnual,
+      [id_empresa, id_empresa, id_asesor, id_asesor],
     );
 
-    if (respuestaAutorizacion.affectedRows === 0) {
-      throw Object.assign(new Error("Error al crear la autorizacion"), {
-        status: 500,
-      });
-    }
+    let id_autorizacion;
 
-    const id_autorizacion = respuestaAutorizacion.insertId;
+    if (rowsAutorizacionAnual.length > 0) {
+      id_autorizacion = rowsAutorizacionAnual[0].id_autorizacion;
+    } else {
+      const consultaAutorizacion = `
+        INSERT INTO autorizaciones (id_empresa, id_asesor, tipo_tramite)
+        VALUES (?, ?, ?)
+      `;
+
+      const [respuestaAutorizacion] = await connection.query(
+        consultaAutorizacion,
+        [id_empresa, id_asesor, tipo_tramite],
+      );
+
+      if (respuestaAutorizacion.affectedRows === 0) {
+        throw Object.assign(new Error("Error al crear la autorizacion"), {
+          status: 500,
+        });
+      }
+
+      id_autorizacion = respuestaAutorizacion.insertId;
+    }
 
     const consultaDocumento = `INSERT INTO documentos
     (id_autorizacion, tipo_documento, estado_revision_documento,

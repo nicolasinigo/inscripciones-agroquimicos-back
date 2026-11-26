@@ -7,6 +7,7 @@ const {
   getDocumentosEmpresa,
   getComprobantesEmpresa,
   updateEstadoDocumento,
+  updateEstadoPago,
   getDocumentosYComprobantesBuscar,
 } = require("../../controllers/validarEmpresasControllers");
 
@@ -54,6 +55,12 @@ router.put(
   "/actualizar_estado_documento/:id_documento",
   verifyToken,
   updateEstadoDocumento
+);
+
+router.post(
+  "/aprobacion_autorizacion/:id_pago",
+  verifyToken,
+  updateEstadoPago
 );
 
 module.exports = router;
