@@ -5,16 +5,51 @@ const cors = require("cors");
 const helmet = require("helmet");
 const pool = require("./config/db");
 const path = require("path");
+const multer = require("multer");
 
 const app = express();
 
 app.use(express.json());
 app.use(cors());
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
+
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({
+        message: "La imagen no puede superar los 5 MB",
+      });
+    }
+
+    return res.status(400).json({
+      message: "Error al subir la imagen",
+    });
+  }
+
+  if (err.message === "Formato de imagen no permitido") {
+    return res.status(400).json({
+      message: err.message,
+    });
+  }
+
+  next(err);
+});
 
 
 // Carpeta pública para archivos subidos
 app.use("/uploads", express.static(path.join(process.cwd(), "src/uploads")));
+
+// Permitir acceso público a las imágenes
+app.use(
+  "/uploads",
+  express.static(path.join(process.cwd(), "uploads"))
+);
+
 
 const indexRoutes = require("./routes/indexRoutes");
 
