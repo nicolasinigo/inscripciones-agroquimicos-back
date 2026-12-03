@@ -1,6 +1,6 @@
 const path = require("path");
+const fs = require("fs");
 const pool = require("../../config/db");
-const { supabase } = require("../../config/supabase");
 
 const getComprobante = async (req, res) => {
   try {
@@ -9,33 +9,46 @@ const getComprobante = async (req, res) => {
     const consulta = `
       SELECT link_comprobante_expediente
       FROM pagos_expedientes
-      WHERE id_pago_expediente = ?
+      WHERE id_pago_expediente = ? AND link_comprobante_expediente IS NOT NULL
     `;
 
     const [rows] = await pool.query(consulta, [id_pago_expediente]);
 
-    if (rows.length === 0 || rows[0].link_comprobante_expediente === null) {
+    if (rows.length === 0 || !rows[0].link_comprobante_expediente) {
       return res.status(404).json({ message: "Comprobante no encontrado" });
     }
 
-    const rutaBucket = rows[0].link_comprobante_expediente; // ej: "asesores/miarchivo.pdf"
+    const rutaRelativa = String(rows[0].link_comprobante_expediente).replace(
+      /^\/+/,
+      ""
+    );
 
-    // Creamos URL temporal (firma por 5 minutos)
-    const { data, error } = await supabase.storage
-      .from("documentos")
-      .createSignedUrl(rutaBucket, 300); // 300 segundos = 5 minutos
+    // Misma carpeta base que en getDocumento (ajustá los ".." según la ubicación de este archivo)
+    const rutaBase = path.resolve(__dirname, "..", "..", "documentos");
+    const rutaArchivo = path.resolve(rutaBase, rutaRelativa);
 
-    if (error) throw error;
+    // Evita salir de la carpeta base si hubiera "../" en el valor guardado
+    if (
+      !rutaArchivo.startsWith(rutaBase + path.sep) &&
+      rutaArchivo !== rutaBase
+    ) {
+      return res.status(400).json({ message: "Ruta de archivo no válida" });
+    }
 
-    res.json({ url: data.signedUrl });
-  } catch (error) {
-    console.log("Error al intentar ver un comprobante de expediente: " + error);
-    res
-      .status(500)
-      .json({
-        message:
-          "Error al intentar ver un comprobante de un expediente, intentelo de nuevo mas tarde",
+    if (!fs.existsSync(rutaArchivo)) {
+      return res.status(404).json({
+        message: "El archivo no existe en el servidor",
       });
+    }
+
+    res.setHeader("Content-Type", "application/pdf");
+    return res.sendFile(rutaArchivo);
+  } catch (error) {
+    console.log("Error al intentar ver un comprobante de expediente:", error);
+    return res.status(500).json({
+      message:
+        "Error al intentar ver un comprobante de un expediente, intentelo de nuevo mas tarde",
+    });
   }
 };
 

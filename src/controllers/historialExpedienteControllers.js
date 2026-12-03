@@ -6,6 +6,7 @@ const get_mostrar_expedientes = async (req, res) => {
   try {
     const { id_empresa } = req.params;
 
+
     let presentar = false;
     let impagos = false;
     let pagados = false;
@@ -327,6 +328,7 @@ const traerExpedientesImpagos = async (req, res) => {
 
     const consulta = `SELECT
               e.id_expediente,
+              e.numero_expediente,
               pe.id_pago_expediente,
               pe.monto_pago_expediente AS monto,
               pe.fecha_creacion_pago_expediente AS fecha_emision,
@@ -381,79 +383,77 @@ const traerExpedientesImpagos = async (req, res) => {
 //traer expedientes pagados o en revision
 const traerExpedientesPagados = async (req, res) => {
   const { id_usuario } = req.params;
-
   const { pagina, anio } = req.body;
 
-  let offset = (pagina - 1) * 10;
+  const paginaActual = Math.max(1, parseInt(pagina, 10) || 1);
+  const limite = 10;
+  const offset = (paginaActual - 1) * limite;
+  const anioFiltro = Number(anio) || new Date().getFullYear();
 
   try {
+    const condicionBase = `
+      FROM expedientes e
+      JOIN pagos_expedientes pe
+        ON e.id_expediente = pe.id_expediente
+      JOIN empresas emp
+        ON emp.id_empresa = e.id_empresa
+      WHERE emp.id_usuario = ?
+        AND pe.estado_de_pago_expediente IN ('en revision', 'aprobado')
+        AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+        AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
+        AND pe.id_pago_expediente = (
+          SELECT MAX(pe2.id_pago_expediente)
+          FROM pagos_expedientes pe2
+          WHERE pe2.id_expediente = e.id_expediente
+            AND pe2.estado_de_pago_expediente IN ('en revision', 'aprobado')
+        )
+    `;
+
     const consultaPaginas = `
-    WITH expedientes_filtrados AS (
-    SELECT 1 
-          FROM expedientes e
-          JOIN pagos_expedientes pe 
-          ON e.id_expediente = pe.id_expediente
-          JOIN empresas emp
-          ON emp.id_empresa = e.id_empresa
-          WHERE emp.id_usuario = ? 
-          AND pe.estado_de_pago_expediente = "en revision" 
-          AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
-          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
-          ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC
-      ) SELECT
-      CEIL(COUNT(*) / 10) AS total_paginas
-      FROM expedientes_filtrados`;
+      SELECT CEIL(COUNT(DISTINCT e.id_expediente) / ?) AS total_paginas
+      ${condicionBase}
+    `;
 
-    const consulta = `SELECT
-              e.id_expediente,
-              e.numero_expediente,
-              e.codigo_expediente,
-              e.letra,
-              e.anio,
-              pe.id_pago_expediente,
-              pe.monto_pago_expediente AS monto,
-              pe. estado_de_pago_expediente AS estado,
-              pe. fecha_creacion_pago_expediente AS fecha_emision,
-              pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento 
-          FROM expedientes e
-          JOIN pagos_expedientes pe 
-          ON e.id_expediente = pe.id_expediente
-          JOIN empresas emp
-          ON emp.id_empresa = e.id_empresa
-          WHERE emp.id_usuario = ? 
-         AND (
-            pe.estado_de_pago_expediente = "en revision"
-            OR pe.estado_de_pago_expediente = "aprobado")
-          AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
-          AND e.fecha_creacion_expediente < STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')
-          ORDER BY pe.estado_de_pago_expediente = "aprobado" DESC`;
-
-    const current_year = new Date().getFullYear();
+    const consulta = `
+      SELECT
+        e.id_expediente,
+        e.numero_expediente,
+        e.codigo_expediente,
+        e.letra,
+        e.anio,
+        pe.id_pago_expediente,
+        pe.monto_pago_expediente AS monto,
+        pe.estado_de_pago_expediente AS estado,
+        pe.fecha_creacion_pago_expediente AS fecha_emision,
+        pe.fecha_vencimiento_pago_expediente AS fecha_vencimiento
+      ${condicionBase}
+      ORDER BY pe.estado_de_pago_expediente = 'aprobado' DESC, pe.id_pago_expediente DESC
+      LIMIT ? OFFSET ?
+    `;
 
     const [respuestaPaginas] = await pool.query(consultaPaginas, [
+      limite,
       id_usuario,
-      anio || current_year,
-      anio || current_year,
+      anioFiltro,
+      anioFiltro,
     ]);
 
     const [respuesta] = await pool.query(consulta, [
       id_usuario,
-      anio || current_year,
-      anio || current_year,
-      offset || 0,
+      anioFiltro,
+      anioFiltro,
+      limite,
+      offset,
     ]);
 
-    const total_paginas = respuestaPaginas[0].total_paginas;
-
+    const total_paginas = Number(respuestaPaginas[0]?.total_paginas) || 0;
     const { anterior, posterior } = paginacion(offset, total_paginas);
 
-    let data = {
+    return res.status(200).json({
       expedientes: respuesta,
       anterior,
       posterior,
-    };
-
-    return res.status(200).json(data);
+    });
   } catch (error) {
     console.log("Error al traer los expedientes pagados: " + error);
     return res.status(500).json({
@@ -490,6 +490,7 @@ const traerExpedientesRechazados = async (req, res) => {
 
     const consulta = `SELECT 
     e.id_expediente,
+    e.numero_expediente,
     pe.id_pago_expediente,
     pe.monto_pago_expediente AS monto,
     pe.fecha_creacion_pago_expediente AS fecha_emision,
@@ -541,8 +542,10 @@ const traerExpedientesRechazados = async (req, res) => {
   }
 };
 
-//registrar pago de expediente
+// registrar pago de expediente
 const registrarPagoExpediente = async (req, res) => {
+  const connection = await pool.getConnection();
+
   try {
     const { id_expediente } = req.body;
 
@@ -551,18 +554,27 @@ const registrarPagoExpediente = async (req, res) => {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const ruta = req.supabaseData.rutaBucket; // ruta interna en el bucket
-    const nombre_archivo = req.supabaseData.fileName; // nombre limpio del archivo
+    if (!req.documentData) {
+      return res
+        .status(500)
+        .json({ message: "No se encontraron los datos del archivo subido" });
+    }
+
+    const ruta = req.documentData.rutaBucket; // ruta interna en el bucket
+    const nombre_archivo = req.documentData.fileName; // nombre limpio del archivo
+
+    await connection.beginTransaction();
 
     // ✅ Primero verificamos si existe un pago impago para este expediente
-    const [pago] = await pool.query(
+    const [pago] = await connection.query(
       `SELECT id_pago_expediente 
-             FROM pagos_expedientes 
-             WHERE id_expediente = ? AND estado_de_pago_expediente = 'impago'`,
+       FROM pagos_expedientes 
+       WHERE id_expediente = ? AND estado_de_pago_expediente = 'impago'`,
       [id_expediente]
     );
 
     if (pago.length === 0) {
+      await connection.rollback();
       return res
         .status(400)
         .json({ message: "No existe un pago impago para este expediente" });
@@ -572,15 +584,17 @@ const registrarPagoExpediente = async (req, res) => {
 
     // ✅ Actualizar el registro en pagos_expedientes
     const updatePago = `
-            UPDATE pagos_expedientes
-            SET 
-                link_comprobante_expediente = ?,
-                estado_de_pago_expediente = 'en revision',
-                nombre_comprobante = ?
-            WHERE id_pago_expediente = ?
-        `;
+      UPDATE pagos_expedientes
+      SET 
+        link_comprobante_expediente = ?,
+        estado_de_pago_expediente = 'en revision',
+        nombre_comprobante = ?
+      WHERE id_pago_expediente = ?
+    `;
 
-    await pool.query(updatePago, [ruta, nombre_archivo, id_pago]);
+    await connection.query(updatePago, [ruta, nombre_archivo, id_pago]);
+
+    await connection.commit();
 
     return res.json({
       message: "Comprobante cargado y pago puesto en revisión",
@@ -588,10 +602,16 @@ const registrarPagoExpediente = async (req, res) => {
       ruta,
     });
   } catch (error) {
-    console.log("Error al subir comprobante:", error);
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.log("Error al hacer rollback:", rollbackError);
+    }
     return res.status(500).json({
       message: "Error al subir un comprobante, intentelo de nuevo mas tarde",
     });
+  } finally {
+    connection.release();
   }
 };
 
@@ -605,7 +625,7 @@ const registrarNuevoPagoExpediente = async (req, res) => {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const linkComprobante = req.supabaseData.rutaBucket;
+    const linkComprobante = req.documentData.rutaBucket;
     // Insertar nuevo registro en pagos_expedientes
 
     const nuevoPagoQuery = `

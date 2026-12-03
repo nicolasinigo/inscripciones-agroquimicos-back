@@ -107,36 +107,36 @@ const getAllExpedientes2 = async (req, res) => {
   }
 
   if (!mes) {
-    mes = new Date().getMonth();
+   mes = new Date().getMonth() + 1; // Los meses en JavaScript son base 0, por lo que se suma 1
   }
 
   let offset = (pagina - 1) * 10;
 
   try {
     let consultaPaginas = `SELECT CEIL(COUNT(*) / 10) as total_paginas 
-  FROM (
-  SELECT 1
-  FROM expedientes e
-  JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    FROM (
+    SELECT 1
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
 
-  JOIN pagos_expedientes pe 
+    JOIN pagos_expedientes pe 
     ON pe.id_expediente = e.id_expediente
 
-  AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
-  AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
 
     let consulta = `SELECT 
-  e.id_expediente,
-  e.id_empresa,
-  e.numero_expediente,
-  emp.nombre_empresa,
-   DATE_FORMAT(
+    e.id_expediente,
+    e.id_empresa,
+    e.numero_expediente,
+    emp.nombre_empresa,
+    DATE_FORMAT(
     CONVERT_TZ(e.fecha_creacion_expediente, '+00:00', '-03:00'),
     '%d/%m/%Y') AS fecha_creacion_expediente,
-  e.estado_notificacion,
-  e.notificar,
+    e.estado_notificacion,
+    e.notificar,
 
-  JSON_ARRAYAGG(
+    JSON_ARRAYAGG(
     JSON_OBJECT(
       'id_pago_expediente', pe.id_pago_expediente,
       'monto', pe.monto_pago_expediente,
@@ -144,14 +144,14 @@ const getAllExpedientes2 = async (req, res) => {
       'link', pe.link_comprobante_expediente,
       'fecha_creacion', pe.fecha_creacion_pago_expediente
     )
-  ) AS pagos
+    ) AS pagos
 
-FROM expedientes e
-JOIN empresas emp ON e.id_empresa = emp.id_empresa
-JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
+    FROM expedientes e
+    JOIN empresas emp ON e.id_empresa = emp.id_empresa
+    JOIN pagos_expedientes pe ON pe.id_expediente = e.id_expediente
 
-AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
-AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
+    AND e.fecha_creacion_expediente >= STR_TO_DATE(CONCAT(?, '-03-01'), '%Y-%m-%d')
+    AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%d')`;
 
     const datos = [anio, anio];
 
@@ -185,9 +185,9 @@ AND e.fecha_creacion_expediente <  STR_TO_DATE(CONCAT(? + 1, '-03-01'), '%Y-%m-%
 
     datos.push(offset || 0);
 
-    const [rows] = await pool.query(consulta, datos);
-
     const [rows2] = await pool.query(consultaPaginas, datos2);
+
+    const [rows] = await pool.query(consulta, datos);
 
     const total_paginas = rows2[0].total_paginas;
 
@@ -267,15 +267,14 @@ const getAllExpedientes = async (req, res) => {
       posterior,
     };
 
-    // if (respuesta.length === 0) {
-    //   return res.status(404).json({
-    //     message: "No hay expedientes para mostrar",
-    //   });
-    // }
+    if (respuesta.length === 0) {
+      return res.status(404).json({
+        message: "No hay expedientes para mostrar",
+      });
+    }
 
     return res.status(200).json(data);
   } catch (error) {
-    console.error(error);
     return res.status(500).json({
       message: "Error al traer los expedientes",
     });
@@ -365,18 +364,18 @@ WHERE e.id_expediente = ?
 
 //cambiar estado de pago de un expediente
 const estadoPagoExpediente = async (req, res) => {
+  const connection = await pool.getConnection();
+
   try {
     const { id_pago_expediente } = req.params;
     const { estado, comentario, id_empleado } = req.body;
 
     let accion_realizada = "";
+    let estado_pago_expediente = 0;
 
-    const consulta = `UPDATE pagos_expedientes 
-    SET 
-    estado_de_pago_expediente = ?,
-    comentario_pago_expediente = ?
-    WHERE id_pago_expediente = ?`;
-
+    if (estado === "impago") {
+      estado_pago_expediente = 1;
+    }
     if (estado === "aprobado") {
       accion_realizada = `Comprobante-aprobado`;
     }
@@ -384,11 +383,31 @@ const estadoPagoExpediente = async (req, res) => {
       accion_realizada = "Comprobante-rechazado";
     }
 
-    const [respuesta] = await pool.query(consulta, [
-      estado,
-      comentario || "sin comentario",
-      id_pago_expediente,
-    ]);
+    await connection.beginTransaction();
+
+    let consulta = `UPDATE pagos_expedientes
+    SET estado_de_pago_expediente = ?,
+    comentario_pago_expediente = ?`;
+
+    const params = [estado, comentario || "sin comentario"];
+
+    if (estado === "impago") {
+      consulta += `,
+    estado_pago_expediente = ?`;
+      params.push(estado_pago_expediente);
+    }
+
+    consulta += ` WHERE id_pago_expediente = ?`;
+    params.push(id_pago_expediente);
+
+    const [respuesta] = await connection.query(consulta, params);
+
+    if (respuesta.affectedRows === 0) {
+      await connection.rollback();
+      return res
+        .status(400)
+        .json({ message: "Error al actualizar el estado del expediente" });
+    }
 
     const consultaMovimiento = `INSERT INTO movimientos_empleados (
     id_empleado,
@@ -397,7 +416,7 @@ const estadoPagoExpediente = async (req, res) => {
     id_entidad
     ) VALUES (?,?,?,?)`;
 
-    const [resMovimiento] = await pool.query(consultaMovimiento, [
+    const [resMovimiento] = await connection.query(consultaMovimiento, [
       id_empleado,
       "comprobante_multa",
       accion_realizada,
@@ -405,21 +424,23 @@ const estadoPagoExpediente = async (req, res) => {
     ]);
 
     if (resMovimiento.affectedRows === 0) {
+      await connection.rollback();
       return res.status(401).json({
         message: "Error al crear el movimiento de tipo comprobante multa",
       });
     }
 
-    if (respuesta.affectedRows === 0) {
-      return res
-        .status(400)
-        .json({ message: "Error al actualizar el estado del expediente" });
-    }
+    await connection.commit();
 
     return res
       .status(200)
       .json({ message: "Estado del expediente actualizado" });
   } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.log("Error al hacer rollback: " + rollbackError);
+    }
     console.log(
       "Error al cambiar el estado de pago de un expediente: " + error
     );
@@ -427,6 +448,8 @@ const estadoPagoExpediente = async (req, res) => {
       message:
         "Error al cambiar el estado del expediente, intenelo de nuevo mas tarde",
     });
+  } finally {
+    connection.release();
   }
 };
 
@@ -724,8 +747,9 @@ const createExpediente = async (req, res) => {
       estado_de_pago_expediente,
       fecha_vencimiento_pago_expediente,
       link_comprobante_expediente,
-      comentario_pago_expediente
-      ) VALUES (?,?,?,?,?,?,?)`;
+      comentario_pago_expediente,
+      estado_pago_expediente
+      ) VALUES (?,?,?,?,?,?,?,?)`;
 
     const [respuestaPago] = await pool.query(pagoConsulta, [
       id_expediente,
@@ -735,6 +759,7 @@ const createExpediente = async (req, res) => {
       fechaVencimientoMySQL,
       null,
       "sin comentario",
+      0
     ]);
 
     if (respuestaPago.affectedRows === 0) {
