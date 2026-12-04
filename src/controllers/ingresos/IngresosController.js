@@ -4,6 +4,9 @@ const getIngresos = async (req, res) => {
   try {
     const { mes, anio } = req.query;
 
+    console.log("Mes recibido:", mes); // Agrega este console.log para depuración
+    console.log("Año recibido:", anio); // Agrega este console.log para depuración
+
     let consultaMultas = ` select 
 	        me.fecha_creacion_movimiento_empleado as fecha_creacion_movimiento_empleado,
 	        em.nombre_empresa as nombre_empresa,
@@ -28,7 +31,7 @@ const getIngresos = async (req, res) => {
 	    join pagos p on p.id_pago=d.id_pago
         join usuarios u on u.id_usuario=p.id_usuario
         join empresas e on e.id_usuario=u.id_usuario
-        where me.tipo_entidad="comprobante" and p.estado_de_pago="aprobado"
+        where me.tipo_entidad="comprobantes" and p.estado_de_pago="aprobado"
         `;
 
     if (mes) {
@@ -44,8 +47,10 @@ const getIngresos = async (req, res) => {
     const [rows] = await pool.query(consultaMultas);
 
     const [rows2] = await pool.query(consultaInscripciones);
+    console.log("Consulta Inscripciones:", rows2); // Agrega este console.log para depuración
 
     const ingresos = [...rows, ...rows2];
+    console.log("Ingresos obtenidos:", ingresos); // Agrega este console.log para depuración
 
     return res.status(200).json(ingresos);
   } catch (error) {

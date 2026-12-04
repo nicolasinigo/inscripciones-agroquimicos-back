@@ -372,7 +372,7 @@ const estadoPagoExpediente = async (req, res) => {
 
     let accion_realizada = "";
     let estado_pago_expediente = 0;
-
+    ///
     if (estado === "impago") {
       estado_pago_expediente = 1;
     }

@@ -5,6 +5,12 @@ const pool = require("../../config/db");
 const getComprobante = async (req, res) => {
   try {
     const { id_pago_expediente } = req.params;
+    const indiceRaw = req.query.indice ?? req.params.indice ?? 0;
+    const indice = Number.parseInt(indiceRaw, 10);
+
+    if (Number.isNaN(indice) || indice < 0) {
+      return res.status(400).json({ message: "Índice de comprobante no válido" });
+    }
 
     const consulta = `
       SELECT link_comprobante_expediente
@@ -18,10 +24,16 @@ const getComprobante = async (req, res) => {
       return res.status(404).json({ message: "Comprobante no encontrado" });
     }
 
-    const rutaRelativa = String(rows[0].link_comprobante_expediente).replace(
-      /^\/+/,
-      ""
-    );
+    const rutas = String(rows[0].link_comprobante_expediente)
+      .split("|")
+      .map((item) => item.trim().replace(/^\/+/, ""))
+      .filter(Boolean);
+
+    if (rutas.length === 0 || indice >= rutas.length) {
+      return res.status(404).json({ message: "Comprobante no encontrado" });
+    }
+
+    const rutaRelativa = rutas[indice];
 
     // Misma carpeta base que en getDocumento (ajustá los ".." según la ubicación de este archivo)
     const rutaBase = path.resolve(__dirname, "..", "..", "documentos");

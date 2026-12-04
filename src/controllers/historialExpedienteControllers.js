@@ -617,44 +617,132 @@ const registrarPagoExpediente = async (req, res) => {
 
 //registrar nuevo pago, otro documento asociado al expediente
 const registrarNuevoPagoExpediente = async (req, res) => {
+  const connection = await pool.getConnection();
+
   try {
     const { id_expediente } = req.params;
 
-    // ✅ Verificar archivo
+    // Verificar archivo
     if (!req.file) {
       return res.status(400).json({ message: "Debe adjuntar un comprobante" });
     }
 
-    const linkComprobante = req.documentData.rutaBucket;
-    // Insertar nuevo registro en pagos_expedientes
+    if (!req.documentData?.rutaBucket) {
+      return res
+        .status(500)
+        .json({ message: "No se encontraron los datos del archivo subido" });
+    }
 
-    const nuevoPagoQuery = `
-      INSERT INTO pagos_expedientes (
-        id_expediente, 
-        monto_pago_expediente, 
-        fecha_creacion_pago_expediente, 
-        fecha_vencimiento_pago_expediente, 
-        estado_de_pago_expediente,
-        link_comprobante_expediente,
-        nombre_comprobante)
-      VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?,?)
+    const linkComprobante = req.documentData.rutaBucket;
+    const nombreComprobante = req.documentData.fileName || req.file.originalname;
+
+    await connection.beginTransaction();
+
+    // Buscar el registro existente del expediente (prioriza el rechazado, sino el último)
+    const [pagosExistentes] = await connection.query(
+      `SELECT id_pago_expediente, link_comprobante_expediente, nombre_comprobante
+       FROM pagos_expedientes
+       WHERE id_expediente = ?
+       ORDER BY (estado_de_pago_expediente = 'rechazado') DESC, id_pago_expediente DESC
+       LIMIT 1`,
+      [id_expediente]
+    );
+
+    // Si no existe registro previo, se inserta el primero
+    if (pagosExistentes.length === 0) {
+      const nuevoPagoQuery = `
+        INSERT INTO pagos_expedientes (
+          id_expediente,
+          monto_pago_expediente,
+          fecha_creacion_pago_expediente,
+          fecha_vencimiento_pago_expediente,
+          estado_de_pago_expediente,
+          link_comprobante_expediente,
+          nombre_comprobante
+        )
+        VALUES (?, 0, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY), 'en revision', ?, ?)
+      `;
+
+      const [result] = await connection.query(nuevoPagoQuery, [
+        id_expediente,
+        linkComprobante,
+        nombreComprobante,
+      ]);
+
+      await connection.commit();
+
+      return res.status(201).json({
+        message: "Pago registrado y puesto en revisión",
+        id_pago: result.insertId,
+        linkComprobante,
+        links: [linkComprobante],
+      });
+    }
+
+    // Si ya existe el registro, agregar el nuevo link al mismo registro sin borrar el anterior
+    const pagoActual = pagosExistentes[0];
+    const linksActuales = pagoActual.link_comprobante_expediente
+      ? pagoActual.link_comprobante_expediente
+        .split("|")
+        .map((item) => item.trim())
+        .filter(Boolean)
+      : [];
+
+    if (!linksActuales.includes(linkComprobante)) {
+      linksActuales.push(linkComprobante);
+    }
+
+    const linksCombinados = linksActuales.join("|");
+
+    const nombresActuales = pagoActual.nombre_comprobante
+      ? pagoActual.nombre_comprobante
+        .split("|")
+        .map((item) => item.trim())
+        .filter(Boolean)
+      : [];
+
+    if (!nombresActuales.includes(nombreComprobante)) {
+      nombresActuales.push(nombreComprobante);
+    }
+
+    const nombresCombinados = nombresActuales.join("|");
+
+    const actualizarPagoQuery = `
+      UPDATE pagos_expedientes
+      SET
+        link_comprobante_expediente = ?,
+        nombre_comprobante = ?,
+        estado_de_pago_expediente = 'en revision'
+      WHERE id_pago_expediente = ?
     `;
 
-    const [result] = await pool.query(nuevoPagoQuery, [
-      id_expediente,
-      linkComprobante,
-      req.file.originalname,
+    await connection.query(actualizarPagoQuery, [
+      linksCombinados,
+      nombresCombinados,
+      pagoActual.id_pago_expediente,
     ]);
-    return res.status(201).json({
-      message: "Nuevo pago registrado y puesto en revisión",
-      id_pago: result.insertId,
+
+    await connection.commit();
+
+    return res.status(200).json({
+      message: "Comprobante agregado al pago y puesto en revisión",
+      id_pago: pagoActual.id_pago_expediente,
       linkComprobante,
+      link_comprobante_expediente: linksCombinados,
+      links: linksActuales,
     });
   } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.log("Error al hacer rollback:", rollbackError);
+    }
     console.log("Error al registrar nuevo pago:", error);
     return res
       .status(500)
       .json({ message: "Error en el servidor, intentelo de nuevo mas tarde" });
+  } finally {
+    connection.release();
   }
 };
 
