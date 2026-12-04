@@ -107,7 +107,7 @@ const getAllExpedientes2 = async (req, res) => {
   }
 
   if (!mes) {
-   mes = new Date().getMonth() + 1; // Los meses en JavaScript son base 0, por lo que se suma 1
+    mes = new Date().getMonth() + 1; // Los meses en JavaScript son base 0, por lo que se suma 1
   }
 
   let offset = (pagina - 1) * 10;
@@ -372,12 +372,12 @@ const estadoPagoExpediente = async (req, res) => {
 
     let accion_realizada = "";
     let estado_pago_expediente = 0;
-    ///
+
     if (estado === "impago") {
       estado_pago_expediente = 1;
     }
     if (estado === "aprobado") {
-      accion_realizada = `Comprobante-aprobado`;
+      accion_realizada = "Comprobante-aprobado";
     }
     if (estado === "rechazado") {
       accion_realizada = "Comprobante-rechazado";
@@ -390,6 +390,14 @@ const estadoPagoExpediente = async (req, res) => {
     comentario_pago_expediente = ?`;
 
     const params = [estado, comentario || "sin comentario"];
+
+    if (estado === "aprobado") {
+      consulta += `,
+    fecha_de_aprobacion = NOW()`;
+    } else {
+      consulta += `,
+    fecha_de_aprobacion = NULL`;
+    }
 
     if (estado === "impago") {
       consulta += `,
