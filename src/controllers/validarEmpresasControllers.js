@@ -626,7 +626,9 @@ const updateEstadoPago = async (req, res) => {
     const {
       id_empleado,
       nuevoEstado,
-      nombre_empresa
+      nombre_empresa,
+      id_entidadAutorizada,
+      tipo_entidad,
     } = req.body;
 
     if (!id_pago) {
@@ -647,7 +649,8 @@ const updateEstadoPago = async (req, res) => {
     // 1. Actualizar el estado del pago
     const consultaUpdatePago = `
       UPDATE pagos
-      SET estado_de_pago = ?
+      SET estado_de_pago = ?,
+      fecha_creacion_pago = NOW()
       WHERE id_pago = ?
     `;
 
@@ -663,8 +666,64 @@ const updateEstadoPago = async (req, res) => {
       );
     }
 
-    // 2. Registrar movimiento del empleado
-    const accion = `pago-${nuevoEstado} para certificado de ${nombre_empresa} `;
+    // 2. Si el pago fue aprobado, habilitar la autorización correspondiente
+    if (nuevoEstado === "aprobado") {
+      if (!id_entidadAutorizada) {
+        throw Object.assign(
+          new Error("Falta el id_entidadAutorizada para aprobar la autorización"),
+          { status: 400 }
+        );
+      }
+
+      let whereEntidad = "(id_empresa = ? OR id_asesor = ?)";
+      let paramsAutorizacion = [id_entidadAutorizada, id_entidadAutorizada];
+
+      const tipoNormalizado = String(tipo_entidad || "").toLowerCase().trim();
+      if (tipoNormalizado === "empresa") {
+        whereEntidad = "id_empresa = ?";
+        paramsAutorizacion = [id_entidadAutorizada];
+      } else if (tipoNormalizado === "asesor") {
+        whereEntidad = "id_asesor = ?";
+        paramsAutorizacion = [id_entidadAutorizada];
+      }
+
+      const [autorizacionRows] = await connection.query(
+        `SELECT id_autorizacion
+         FROM autorizaciones
+         WHERE ${whereEntidad}
+           AND estado_autorizacion = 0
+         ORDER BY id_autorizacion DESC
+         LIMIT 1`,
+        paramsAutorizacion
+      );
+
+      if (autorizacionRows.length === 0) {
+        throw Object.assign(
+          new Error("No se encontró una autorización pendiente para aprobar"),
+          { status: 404 }
+        );
+      }
+
+      const { id_autorizacion } = autorizacionRows[0];
+
+      const [respuestaAutorizacion] = await connection.query(
+        `UPDATE autorizaciones
+         SET estado_autorizacion = 1,
+             fecha_creacion_autorizacion = NOW()
+         WHERE id_autorizacion = ?`,
+        [id_autorizacion]
+      );
+
+      if (respuestaAutorizacion.affectedRows === 0) {
+        throw Object.assign(
+          new Error("No se pudo actualizar la autorización"),
+          { status: 500 }
+        );
+      }
+    }
+
+    // 3. Registrar movimiento del empleado
+    const accion = `pago-${nuevoEstado} para certificado de ${nombre_empresa ?? ""}`.trim();
 
     const consultaMovimiento = `
       INSERT INTO movimientos_empleados (id_empleado, tipo_entidad, accion_realizada, id_entidad)

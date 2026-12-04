@@ -4,8 +4,6 @@ const getIngresos = async (req, res) => {
   try {
     const { mes, anio } = req.query;
 
-    console.log("Mes recibido:", mes); // Agrega este console.log para depuración
-    console.log("Año recibido:", anio); // Agrega este console.log para depuración
 
     let consultaMultas = ` select 
 	        me.fecha_creacion_movimiento_empleado as fecha_creacion_movimiento_empleado,
@@ -47,10 +45,8 @@ const getIngresos = async (req, res) => {
     const [rows] = await pool.query(consultaMultas);
 
     const [rows2] = await pool.query(consultaInscripciones);
-    console.log("Consulta Inscripciones:", rows2); // Agrega este console.log para depuración
 
     const ingresos = [...rows, ...rows2];
-    console.log("Ingresos obtenidos:", ingresos); // Agrega este console.log para depuración
 
     return res.status(200).json(ingresos);
   } catch (error) {
